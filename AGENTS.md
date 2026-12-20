@@ -44,6 +44,7 @@ docs/         Escopo, decisões, fases e validações
 ## Comandos
 
 ```powershell
+$env:CARGO_TARGET_DIR = "$env:LOCALAPPDATA\RustWhisper\target"
 cargo fmt --check
 cargo test
 cargo clippy --all-targets -- -D warnings
