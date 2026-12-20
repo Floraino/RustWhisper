@@ -11,6 +11,23 @@ fn area() -> Area {
 }
 
 #[test]
+fn review_scrolls_in_place_and_clamps() {
+    let mut bubble = Bubble::new(false).unwrap();
+    let live = Live {
+        stage: Stage::Review,
+        text: "linha 1\nlinha 2\nlinha 3\nlinha 4\nlinha 5".into(),
+        ..Default::default()
+    };
+    let (top, _) = bubble.frame(Event::Draw, area(), &live);
+    let (next, action) = bubble.frame(Event::Scroll(-120), area(), &live);
+    assert!(action.is_none());
+    assert_eq!(bubble.scroll, 1);
+    assert_ne!(top.rgba, next.rgba);
+    bubble.frame(Event::Scroll(120), area(), &live);
+    assert_eq!(bubble.scroll, 0);
+}
+
+#[test]
 fn drag_saves_position_and_does_not_start_recording() {
     let mut bubble = Bubble::new(false).unwrap();
     let live = Live::default();
@@ -77,7 +94,7 @@ fn opens_and_closes_from_the_corner_with_or_without_motion() {
                 let mut encoder = png::Encoder::new(file, frame.width, frame.height);
                 encoder.set_color(png::ColorType::Rgba);
                 let mut data = frame.rgba;
-                for px in data.chunks_exact_mut(4) {
+                for px in data.as_chunks_mut::<4>().0 {
                     let a = u16::from(px[3]);
                     for (c, b) in px.iter_mut().zip([133u16, 145, 165]) {
                         *c = (*c as u16 + b * (255 - a) / 255).min(255) as u8;

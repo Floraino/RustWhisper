@@ -30,6 +30,7 @@ pub struct Bubble {
     alerted: bool,
     stage: Stage,
     folded: bool,
+    scroll: usize,
     expanded: f32,
     light: f32,
     reveal: f32,
@@ -57,6 +58,7 @@ impl Bubble {
             alerted: false,
             stage: Stage::Idle,
             folded: false,
+            scroll: 0,
             expanded: 0.,
             light: 0.,
             reveal: 1.,
@@ -88,6 +90,7 @@ impl Bubble {
         self.last = now;
         if self.stage != live.stage {
             self.stage = live.stage;
+            self.scroll = 0;
             self.press = None;
             self.cursor = None;
             if matches!(self.stage, Stage::Recording | Stage::Review) {
@@ -129,6 +132,11 @@ impl Bubble {
         }
         match event {
             Event::Leave => self.cursor = None,
+            Event::Scroll(delta) if self.stage == Stage::Review && !self.folded => {
+                self.scroll = self
+                    .scroll
+                    .saturating_add_signed(-isize::from(delta.signum()) * 2);
+            }
             Event::Down(x, y) => {
                 self.cursor = Some((x, y));
                 if self.expanded == 0. || self.expanded == 1. {
@@ -206,6 +214,7 @@ impl Bubble {
             pixels: tiny_skia::Pixmap::new(r.w as u32, r.h as u32).unwrap(),
             scale,
             font: &self.font,
+            scroll: &mut self.scroll,
         };
         let time = if self.motion {
             now.duration_since(self.born).as_secs_f32()

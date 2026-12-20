@@ -15,6 +15,7 @@ pub struct Canvas<'a> {
     pub pixels: Pixmap,
     pub scale: f32,
     pub font: &'a FontArc,
+    pub scroll: &'a mut usize,
 }
 
 impl Canvas<'_> {
@@ -110,13 +111,16 @@ impl Canvas<'_> {
         }
     }
 
-    pub fn paragraph(&mut self, text: &str, max_width: f32, opacity: f32) {
+    pub fn paragraph(&mut self, text: &str, max_width: f32, opacity: f32, review: bool) {
         let font = self.font.as_scaled(21.);
         let mut rows = Vec::new();
         let mut row = String::new();
         let mut length = 0.;
-        // Só as últimas linhas são visíveis, inclusive em ditados de dez minutos.
-        let start = text.floor_char_boundary(text.len().saturating_sub(1024));
+        let start = if review {
+            0
+        } else {
+            text.floor_char_boundary(text.len().saturating_sub(1024))
+        };
         for c in text[start..].chars() {
             let size = font.h_advance(font.glyph_id(c));
             if length + size > max_width || c == '\n' {
@@ -136,7 +140,26 @@ impl Canvas<'_> {
         if !row.is_empty() {
             rows.push(row);
         }
-        for (i, line) in rows.iter().skip(rows.len().saturating_sub(4)).enumerate() {
+        let max = rows.len().saturating_sub(4);
+        *self.scroll = (*self.scroll).min(max);
+        if review && max > 0 {
+            let thumb = (90. * 4. / rows.len() as f32).max(10.);
+            let top = 30. + (90. - thumb) * (*self.scroll as f32 / max as f32);
+            self.rect(
+                [max_width + 37., 30., 3., 90.],
+                1.5,
+                fade(WHITE, opacity * 0.15),
+                0.,
+            );
+            self.rect(
+                [max_width + 37., top, 3., thumb],
+                1.5,
+                fade(MINT, opacity),
+                0.,
+            );
+        }
+        let first = if review { *self.scroll } else { max };
+        for (i, line) in rows.iter().skip(first).take(4).enumerate() {
             self.text(line, 30., 48. + i as f32 * 23., 21., fade(WHITE, opacity));
         }
     }

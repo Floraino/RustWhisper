@@ -16,7 +16,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 pub struct Desktop {
     pub window: Option<Arc<Window>>,
     pub motion: bool,
-    exiting: Arc<AtomicBool>,
+    close_exits: Arc<AtomicBool>,
 }
 
 impl Desktop {
@@ -30,8 +30,8 @@ impl Desktop {
             SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, (&raw mut enabled).cast(), 0);
         }
         let motion = enabled != 0;
-        let exiting = Arc::new(AtomicBool::new(false));
-        let quit = exiting.clone();
+        let close_exits = Arc::new(AtomicBool::new(false));
+        let quit = close_exits.clone();
         let ctx = cc.egui_ctx.clone();
         let window = (|| {
             let RawWindowHandle::Win32(handle) = cc.window_handle().ok()?.as_raw() else {
@@ -42,7 +42,10 @@ impl Desktop {
             Window::open(ui::icon().rgba, move |event, area| {
                 let hwnd = hwnd as *mut _;
                 match event {
-                    Event::Open => {
+                    Event::Open | Event::TrayLost => {
+                        if event == Event::TrayLost {
+                            quit.store(true, Ordering::Release);
+                        }
                         unsafe {
                             ShowWindowAsync(
                                 hwnd,
@@ -80,11 +83,14 @@ impl Desktop {
         Self {
             window,
             motion,
-            exiting,
+            close_exits,
         }
     }
+    pub fn can_hide(&self) -> bool {
+        self.window.is_some() && !self.close_exits.load(Ordering::Acquire)
+    }
     pub fn close(&self, ctx: &egui::Context) {
-        if self.window.is_some() && !self.exiting.load(Ordering::Acquire) {
+        if self.can_hide() {
             ctx.send_viewport_cmd(ViewportCommand::CancelClose);
             ctx.send_viewport_cmd(ViewportCommand::Visible(false));
         } else {

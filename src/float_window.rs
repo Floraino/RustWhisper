@@ -25,6 +25,8 @@ pub enum Event {
     Down(i32, i32),
     Up(i32, i32),
     Open,
+    TrayLost,
+    Scroll(i16),
     Quit,
 }
 
@@ -247,7 +249,8 @@ fn run(
                 Some(Event::Draw)
             }
             TRAY_ACTION => tray.action(msg.lParam),
-            RESTORE_ICON => (!tray.register()).then_some(Event::Open),
+            RESTORE_ICON => (!tray.register()).then_some(Event::TrayLost),
+            WM_MOUSEWHEEL => Some(Event::Scroll((msg.wParam >> 16) as i16)),
             _ => {
                 unsafe {
                     DispatchMessageW(&msg);

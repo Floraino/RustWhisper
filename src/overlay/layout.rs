@@ -37,22 +37,22 @@ pub enum Hit {
 
 pub fn hit(w: f32, h: f32, x: f32, y: f32) -> Option<Hit> {
     if w < 80. {
-        return ((x - w * 0.5).hypot(y - h * 0.5) <= 25.).then_some(Hit::Orb);
+        return ((x - w * 0.5).hypot(y - h * 0.5) <= 23.).then_some(Hit::Orb);
     }
     if (y - (h - 36.)).abs() > 18. {
         return None;
     }
     [
-        (42., 18., Hit::Stop),
-        (155., 17., Hit::Cancel),
-        (w - 228., 18., Hit::Copy),
-        (w - 161., 41., Hit::Paste),
-        (w - 84., 26., Hit::Send),
-        (w - 42., 15., Hit::Fold),
+        (42., 0., 17., Hit::Stop),
+        (155., 0., 16., Hit::Cancel),
+        (w - 240., 0., 17., Hit::Copy),
+        (w - 184., 16., 16., Hit::Paste),
+        (w - 104., 27., 16., Hit::Send),
+        (w - 42., 0., 15., Hit::Fold),
     ]
     .into_iter()
-    .find(|(cx, half, _)| (x - cx).abs() <= *half)
-    .map(|(_, _, control)| control)
+    .find(|(cx, flat, radius, _)| ((x - cx).abs() - flat).max(0.).hypot(y - (h - 36.)) <= *radius)
+    .map(|(_, _, _, control)| control)
 }
 
 #[cfg(test)]
@@ -86,6 +86,7 @@ mod tests {
     fn sending_requires_the_exact_button() {
         assert_eq!(hit(440., 190., 356., 154.), Some(Hit::Send));
         assert_eq!(hit(440., 190., 270., 154.), Some(Hit::Paste));
+        assert_eq!(hit(440., 190., 294., 139.), None);
         assert_eq!(hit(440., 190., 356., 122.), None);
         assert_eq!(hit(440., 190., 356., 183.), None);
         assert_eq!(hit(440., 190., 397., 154.), Some(Hit::Fold));

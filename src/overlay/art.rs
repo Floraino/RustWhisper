@@ -79,9 +79,14 @@ impl Art<'_> {
                 Stage::Transcribing => "Finalizando…",
                 _ => &self.live.notice,
             };
-            canvas.paragraph(msg, w - 60., a);
+            canvas.paragraph(msg, w - 60., a, false);
         } else {
-            canvas.paragraph(&self.live.text, w - 60., a * (0.76 + 0.24 * self.reveal));
+            canvas.paragraph(
+                &self.live.text,
+                w - 60.,
+                a * (0.76 + 0.24 * self.reveal),
+                self.live.stage == Stage::Review,
+            );
         }
         if self.live.stage == Stage::Idle {
             canvas.brand(42., y, 0.83, fade(MINT, a));
@@ -134,7 +139,7 @@ impl Art<'_> {
             );
         }
         if !waiting {
-            let x = w - 228.;
+            let x = w - 240.;
             self.button(canvas, Hit::Copy, x, y, 17., a);
             canvas.rect([x - 7., y - 7., 10., 11.], 2., color(Hit::Copy), 1.5);
             canvas.rect(
@@ -146,9 +151,9 @@ impl Art<'_> {
             canvas.rect([x - 3., y - 3., 10., 11.], 2., color(Hit::Copy), 1.5);
             let enabled = if self.live.can_insert { 1. } else { 0.41 };
             let label = fade(ink, enabled);
-            let x = w - 161.;
+            let x = w - 184.;
             canvas.rect(
-                [x - 39., y - 16., 78., 32.],
+                [x - 32., y - 16., 64., 32.],
                 16.,
                 fade(
                     [
@@ -166,23 +171,29 @@ impl Art<'_> {
                 0.,
             );
             canvas.text("Colar", x - 17., y + 5.5, 16.5, label);
-            let x = w - 84.;
+            let x = w - 104.;
             let fill = if self.hovered == Some(Hit::Send) {
                 WHITE
             } else {
                 MINT
             };
             canvas.rect(
-                [x - 25., y - 16., 50., 32.],
+                [x - 43., y - 16., 86., 32.],
                 16.,
                 fade(fill, a * enabled),
                 0.,
             );
-            canvas.line(&[(x - 7., y), (x + 7., y)], fade(CHARCOAL, a), 2.);
+            let ink = fade(CHARCOAL, a);
+            canvas.text("Enviar", x - 30., y + 5.5, 16.5, ink);
             canvas.line(
-                &[(x + 1., y - 6.), (x + 7., y), (x + 1., y + 6.)],
-                fade(CHARCOAL, a),
-                2.,
+                &[(x + 29., y - 5.), (x + 29., y + 1.), (x + 17., y + 1.)],
+                ink,
+                1.7,
+            );
+            canvas.line(
+                &[(x + 21., y - 3.), (x + 17., y + 1.), (x + 21., y + 5.)],
+                ink,
+                1.7,
             );
         }
         self.fold(canvas, w, y, ink);
