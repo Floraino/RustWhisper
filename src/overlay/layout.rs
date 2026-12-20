@@ -1,0 +1,93 @@
+#[derive(Clone, Copy, Debug)]
+pub struct Rect {
+    pub x: i32,
+    pub y: i32,
+    pub w: i32,
+    pub h: i32,
+}
+
+pub fn layout([w, h]: [i32; 2], pos: [f32; 2], scale: f32, t: f32) -> Rect {
+    let width = (((68. + 372. * t) * scale).round() as i32).clamp(1, w);
+    let height = (((68. + 122. * t) * scale).round() as i32).clamp(1, h);
+    Rect {
+        x: ((w - width) as f32 * pos[0]).round() as i32,
+        y: ((h - height) as f32 * pos[1]).round() as i32,
+        w: width,
+        h: height,
+    }
+}
+
+pub fn place([w, h]: [i32; 2], r: Rect) -> [f32; 2] {
+    [
+        (r.x as f32 / (w - r.w).max(1) as f32).clamp(0., 1.),
+        (r.y as f32 / (h - r.h).max(1) as f32).clamp(0., 1.),
+    ]
+}
+
+#[derive(Debug, PartialEq, Clone, Copy)]
+pub enum Hit {
+    Orb,
+    Stop,
+    Cancel,
+    Copy,
+    Paste,
+    Send,
+    Fold,
+}
+
+pub fn hit(w: f32, h: f32, x: f32, y: f32) -> Option<Hit> {
+    if w < 80. {
+        return ((x - w * 0.5).hypot(y - h * 0.5) <= 25.).then_some(Hit::Orb);
+    }
+    if (y - (h - 36.)).abs() > 18. {
+        return None;
+    }
+    [
+        (42., 18., Hit::Stop),
+        (155., 17., Hit::Cancel),
+        (w - 228., 18., Hit::Copy),
+        (w - 161., 41., Hit::Paste),
+        (w - 84., 26., Hit::Send),
+        (w - 42., 15., Hit::Fold),
+    ]
+    .into_iter()
+    .find(|(cx, half, _)| (x - cx).abs() <= *half)
+    .map(|(_, _, control)| control)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn grows_inwards_in_each_corner_and_respects_taskbar() {
+        for pos in [[0., 0.], [0., 1.], [1., 1.], [1., 0.]] {
+            let idle = layout([1600, 860], pos, 1.25, 0.);
+            let open = layout([1600, 860], pos, 1.25, 1.);
+            assert!(open.w > idle.w && open.h > idle.h);
+            for area in [idle, open] {
+                assert!(
+                    area.x >= 0 && area.y >= 0 && area.x + area.w <= 1600 && area.y + area.h <= 860
+                );
+                assert_eq!(place([1600, 860], area), pos);
+            }
+        }
+    }
+
+    #[test]
+    fn drag_clamps_to_visible_edges() {
+        let mut r = layout([1240, 800], [0., 1.], 1., 0.);
+        r.x = -45;
+        r.y = 901;
+        assert_eq!(place([1240, 800], r), [0., 1.]);
+    }
+
+    #[test]
+    fn sending_requires_the_exact_button() {
+        assert_eq!(hit(440., 190., 356., 154.), Some(Hit::Send));
+        assert_eq!(hit(440., 190., 270., 154.), Some(Hit::Paste));
+        assert_eq!(hit(440., 190., 356., 122.), None);
+        assert_eq!(hit(440., 190., 356., 183.), None);
+        assert_eq!(hit(440., 190., 397., 154.), Some(Hit::Fold));
+    }
+}
