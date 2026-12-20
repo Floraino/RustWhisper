@@ -3,6 +3,9 @@ use anyhow::{Result, ensure};
 use rusqlite::{Connection, params};
 use std::path::Path;
 
+mod stats;
+pub use stats::{Day, Stats};
+
 pub struct History(Connection);
 
 pub struct Entry {
@@ -92,24 +95,101 @@ impl History {
     }
 
     pub fn recent(&self) -> Result<Vec<Entry>> {
+        self.search("", 0)
+    }
+
+    pub fn search(&self, q: &str, offset: usize) -> Result<Vec<Entry>> {
+        ensure!(
+            q.len() <= 256 * 1024 && !q.contains('\0'),
+            "Pesquisa inválida."
+        );
+        let needle = fold(q);
+        if !q.is_empty() && needle.is_empty() {
+            return Ok(Vec::new());
+        }
+        // Com filtro, o deslocamento conta só os resultados que passaram pela normalização.
+        let (sql_offset, mut skip_matches) = if needle.is_empty() {
+            (offset, 0)
+        } else {
+            (0, offset)
+        };
         let mut stmt = self.0.prepare(
             "SELECT id, text, strftime('%d/%m/%Y %H:%M', created_at)
-             FROM dictations ORDER BY id DESC LIMIT 50",
+             FROM dictations ORDER BY id DESC LIMIT -1 OFFSET ?1",
         )?;
-        let entries = stmt.query_map([], |row| {
-            Ok(Entry {
+        let mut rows = stmt.query([sql_offset])?;
+        let mut entries = Vec::new();
+        while let Some(row) = rows.next()? {
+            let text = row.get_ref(1)?.as_str()?;
+            if !needle.is_empty() && !fold(text).contains(&needle) {
+                continue;
+            }
+            if skip_matches > 0 {
+                skip_matches -= 1;
+                continue;
+            }
+            entries.push(Entry {
                 id: row.get(0)?,
-                text: row.get(1)?,
+                text: text.to_owned(),
                 stamp: row.get(2)?,
-            })
-        })?;
-        Ok(entries.collect::<rusqlite::Result<_>>()?)
+            });
+            if entries.len() == 50 {
+                break;
+            }
+        }
+        Ok(entries)
     }
+}
+
+// O NOCASE do SQLite padrão não cobre as letras acentuadas do português.
+fn fold(text: &str) -> String {
+    text.chars()
+        .flat_map(char::to_lowercase)
+        .filter_map(|c| {
+            Some(match c {
+                'á' | 'à' | 'â' | 'ã' | 'ä' => 'a',
+                'é' | 'è' | 'ê' | 'ë' => 'e',
+                'í' | 'ì' | 'î' | 'ï' => 'i',
+                'ó' | 'ò' | 'ô' | 'õ' | 'ö' => 'o',
+                'ú' | 'ù' | 'û' | 'ü' => 'u',
+                'ç' => 'c',
+                '\u{300}'..='\u{303}' | '\u{308}' | '\u{327}' => return None,
+                _ => c,
+            })
+        })
+        .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn search_matches_literal_portuguese_text_beyond_the_latest_fifty() -> Result<()> {
+        let mut history = History::open(Path::new(":memory:"))?;
+        history.save("Ação de amanhã 10%_!", 1000)?;
+        history.save("Ac\u{327}a\u{303}o e café", 1000)?;
+        for i in 1..=52 {
+            history.save(&format!("Lembrete {i}"), 1000)?;
+        }
+        let matches = history.search("ACAO", 0)?;
+        assert_eq!(matches.len(), 2);
+        assert_eq!(matches[1].text, "Ação de amanhã 10%_!");
+        assert_eq!(history.search("ação", 1)?[0].id, matches[1].id);
+        assert_eq!(history.search("AMANHÃ", 0)?.len(), 1);
+        assert_eq!(history.search("%_", 0)?.len(), 1);
+        assert!(history.search("\u{301}", 0)?.is_empty());
+        assert!(history.search("\0", 0).is_err());
+        assert!(history.search(&"x".repeat(256 * 1024 + 1), 0).is_err());
+        assert!(history.search("' OR 1=1 --", 0)?.is_empty());
+        assert_eq!(history.search("", 50)?.len(), 4);
+        assert!(history.search("", 54)?.is_empty());
+        assert_eq!(history.search("", 52)?[0].id, matches[0].id);
+        assert_eq!(history.search("LEMBRETE", 0)?.len(), 50);
+        assert_eq!(history.search("LEMBRETE", 50)?[0].text, "Lembrete 2");
+        assert!(history.search("LEMBRETE", 52)?.is_empty());
+        Ok(())
+    }
 
     #[test]
     fn saved_dictation_survives_reopening() -> Result<()> {
