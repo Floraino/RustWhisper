@@ -15,12 +15,13 @@ Pedro quer substituir o OpenWhispr no uso pessoal. Ele dita em outro aplicativo,
 |---|---|
 | 01 e 02 | Motor local medido e primeira experiência de ditado real para teste manual |
 | 03 e 04 | Prévia ao vivo, bolinha animada, painel integrado, atalho, modos de gravação e bandeja, conforme ADR 0002 |
-| 05 e 06 | Dicionário, correção opcional, troca de modelos, retenção configurável e provedores externos opcionais |
-| 07 e 08 | Notas, importação opcional do OpenWhispr e chat sobre notas e ditados com fontes |
-| 09 e 10 | Reuniões iniciadas manualmente, microfone e som do PC, indicador, transcrição durante a chamada, separação por voz, resumo, decisões, tarefas e chat com fontes |
-| 11 e 12 | Backup completo e restauração entre computadores, versão macOS com integrações e testes próprios |
+| 05 e 06 | Interface da referência, busca, estatísticas completas e início opcional no Windows |
+| 07 e 08 | Dicionário, correção opcional, troca de modelos, retenção configurável e provedores externos opcionais |
+| 09 e 10 | Notas, importação opcional do OpenWhispr e chat sobre notas e ditados com fontes |
+| 11 e 12 | Reuniões iniciadas manualmente, microfone e som do PC, indicador, transcrição durante a chamada, separação por voz, resumo, decisões, tarefas e chat com fontes |
+| 13 e 14 | Backup completo e restauração entre computadores, versão macOS com integrações e testes próprios |
 
-O quadro define a ordem inicial. A busca, o início automático e as estatísticas completas serão retomados depois do teste de 03 e 04. Há teste manual de Pedro após cada par de fases. Cada fase maior passa por novo alinhamento antes da implementação. Sem prazo fixo ou servidor pago obrigatório.
+O quadro define a ordem inicial. Há teste manual de Pedro após cada par de fases. Cada fase maior passa por novo alinhamento antes da implementação. Sem prazo fixo ou servidor pago obrigatório.
 
 ## Dados
 

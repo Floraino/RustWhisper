@@ -6,9 +6,12 @@
 | [02 — Ditado no Windows](02-ditado/REVIEW.md) | Prévia pronta, aguardando Pedro | [Teste manual com microfone e editor](../../README.md#primeiro-teste) |
 | [03 — Ao vivo](03-ao-vivo/REVIEW.md) | Integrada em 0.2.0 | Validar voz e teclado físicos com Pedro |
 | [04 — Painel](04-painel/REVIEW.md) | Prévia instalada, aguardando Pedro | [Testar bolinha, atalho, revisão e editores](../../README.md#primeiro-teste) |
-| Próximo ciclo | Parado no checkpoint | Depois do teste, alinhar busca, início automático e estatísticas |
+| 05 — Interface | Em andamento | Busca, painel e sobreposição |
+| 06 — Estatísticas | Em andamento | Calendário, totais e início opcional |
 
 ## Log
+
+- 2026-12-20 — Pedro aprovou avançar com a referência direta do OpenWhispr. O ADR 0003 registra a nova ordem e a mudança visual.
 
 - 2026-12-20 — Fases 03 e 04, prévia 0.2.0 em `%LOCALAPPDATA%\RustWhisper\RustWhisper.exe`, anterior em `RustWhisper-0.1.0.exe`. Prévia parcial, barra integrada, controle flutuante animado, revisão, Colar, Enviar com Enter, bandeja e atalho configurável. 55 testes passaram e a amostra em repouso mediu 53,1 MiB de memória física privada. Correções de foco, área de envio, teclas, queda do motor e encerramento com painel oculto. Sem entrada em editor real ou uso do microfone. Parada para teste manual de Pedro.
 
