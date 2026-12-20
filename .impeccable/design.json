@@ -1,0 +1,495 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-20T23:46:18Z",
+  "title": "RustWhisper",
+  "extensions": {
+    "colorMeta": {
+      "mint": {
+        "role": "primary",
+        "displayName": "Menta",
+        "canonical": "#71eec6",
+        "tonalRamp": [
+          "oklch(15% 0.0253 169.74)",
+          "oklch(26% 0.0506 169.74)",
+          "oklch(38% 0.0823 169.74)",
+          "oklch(49% 0.1076 169.74)",
+          "oklch(61% 0.1266 169.74)",
+          "oklch(72% 0.1076 169.74)",
+          "oklch(84% 0.0633 169.74)",
+          "oklch(95% 0.0203 169.74)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#111f23",
+        "tonalRamp": [
+          "oklch(15% 0.0042 217.71)",
+          "oklch(26% 0.0083 217.71)",
+          "oklch(38% 0.0135 217.71)",
+          "oklch(49% 0.0177 217.71)",
+          "oklch(61% 0.0208 217.71)",
+          "oklch(72% 0.0177 217.71)",
+          "oklch(84% 0.0104 217.71)",
+          "oklch(95% 0.0033 217.71)"
+        ]
+      },
+      "peach": {
+        "role": "secondary",
+        "displayName": "Pêssego",
+        "canonical": "#ff9a80",
+        "tonalRamp": [
+          "oklch(15% 0.0254 35.27)",
+          "oklch(26% 0.0509 35.27)",
+          "oklch(38% 0.0827 35.27)",
+          "oklch(49% 0.1082 35.27)",
+          "oklch(61% 0.1272 35.27)",
+          "oklch(72% 0.1082 35.27)",
+          "oklch(84% 0.0636 35.27)",
+          "oklch(95% 0.0204 35.27)"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Grafite",
+        "canonical": "#151a20",
+        "tonalRamp": [
+          "oklch(15% 0.0028 253.13)",
+          "oklch(26% 0.0056 253.13)",
+          "oklch(38% 0.0091 253.13)",
+          "oklch(49% 0.0120 253.13)",
+          "oklch(61% 0.0141 253.13)",
+          "oklch(72% 0.0120 253.13)",
+          "oklch(84% 0.0070 253.13)",
+          "oklch(95% 0.0023 253.13)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Superfície escura",
+        "canonical": "#20272e",
+        "tonalRamp": [
+          "oklch(15% 0.0033 248.44)",
+          "oklch(26% 0.0066 248.44)",
+          "oklch(38% 0.0107 248.44)",
+          "oklch(49% 0.0140 248.44)",
+          "oklch(61% 0.0165 248.44)",
+          "oklch(72% 0.0140 248.44)",
+          "oklch(84% 0.0082 248.44)",
+          "oklch(95% 0.0026 248.44)"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Texto claro",
+        "canonical": "#f2f6f8",
+        "tonalRamp": [
+          "oklch(15% 0.0010 228.82)",
+          "oklch(26% 0.0020 228.82)",
+          "oklch(38% 0.0033 228.82)",
+          "oklch(49% 0.0043 228.82)",
+          "oklch(61% 0.0050 228.82)",
+          "oklch(72% 0.0043 228.82)",
+          "oklch(84% 0.0025 228.82)",
+          "oklch(95% 0.0008 228.82)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Texto auxiliar",
+        "canonical": "#a5b1bd",
+        "tonalRamp": [
+          "oklch(15% 0.0044 248.12)",
+          "oklch(26% 0.0087 248.12)",
+          "oklch(38% 0.0142 248.12)",
+          "oklch(49% 0.0186 248.12)",
+          "oklch(61% 0.0219 248.12)",
+          "oklch(72% 0.0186 248.12)",
+          "oklch(84% 0.0109 248.12)",
+          "oklch(95% 0.0035 248.12)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Divisória",
+        "canonical": "#313941",
+        "tonalRamp": [
+          "oklch(15% 0.0036 248.35)",
+          "oklch(26% 0.0071 248.35)",
+          "oklch(38% 0.0115 248.35)",
+          "oklch(49% 0.0151 248.35)",
+          "oklch(61% 0.0178 248.35)",
+          "oklch(72% 0.0151 248.35)",
+          "oklch(84% 0.0089 248.35)",
+          "oklch(95% 0.0028 248.35)"
+        ]
+      },
+      "button": {
+        "role": "neutral",
+        "displayName": "Botão neutro",
+        "canonical": "#2d363f",
+        "tonalRamp": [
+          "oklch(15% 0.0040 248.44)",
+          "oklch(26% 0.0081 248.44)",
+          "oklch(38% 0.0131 248.44)",
+          "oklch(49% 0.0171 248.44)",
+          "oklch(61% 0.0201 248.44)",
+          "oklch(72% 0.0171 248.44)",
+          "oklch(84% 0.0101 248.44)",
+          "oklch(95% 0.0032 248.44)"
+        ]
+      },
+      "button-hover": {
+        "role": "neutral",
+        "displayName": "Botão realçado",
+        "canonical": "#3c4a52",
+        "tonalRamp": [
+          "oklch(15% 0.0045 233.14)",
+          "oklch(26% 0.0090 233.14)",
+          "oklch(38% 0.0146 233.14)",
+          "oklch(49% 0.0191 233.14)",
+          "oklch(61% 0.0224 233.14)",
+          "oklch(72% 0.0191 233.14)",
+          "oklch(84% 0.0112 233.14)",
+          "oklch(95% 0.0036 233.14)"
+        ]
+      },
+      "panel-light": {
+        "role": "neutral",
+        "displayName": "Fundo claro",
+        "canonical": "#f4f8f8",
+        "tonalRamp": [
+          "oklch(15% 0.0008 197.09)",
+          "oklch(26% 0.0017 197.09)",
+          "oklch(38% 0.0028 197.09)",
+          "oklch(49% 0.0036 197.09)",
+          "oklch(61% 0.0042 197.09)",
+          "oklch(72% 0.0036 197.09)",
+          "oklch(84% 0.0021 197.09)",
+          "oklch(95% 0.0007 197.09)"
+        ]
+      },
+      "surface-light": {
+        "role": "neutral",
+        "displayName": "Superfície clara",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.0000 162.14)",
+          "oklch(26% 0.0000 162.14)",
+          "oklch(38% 0.0000 162.14)",
+          "oklch(49% 0.0000 162.14)",
+          "oklch(61% 0.0000 162.14)",
+          "oklch(72% 0.0000 162.14)",
+          "oklch(84% 0.0000 162.14)",
+          "oklch(95% 0.0000 162.14)"
+        ]
+      },
+      "accent-light": {
+        "role": "primary",
+        "displayName": "Verde profundo",
+        "canonical": "#007057",
+        "tonalRamp": [
+          "oklch(15% 0.0191 170.37)",
+          "oklch(26% 0.0383 170.37)",
+          "oklch(38% 0.0622 170.37)",
+          "oklch(49% 0.0813 170.37)",
+          "oklch(61% 0.0956 170.37)",
+          "oklch(72% 0.0813 170.37)",
+          "oklch(84% 0.0478 170.37)",
+          "oklch(95% 0.0153 170.37)"
+        ]
+      },
+      "muted-light": {
+        "role": "neutral",
+        "displayName": "Texto auxiliar no claro",
+        "canonical": "#4f5e64",
+        "tonalRamp": [
+          "oklch(15% 0.0042 223.96)",
+          "oklch(26% 0.0084 223.96)",
+          "oklch(38% 0.0136 223.96)",
+          "oklch(49% 0.0178 223.96)",
+          "oklch(61% 0.0209 223.96)",
+          "oklch(72% 0.0178 223.96)",
+          "oklch(84% 0.0104 223.96)",
+          "oklch(95% 0.0033 223.96)"
+        ]
+      },
+      "border-light": {
+        "role": "neutral",
+        "displayName": "Divisória no claro",
+        "canonical": "#d6e0e0",
+        "tonalRamp": [
+          "oklch(15% 0.0022 196.96)",
+          "oklch(26% 0.0043 196.96)",
+          "oklch(38% 0.0070 196.96)",
+          "oklch(49% 0.0092 196.96)",
+          "oklch(61% 0.0108 196.96)",
+          "oklch(72% 0.0092 196.96)",
+          "oklch(84% 0.0054 196.96)",
+          "oklch(95% 0.0017 196.96)"
+        ]
+      },
+      "overlay": {
+        "role": "neutral",
+        "displayName": "Base flutuante",
+        "canonical": "#1d222a",
+        "tonalRamp": [
+          "oklch(15% 0.0034 259.77)",
+          "oklch(26% 0.0068 259.77)",
+          "oklch(38% 0.0110 259.77)",
+          "oklch(49% 0.0144 259.77)",
+          "oklch(61% 0.0169 259.77)",
+          "oklch(72% 0.0144 259.77)",
+          "oklch(84% 0.0085 259.77)",
+          "oklch(95% 0.0027 259.77)"
+        ]
+      },
+      "overlay-text": {
+        "role": "neutral",
+        "displayName": "Texto flutuante",
+        "canonical": "#f9fbff",
+        "tonalRamp": [
+          "oklch(15% 0.0011 264.53)",
+          "oklch(26% 0.0023 264.53)",
+          "oklch(38% 0.0037 264.53)",
+          "oklch(49% 0.0049 264.53)",
+          "oklch(61% 0.0057 264.53)",
+          "oklch(72% 0.0049 264.53)",
+          "oklch(84% 0.0029 264.53)",
+          "oklch(95% 0.0009 264.53)"
+        ]
+      },
+      "overlay-mint": {
+        "role": "primary",
+        "displayName": "Menta flutuante",
+        "canonical": "#73efc4",
+        "tonalRamp": [
+          "oklch(15% 0.0256 168.09)",
+          "oklch(26% 0.0512 168.09)",
+          "oklch(38% 0.0832 168.09)",
+          "oklch(49% 0.1088 168.09)",
+          "oklch(61% 0.1280 168.09)",
+          "oklch(72% 0.1088 168.09)",
+          "oklch(84% 0.0640 168.09)",
+          "oklch(95% 0.0205 168.09)"
+        ]
+      },
+      "overlay-ink": {
+        "role": "neutral",
+        "displayName": "Tinta do envio",
+        "canonical": "#152526",
+        "tonalRamp": [
+          "oklch(15% 0.0043 200.86)",
+          "oklch(26% 0.0086 200.86)",
+          "oklch(38% 0.0140 200.86)",
+          "oklch(49% 0.0184 200.86)",
+          "oklch(61% 0.0216 200.86)",
+          "oklch(72% 0.0184 200.86)",
+          "oklch(84% 0.0108 200.86)",
+          "oklch(95% 0.0035 200.86)"
+        ]
+      },
+      "cyan": {
+        "role": "tertiary",
+        "displayName": "Aro ciano",
+        "canonical": "#74d8ff",
+        "tonalRamp": [
+          "oklch(15% 0.0217 225.81)",
+          "oklch(26% 0.0433 225.81)",
+          "oklch(38% 0.0704 225.81)",
+          "oklch(49% 0.0921 225.81)",
+          "oklch(61% 0.1084 225.81)",
+          "oklch(72% 0.0921 225.81)",
+          "oklch(84% 0.0542 225.81)",
+          "oklch(95% 0.0173 225.81)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "status": {
+        "displayName": "Estado do ditado",
+        "purpose": "Estado do ditado"
+      },
+      "total": {
+        "displayName": "Totais",
+        "purpose": "Totais"
+      },
+      "preview": {
+        "displayName": "Transcrição no painel",
+        "purpose": "Transcrição no painel"
+      },
+      "entry": {
+        "displayName": "Texto salvo",
+        "purpose": "Texto salvo"
+      },
+      "tab": {
+        "displayName": "Abas",
+        "purpose": "Abas"
+      },
+      "body": {
+        "displayName": "Corpo",
+        "purpose": "Corpo"
+      },
+      "label": {
+        "displayName": "Ações do painel",
+        "purpose": "Ações do painel"
+      },
+      "key": {
+        "displayName": "Teclas",
+        "purpose": "Teclas"
+      },
+      "overlay-text": {
+        "displayName": "Prévia flutuante",
+        "purpose": "Prévia flutuante"
+      },
+      "overlay-action": {
+        "displayName": "Colar e Enviar",
+        "purpose": "Colar e Enviar"
+      }
+    },
+    "shadows": [
+      {
+        "name": "overlay",
+        "value": "0 3px 0 1px #080c1308, 0 3px 0 2px #080c1308, 0 3px 0 3px #080c1308, 0 3px 0 4px #080c1308, 0 3px 0 5px #080c1308",
+        "purpose": "Separar a bolinha e a transcrição do aplicativo ao fundo."
+      }
+    ],
+    "motion": [
+      {
+        "name": "chrome",
+        "value": "120ms",
+        "purpose": "Realce dos botões da janela"
+      },
+      {
+        "name": "orb",
+        "value": "150ms",
+        "purpose": "Brilho da bolinha"
+      },
+      {
+        "name": "preview",
+        "value": "160ms",
+        "purpose": "Entrada de texto atualizado"
+      },
+      {
+        "name": "mic",
+        "value": "170ms",
+        "purpose": "Realce do microfone"
+      },
+      {
+        "name": "selection",
+        "value": "180ms",
+        "purpose": "Mudança de aba e seleção"
+      },
+      {
+        "name": "page",
+        "value": "200ms",
+        "purpose": "Entrada do conteúdo do painel"
+      },
+      {
+        "name": "expand",
+        "value": "220ms",
+        "purpose": "Expansão e recolhimento da bolinha"
+      },
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.333333, 0, 0.666667, 1)",
+        "purpose": "Interpolação da expansão e do brilho"
+      },
+      {
+        "name": "reduced",
+        "value": "0ms",
+        "purpose": "Troca direta quando o Windows reduz o movimento"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "minimum",
+        "value": "470px"
+      },
+      {
+        "name": "compact-margin",
+        "value": "600px"
+      },
+      {
+        "name": "single-row-header",
+        "value": "645px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Copiar",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Copia o texto salvo.",
+      "html": "<button class=\"ds-button\" aria-label=\"Copiar\">Copiar</button>",
+      "css": ".ds-button{border:0;font:600 15px 'Segoe UI',sans-serif;cursor:pointer;color:#f2f6f8;background:#2d363f;padding:7px 14px;border-radius:8px}.ds-button:hover{background:#3c4a52}.ds-button:focus-visible{outline:2px solid #71eec6;outline-offset:3px}.ds-button:active{transform:scale(.96)}"
+    },
+    {
+      "name": "Ditado",
+      "kind": "nav",
+      "refersTo": "tab-active",
+      "description": "Indica a aba atual.",
+      "html": "<button class=\"ds-tab-active\" aria-label=\"Ditado\">Ditado</button>",
+      "css": ".ds-tab-active{border:0;font:600 15px 'Segoe UI',sans-serif;cursor:pointer;height:36px;width:74px;font-size:16px;color:#71eec6;background:#151a20;border-bottom:3px solid #71eec6}.ds-tab-active:hover{color:#f2f6f8}.ds-tab-active:focus-visible{outline:2px solid #71eec6;outline-offset:3px}.ds-tab-active:active{transform:scale(.96)}"
+    },
+    {
+      "name": "Iniciar ditado",
+      "kind": "button",
+      "refersTo": "mic",
+      "description": "Começa a gravar no painel.",
+      "html": "<button class=\"ds-mic\" aria-label=\"Iniciar ditado\"><svg aria-hidden=\"true\" width=\"42\" height=\"42\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"8\" y=\"1\" width=\"8\" height=\"14\" rx=\"4\"/><path d=\"M4 9v2a8 8 0 0 0 16 0V9M12 19v4M9 23h6\"/></svg></button>",
+      "css": ".ds-mic{border:0;font:600 15px 'Segoe UI',sans-serif;cursor:pointer;display:grid;place-items:center;width:84px;height:84px;border-radius:50%;color:#111f23;background:#71eec6}.ds-mic:hover{transform:scale(1.048)}.ds-mic:focus-visible{outline:2px solid #71eec6;outline-offset:3px}.ds-mic:active{transform:scale(.96)}"
+    },
+    {
+      "name": "Parar e revisar",
+      "kind": "button",
+      "refersTo": "mic-recording",
+      "description": "Finaliza a gravação para revisão.",
+      "html": "<button class=\"ds-mic-recording\" aria-label=\"Parar e revisar\"><svg aria-hidden=\"true\" width=\"23\" height=\"23\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"24\" height=\"24\" fill=\"currentColor\" stroke=\"none\" rx=\"5\"/></svg></button>",
+      "css": ".ds-mic-recording{border:0;font:600 15px 'Segoe UI',sans-serif;cursor:pointer;display:grid;place-items:center;width:84px;height:84px;border-radius:50%;color:#111f23;background:#ff9a80}.ds-mic-recording:hover{transform:scale(1.048)}.ds-mic-recording:focus-visible{outline:2px solid #71eec6;outline-offset:3px}.ds-mic-recording:active{transform:scale(.96)}"
+    },
+    {
+      "name": "Iniciar pelo controle flutuante",
+      "kind": "custom",
+      "refersTo": "orb",
+      "description": "Disco em repouso com aro ciano ao passar o mouse.",
+      "html": "<button class=\"ds-orb\" aria-label=\"Iniciar pelo controle flutuante\"><svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M8 9v6M12 7v10M16 8.5v7\"/></svg></button>",
+      "css": ".ds-orb{border:0;font:600 15px 'Segoe UI',sans-serif;cursor:pointer;display:grid;place-items:center;width:46px;height:46px;color:#f9fbff;background:#1d222ad3;border-radius:23px;border:1px solid #dcebff62;box-shadow:0 3px 0 1px #080c1308, 0 3px 0 2px #080c1308, 0 3px 0 3px #080c1308, 0 3px 0 4px #080c1308, 0 3px 0 5px #080c1308}.ds-orb:hover{border-color:#74d8ff;box-shadow:0 0 10px #5baeff}.ds-orb:focus-visible{outline:2px solid #71eec6;outline-offset:3px}.ds-orb:active{transform:scale(.96)}"
+    },
+    {
+      "name": "Colar",
+      "kind": "button",
+      "refersTo": "paste",
+      "description": "Insere a frase no destino sem pressionar Enter.",
+      "html": "<button class=\"ds-paste\" aria-label=\"Colar\">Colar</button>",
+      "css": ".ds-paste{border:0;font:600 15px 'Segoe UI',sans-serif;cursor:pointer;display:inline-flex;gap:5px;justify-content:center;align-items:center;height:32px;border-radius:16px;font-size:16.5px;width:64px;color:#f9fbff;background:#ddedff1b}.ds-paste:hover{background:#ddedff3a}.ds-paste:focus-visible{outline:2px solid #71eec6;outline-offset:3px}.ds-paste:active{transform:scale(.96)}"
+    },
+    {
+      "name": "Enviar com Enter",
+      "kind": "button",
+      "refersTo": "send",
+      "description": "Insere a frase e pressiona Enter.",
+      "html": "<button class=\"ds-send\" aria-label=\"Enviar com Enter\">Enviar<svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 5v9H3m6-6-6 6 6 6\"/></svg></button>",
+      "css": ".ds-send{border:0;font:600 15px 'Segoe UI',sans-serif;cursor:pointer;display:inline-flex;gap:5px;justify-content:center;align-items:center;height:32px;border-radius:16px;font-size:16.5px;width:86px;color:#152526;background:#73efc4}.ds-send:hover{background:#f9fbff}.ds-send:focus-visible{outline:2px solid #71eec6;outline-offset:3px}.ds-send:active{transform:scale(.96)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Ditado no canto da tela",
+    "overview": "A voz ocupa o centro do painel. O microfone e a onda ficam na mesma linha, acima do estado do ditado. Em outro aplicativo, a bolinha se abre para dentro da área útil e mantém o texto perto dos controles.\n\nA cor indica a ação disponível. O desenho e o rótulo também mudam para que seja possível acompanhar o ditado com as animações desativadas.",
+    "keyCharacteristics": [
+      "Cabeçalho integrado com três abas e seleção sublinhada.",
+      "Microfone central entre duas ondas e medidor compacto no controle flutuante.",
+      "Prévia legível sobre grafite, com ações na parte inferior."
+    ],
+    "rules": [],
+    "dos": [
+      "Mantenha os nomes das ações em português e o contorno de foco no painel.",
+      "Preserve os botões, o texto e o nível do áudio com movimento reduzido."
+    ],
+    "donts": [
+      "Não transforme arrasto em início de gravação.",
+      "Não associe Enter a Colar nem permita envio para um destino que perdeu o foco."
+    ]
+  }
+}
