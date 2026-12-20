@@ -244,28 +244,20 @@ mod tests {
         tx.send(Request::Begin(1))?;
         tx.send(Request::Preview(1, audio[..RATE].to_vec(), reply))?;
         let sender = std::thread::spawn(move || {
-            assert!(
-                preview
-                    .recv_timeout(Duration::from_secs(150))
-                    .unwrap()
-                    .1
-                    .is_empty()
-            );
+            let (id, text) = preview.recv_timeout(Duration::from_secs(150)).unwrap();
+            assert_eq!(id, 1);
+            assert!(text.is_empty());
             tx.send(Request::Finish(audio)).unwrap();
         });
-        let first = std::cell::Cell::new(true);
+        let mut dead = Engine::start()?;
+        dead.child.kill()?;
+        dead.child.wait()?;
+        let first = std::cell::Cell::new(Some(dead));
         let (tx, result) = mpsc::channel();
         run(
             rx,
             |_, text| tx.send(text).unwrap(),
-            || {
-                let mut engine = Engine::start()?;
-                if first.replace(false) {
-                    engine.child.kill()?;
-                    engine.child.wait()?;
-                }
-                Ok(engine)
-            },
+            || first.take().map_or_else(Engine::start, Ok),
         );
         sender.join().unwrap();
         assert!(result.try_recv()??.contains("equipe"));

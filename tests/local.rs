@@ -45,6 +45,7 @@ fn live_previews_are_separate_from_the_complete_dictation() -> Result<()> {
     assert!(preview(0, &audio[..3 * RATE])?.is_empty());
     send.send(Request::Begin(1))?;
     for (samples, word) in [
+        (&audio[..3 * RATE / 4], "reunião"),
         (&audio[..3 * RATE], "reunião"),
         (&audio[..7 * RATE], "relatório"),
         (&audio[audio.len() - 9 * RATE..], "equipe"),
@@ -52,8 +53,8 @@ fn live_previews_are_separate_from_the_complete_dictation() -> Result<()> {
         let start = Instant::now();
         let text = preview(1, samples)?;
         eprintln!(
-            "Prévia de {} s em {} ms",
-            samples.len() / RATE,
+            "Prévia de {} ms em {} ms",
+            samples.len() * 1000 / RATE,
             start.elapsed().as_millis()
         );
         assert!(text.contains(word));
