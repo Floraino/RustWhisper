@@ -89,24 +89,24 @@ impl Drop for Engine {
 }
 
 pub enum Request {
-    Begin,
+    Begin(u64),
     Finish(Vec<f32>),
     Cancel,
 }
 
-pub fn listen(commands: mpsc::Receiver<Request>, deliver: impl Fn(Result<String>)) {
+pub fn listen(commands: mpsc::Receiver<Request>, deliver: impl Fn(u64, Result<String>)) {
     run(commands, deliver, Engine::start);
 }
 
 fn run(
     commands: mpsc::Receiver<Request>,
-    deliver: impl Fn(Result<String>),
+    deliver: impl Fn(u64, Result<String>),
     start: impl Fn() -> Result<Engine>,
 ) {
     let mut engine = None;
-    let mut recording = false;
+    let mut recording = None;
     loop {
-        let message = if recording || engine.is_none() {
+        let message = if recording.is_some() || engine.is_none() {
             commands.recv().map_err(|_| RecvTimeoutError::Disconnected)
         } else {
             commands.recv_timeout(Duration::from_secs(300))
@@ -114,31 +114,29 @@ fn run(
         match message {
             Err(RecvTimeoutError::Disconnected) => break,
             Err(RecvTimeoutError::Timeout) => engine = None,
-            Ok(Request::Cancel) => {
-                recording = false;
-                if matches!(engine, Some(Err(_))) {
-                    engine = None;
+            Ok(Request::Cancel) => recording = None,
+            Ok(Request::Begin(id)) => {
+                if engine.is_none() {
+                    match start() {
+                        Ok(ready) => engine = Some(ready),
+                        Err(err) => {
+                            recording = None;
+                            deliver(id, Err(err));
+                            continue;
+                        }
+                    }
                 }
-            }
-            Ok(Request::Finish(_)) if !recording => continue,
-            Ok(Request::Begin) => {
-                recording = true;
-                engine.get_or_insert_with(&start);
+                recording = Some(id);
             }
             Ok(Request::Finish(audio)) => {
-                recording = false;
-                let result = match engine.take() {
-                    Some(Ok(mut ready)) => {
-                        let result = ready.transcribe(&audio);
-                        if result.is_ok() {
-                            engine = Some(Ok(ready));
-                        }
-                        result
-                    }
-                    Some(Err(err)) => Err(err),
-                    None => Err(anyhow::anyhow!("Ditado não iniciado.")),
+                let (Some(id), Some(ready)) = (recording.take(), engine.as_mut()) else {
+                    continue;
                 };
-                deliver(result);
+                let result = ready.transcribe(&audio);
+                if result.is_err() {
+                    engine = None;
+                }
+                deliver(id, result);
             }
         }
     }
@@ -185,16 +183,29 @@ mod tests {
     use super::*;
 
     #[test]
+    fn missing_model_reports_before_finish() {
+        let (tx, rx) = mpsc::channel();
+        tx.send(Request::Begin(1)).unwrap();
+        drop(tx);
+        let error = std::cell::Cell::new(false);
+        run(
+            rx,
+            |id, result| error.set(id == 1 && result.is_err()),
+            || anyhow::bail!("Sem modelo"),
+        );
+        assert!(error.get());
+    }
+
+    #[test]
     fn finish_after_cancel_cannot_submit_audio() {
         let (tx, rx) = mpsc::channel();
-        tx.send(Request::Begin).unwrap();
         tx.send(Request::Cancel).unwrap();
         tx.send(Request::Finish(vec![0.2; RATE])).unwrap();
         drop(tx);
         let count = std::cell::Cell::new(0);
         run(
             rx,
-            |_| count.set(count.get() + 1),
+            |_, _| count.set(count.get() + 1),
             || anyhow::bail!("Sem modelo"),
         );
         assert_eq!(count.get(), 0);
