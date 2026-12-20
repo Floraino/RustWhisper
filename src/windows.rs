@@ -1,17 +1,54 @@
-use anyhow::{Context, Result, ensure};
+#[path = "windows/hotkey.rs"]
+mod hotkey;
+#[path = "windows/shortcut.rs"]
+mod shortcut;
+pub use hotkey::{Hotkey, listen};
+pub use shortcut::Shortcut;
+
+use anyhow::{Result, ensure};
 use std::ptr::null_mut;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc;
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 use windows_sys::Win32::Foundation::HWND;
-use windows_sys::Win32::System::Threading::GetCurrentThreadId;
 use windows_sys::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 // Mesmo voltando à janela original entre duas verificações, o ditado perde o destino.
 static FOREGROUND_GENERATION: AtomicU64 = AtomicU64::new(0);
+static MONITORS: AtomicUsize = AtomicUsize::new(0);
+
+struct ForegroundMonitor(HWINEVENTHOOK);
+
+impl ForegroundMonitor {
+    fn start() -> Option<Self> {
+        let hook = unsafe {
+            SetWinEventHook(
+                EVENT_SYSTEM_FOREGROUND,
+                EVENT_SYSTEM_FOREGROUND,
+                null_mut(),
+                Some(foreground_changed),
+                0,
+                0,
+                WINEVENT_OUTOFCONTEXT,
+            )
+        };
+        if hook.is_null() {
+            return None;
+        }
+        MONITORS.fetch_add(1, Ordering::SeqCst);
+        Some(Self(hook))
+    }
+}
+
+impl Drop for ForegroundMonitor {
+    fn drop(&mut self) {
+        MONITORS.fetch_sub(1, Ordering::SeqCst);
+        FOREGROUND_GENERATION.fetch_add(1, Ordering::SeqCst);
+        unsafe { UnhookWinEvent(self.0) };
+    }
+}
 
 extern "system" fn foreground_changed(
     _: HWINEVENTHOOK,
@@ -34,8 +71,12 @@ pub struct Target {
 }
 
 impl Target {
+    fn monitored_generation() -> Option<u64> {
+        (MONITORS.load(Ordering::SeqCst) > 0).then(|| FOREGROUND_GENERATION.load(Ordering::SeqCst))
+    }
+
     pub fn capture() -> Option<Self> {
-        let generation = FOREGROUND_GENERATION.load(Ordering::SeqCst);
+        let generation = Self::monitored_generation()?;
         let mut gui = GUITHREADINFO {
             cbSize: size_of::<GUITHREADINFO>() as u32,
             ..Default::default()
@@ -49,8 +90,9 @@ impl Target {
             {
                 return None;
             }
-            Self::from_gui(&gui, GetForegroundWindow(), pid, focus_pid)
-                .filter(|target| target.generation == generation)
+            Self::from_gui(&gui, GetForegroundWindow(), pid, focus_pid).filter(|target| {
+                target.generation == generation && Self::monitored_generation() == Some(generation)
+            })
         }
     }
 
@@ -82,8 +124,8 @@ impl Target {
         self.matches(Self::capture())
     }
 
-    pub fn insert(&self, text: &str) -> Result<()> {
-        let events = input_events(text)?;
+    pub fn insert(&self, text: &str, send_enter: bool) -> Result<()> {
+        let events = input_events(text, send_enter)?;
         let count = u32::try_from(events.len())?;
         let start = Instant::now();
         loop {
@@ -111,7 +153,7 @@ impl Target {
     }
 }
 
-fn input_events(text: &str) -> Result<Vec<INPUT>> {
+fn input_events(text: &str, send_enter: bool) -> Result<Vec<INPUT>> {
     ensure!(
         !text.trim().is_empty()
             && !text
@@ -119,20 +161,27 @@ fn input_events(text: &str) -> Result<Vec<INPUT>> {
                 .any(|c| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}')),
         "Texto vazio, com quebra de linha ou controle. Copie manualmente."
     );
-    let mut events = Vec::with_capacity(text.len() * 2);
-    for unit in text.encode_utf16() {
-        for flags in [KEYEVENTF_UNICODE, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP] {
+    let mut events = Vec::with_capacity((text.len() + usize::from(send_enter)) * 2);
+    let mut pair = |vk, scan, flags| {
+        for flags in [flags, flags | KEYEVENTF_KEYUP] {
             events.push(INPUT {
                 r#type: INPUT_KEYBOARD,
                 Anonymous: INPUT_0 {
                     ki: KEYBDINPUT {
-                        wScan: unit,
+                        wVk: vk,
+                        wScan: scan,
                         dwFlags: flags,
                         ..Default::default()
                     },
                 },
             });
         }
+    };
+    for unit in text.encode_utf16() {
+        pair(0, unit, KEYEVENTF_UNICODE);
+    }
+    if send_enter {
+        pair(VK_RETURN, 0, 0);
     }
     Ok(events)
 }
@@ -141,86 +190,6 @@ fn modifiers_down(key_state: impl Fn(i32) -> i16) -> bool {
     [VK_CONTROL, VK_MENU, VK_SHIFT, VK_LWIN, VK_RWIN]
         .into_iter()
         .any(|vk| key_state(i32::from(vk)) < 0)
-}
-
-const HOTKEY_ID: i32 = 1;
-const MODIFIERS: u32 = MOD_CONTROL | MOD_ALT;
-
-fn is_shortcut(msg: &MSG) -> bool {
-    let keys = (u32::from(VK_F9) << 16) | MODIFIERS;
-    msg.message == WM_HOTKEY
-        && msg.wParam == HOTKEY_ID as usize
-        && (msg.lParam as u32 & !MOD_NOREPEAT) == keys
-}
-
-#[must_use]
-pub struct Hotkey {
-    thread_id: u32,
-    worker: Option<thread::JoinHandle<()>>,
-}
-
-impl Drop for Hotkey {
-    fn drop(&mut self) {
-        if let Some(worker) = self.worker.take()
-            && !worker.is_finished()
-            && unsafe { PostThreadMessageW(self.thread_id, WM_QUIT, 0, 0) } != 0
-            && worker.thread().id() != thread::current().id()
-        {
-            let _ = worker.join();
-        }
-    }
-}
-
-pub fn listen(on_press: impl Fn(Option<Target>) + Send + 'static) -> Result<Hotkey> {
-    let (ready, started) = mpsc::sync_channel(1);
-    let worker = thread::Builder::new()
-        .spawn(move || unsafe {
-            let mut msg = MSG::default();
-            // A fila deve existir antes que o chamador possa pedir o encerramento.
-            PeekMessageW(&mut msg, null_mut(), 0, 0, PM_NOREMOVE);
-            if RegisterHotKey(
-                null_mut(),
-                HOTKEY_ID,
-                MODIFIERS | MOD_NOREPEAT,
-                VK_F9.into(),
-            ) == 0
-            {
-                return;
-            }
-            let hook = SetWinEventHook(
-                EVENT_SYSTEM_FOREGROUND,
-                EVENT_SYSTEM_FOREGROUND,
-                null_mut(),
-                Some(foreground_changed),
-                0,
-                0,
-                WINEVENT_OUTOFCONTEXT,
-            );
-            if hook.is_null() {
-                UnregisterHotKey(null_mut(), HOTKEY_ID);
-                let _ = ready.send(None);
-                return;
-            }
-            if ready.send(Some(GetCurrentThreadId())).is_ok() {
-                while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
-                    if is_shortcut(&msg) {
-                        on_press(Target::capture());
-                    }
-                }
-            }
-            FOREGROUND_GENERATION.fetch_add(1, Ordering::SeqCst);
-            UnhookWinEvent(hook);
-            UnregisterHotKey(null_mut(), HOTKEY_ID);
-        })
-        .context("Não consegui iniciar o atalho.")?;
-    let thread_id = started
-        .recv()
-        .context("Ctrl+Alt+F9 indisponível. Use os botões.")?
-        .context("Não consegui acompanhar a janela ativa. Use os botões.")?;
-    Ok(Hotkey {
-        thread_id,
-        worker: Some(worker),
-    })
 }
 
 #[cfg(test)]
@@ -301,13 +270,14 @@ mod tests {
             "a\u{2028}b",
             "a\u{2029}b",
         ] {
-            assert!(input_events(bad).is_err());
+            assert!(input_events(bad, false).is_err());
+            assert!(input_events(bad, true).is_err());
         }
     }
 
     #[test]
     fn send_only_unicode_down_up_pairs_including_surrogates() {
-        let events = input_events("ã 🐣").unwrap();
+        let events = input_events("ã 🐣", false).unwrap();
         let expected = [0xe3, 32, 0xd83d, 0xdc23];
         assert_eq!(events.len(), expected.len() * 2);
         for (pair, code) in events.as_chunks::<2>().0.iter().zip(expected) {
@@ -337,21 +307,20 @@ mod tests {
     }
 
     #[test]
-    fn only_accept_registered_shortcut() {
-        let mut message = MSG {
-            message: WM_HOTKEY,
-            wParam: HOTKEY_ID as usize,
-            lParam: ((VK_F9 as isize) << 16) | (MOD_ALT | MOD_CONTROL) as isize,
-            ..Default::default()
-        };
-        assert!(is_shortcut(&message));
-        message.lParam ^= MOD_ALT as isize;
-        assert!(!is_shortcut(&message));
-        message.lParam ^= MOD_ALT as isize;
-        message.wParam += 1;
-        assert!(!is_shortcut(&message));
-        message.wParam -= 1;
-        message.message = WM_QUIT;
-        assert!(!is_shortcut(&message));
+    fn only_send_appends_a_single_enter_after_text() {
+        let events = input_events("a", true).unwrap();
+        assert_eq!(events.len(), 4);
+        for (event, flags) in events[2..].iter().zip([0, KEYEVENTF_KEYUP]) {
+            let key = unsafe { event.Anonymous.ki };
+            assert_eq!(event.r#type, INPUT_KEYBOARD);
+            assert_eq!(key.wVk, VK_RETURN);
+            assert_eq!(key.wScan, 0);
+            assert_eq!(key.dwFlags, flags);
+        }
+    }
+
+    #[test]
+    fn no_destination_without_monitoring() {
+        assert_eq!(Target::monitored_generation(), None);
     }
 }
