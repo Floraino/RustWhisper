@@ -8,6 +8,7 @@ publish = false
 anyhow = "1"
 bytemuck = "1"
 ab_glyph = "0.2"
+arboard = {version="3.7",default-features=false}
 tiny-skia = {version="0.12",default-features=false,features=["std","simd"]}
 raw-window-handle = "0.6"
 cpal = "0.16"
