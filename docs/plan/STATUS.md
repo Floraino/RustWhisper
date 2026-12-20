@@ -4,10 +4,13 @@
 |---|---|---|
 | [01 — Motor local](01-motor/REVIEW.md) | Concluída | Motor liberado após cinco minutos em repouso |
 | [02 — Ditado no Windows](02-ditado/REVIEW.md) | Prévia pronta, aguardando Pedro | [Teste manual com microfone e editor](../../README.md#primeiro-teste) |
-| 03 — Ao vivo | Em execução | Motor e atalhos |
-| 04 — Painel | Integração nativa em paralelo | Painel e controle flutuante |
+| [03 — Ao vivo](03-ao-vivo/REVIEW.md) | Integrada em 0.2.0 | Validar voz e teclado físicos com Pedro |
+| [04 — Painel](04-painel/REVIEW.md) | Prévia instalada, aguardando Pedro | [Testar bolinha, atalho, revisão e editores](../../README.md#primeiro-teste) |
+| Próximo ciclo | Parado no checkpoint | Depois do teste, alinhar busca, início automático e estatísticas |
 
 ## Log
+
+- 2026-12-20 — Fases 03 e 04, prévia 0.2.0 em `%LOCALAPPDATA%\RustWhisper\RustWhisper.exe`, anterior em `RustWhisper-0.1.0.exe`. Prévia parcial, barra integrada, controle flutuante animado, revisão, Colar, Enviar com Enter, bandeja e atalho configurável. 55 testes passaram e a amostra em repouso mediu 53,1 MiB de memória física privada. Correções de foco, área de envio, teclas, queda do motor e encerramento com painel oculto. Sem entrada em editor real ou uso do microfone. Parada para teste manual de Pedro.
 
 - 2026-12-20 — Pedro avaliou a prévia e aprovou as mudanças para 03 e 04 com três referências. A validação do microfone e da inserção em editores permanece pendente.
 
