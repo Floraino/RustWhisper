@@ -37,10 +37,10 @@ impl Shortcut {
                 && match vk {
                     VK_RCONTROL => modifiers == 0,
                     VK_F1..=VK_F24 => true,
-                    VK_A..=VK_Z | VK_0..=VK_9 => modifiers != 0,
+                    VK_A..=VK_Z | VK_0..=VK_9 => modifiers & (MOD_CONTROL | MOD_ALT) != 0,
                     _ => false,
                 },
-            "Use Ctrl direito, F1 a F24 ou combine Ctrl, Alt ou Shift com uma letra ou número."
+            "Use Ctrl direito, F1 a F24 ou combine Ctrl ou Alt com uma letra ou número."
         );
         Ok(Self { vk, modifiers })
     }
@@ -209,6 +209,7 @@ mod tests {
         for vk in [VK_A, VK_9, VK_RETURN, VK_LCONTROL, 0, 0xffff] {
             assert!(Shortcut::new(false, false, false, vk).is_err());
         }
+        assert!(Shortcut::new(false, false, true, VK_A).is_err());
         assert!(Shortcut::new(true, false, false, VK_RCONTROL).is_err());
         for extra in [MOD_NOREPEAT, MOD_WIN, 0x10, 0x8000] {
             assert!(Shortcut::from_code(Shortcut::default().code() | extra).is_err());

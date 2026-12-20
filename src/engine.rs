@@ -160,9 +160,13 @@ fn run(
                     continue;
                 };
                 // Se o processo caiu durante uma prévia, o áudio completo ainda está disponível.
-                let result = match engine.as_mut() {
-                    Some(ready) => ready.transcribe(&audio),
-                    None => start().and_then(|ready| engine.insert(ready).transcribe(&audio)),
+                let result = match engine.as_mut().map(|ready| ready.transcribe(&audio)) {
+                    Some(Ok(text)) => Ok(text),
+                    Some(Err(err)) if !err.is::<std::io::Error>() => Err(err),
+                    _ => {
+                        engine = None;
+                        start().and_then(|ready| engine.insert(ready).transcribe(&audio))
+                    }
                 };
                 if result.is_err() {
                     engine = None;
@@ -213,6 +217,32 @@ fn read_text(mut reader: impl Read) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "Requer o motor e a voz artificial de scripts/bench.ps1"]
+    fn final_retries_a_broken_pipe_once() -> Result<()> {
+        let audio = hound::WavReader::open(data_dir()?.join("bench/pt.wav"))?
+            .samples::<i16>()
+            .map(|s| s.map(|v| v as f32 / 32768.))
+            .collect::<Result<Vec<_>, _>>()?;
+        let (tx, rx) = mpsc::channel();
+        tx.send(Request::Begin(1))?;
+        tx.send(Request::Finish(audio))?;
+        drop(tx);
+        let mut dead = Engine::start()?;
+        dead.child.kill()?;
+        dead.child.wait()?;
+        let first = std::cell::Cell::new(Some(dead));
+        let (tx, result) = mpsc::channel();
+        run(
+            rx,
+            |_, text| tx.send(text).unwrap(),
+            || first.take().map_or_else(Engine::start, Ok),
+        );
+        assert!(result.try_recv()??.contains("equipe"));
+        assert!(result.try_recv().is_err());
+        Ok(())
+    }
 
     #[test]
     fn missing_model_reports_before_finish() {
