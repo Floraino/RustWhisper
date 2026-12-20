@@ -7,7 +7,7 @@
 | Preparação local | Atendido. Pacote b5907 e modelo Q5 verificados por SHA256. O teste isolado do setup compilou a ponte com MSVC. O log da execução direta indica `using CUDA0 backend`. |
 | Porta privada de entrada e saída, falhas | Atendido. Pipes privados, sem servidor. `python -X utf8 native/test_engine.py` retornou `OK: sinal de prontidão e fim normal` e `OK: entrada vazia, truncada, excessiva ou inválida`. |
 | Validação em Rust | Atendido. `cargo test` retornou `3 passed; 0 failed`. Rejeitou silêncio, dados inválidos, respostas incompletas e entrega após cancelar. `cargo fmt --check` e `cargo clippy --all-targets -- -D warnings` saíram com código 0. |
-| Reutilização | Atendido para cinco execuções na mesma instância. Cronômetro real dos cinco minutos em verificação. |
+| Reutilização | Atendido para cinco execuções na mesma instância. Depois de dois ditados de teste na mesma sessão, o processo do motor terminou após 299,56 s observados a partir da detecção do segundo retorno, com o aplicativo de teste ainda vivo. O tempo configurado é 300 s. A medição precedeu a correção de aviso imediato de falha de carga da fase 02. A duração configurada segue a mesma. |
 | Medição | Atendido. A latência é do envio ao retorno do texto, sem microfone, colagem ou revisão por IA. |
 
 ## Resultado de scripts/bench.ps1
