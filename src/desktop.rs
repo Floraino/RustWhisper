@@ -65,6 +65,8 @@ impl Desktop {
                         quit.store(true, Ordering::Release);
                         unsafe {
                             PostMessageW(hwnd, WM_CLOSE, 0, 0);
+                            // O eframe só confirma o fechamento ao processar um quadro.
+                            PostMessageW(hwnd, WM_PAINT, 0, 0);
                         }
                         ctx.request_repaint();
                     }
