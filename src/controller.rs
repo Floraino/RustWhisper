@@ -1,47 +1,81 @@
-use crate::session::{Session, Stage};
+use crate::{
+    session::{Choice, Session, Stage},
+    settings::Settings,
+};
 use anyhow::{Context, Result};
-use eframe::egui;
+
 use rustwhisper::{
     audio::Recorder,
     engine::{self, RATE, Request},
     history::{Entry, History, Totals},
-    windows::{self, Target},
+    windows::{self, Shortcut, Target},
 };
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
-use std::time::{Duration, Instant};
+use std::{
+    sync::{
+        Arc, Mutex,
+        mpsc::{self, Receiver, RecvTimeoutError, Sender},
+    },
+    time::{Duration, Instant},
+};
+
+#[derive(Default, Clone)]
+pub struct Live {
+    pub settings: Settings,
+    pub can_insert: bool,
+    pub stage: Stage,
+    pub seconds: u64,
+    pub levels: [f32; 21],
+    pub text: Arc<str>,
+    pub notice: String,
+    pub alert: bool,
+    pub id: u64,
+}
 
 pub enum Action {
-    Toggle(Option<Target>),
+    Key(bool, Option<Target>),
+    Start(Option<Target>),
+    Finish(Choice),
     Cancel,
     Delete(i64),
+    Position([f32; 2]),
+    Hold(bool),
+    Dark(bool),
+    Shortcut(Shortcut),
     Recognized(u64, Result<String>),
     Quit,
 }
 
 pub enum Update {
-    State(Stage, String),
-    Meter(f32, u64),
     History(Vec<Entry>, Totals),
     Unsaved(String),
     Failure(String),
-    Notice(String),
 }
 
 pub struct Controller {
     pub actions: Sender<Action>,
     pub updates: Receiver<Update>,
     pub hotkey: Option<windows::Hotkey>,
+    pub live: Arc<Mutex<Live>>,
+    pub desktop: crate::desktop::Desktop,
 }
 
 impl Controller {
-    pub fn start(ctx: egui::Context) -> Self {
+    pub fn start(cc: &eframe::CreationContext<'_>) -> Self {
         let (actions, inbox) = mpsc::channel();
         let (updates, output) = mpsc::channel();
-        let shortcut = actions.clone();
-        let hotkey = windows::listen(move |target| {
-            let _ = shortcut.send(Action::Toggle(target));
+        let mut initial = Live::default();
+        match Settings::load() {
+            Ok(settings) => initial.settings = settings,
+            Err(_) => initial.notice = "Não consegui ler as preferências. Usando o padrão.".into(),
+        }
+        let keys = actions.clone();
+        let hotkey = windows::listen(initial.settings.shortcut, move |down, target| {
+            let _ = keys.send(Action::Key(down, target));
         })
         .ok();
+        let live = Arc::new(Mutex::new(initial.clone()));
+        let desktop = crate::desktop::Desktop::new(cc, live.clone(), actions.clone());
+        let overlay = desktop.window.as_ref().map(Arc::downgrade);
         let (engine_tx, engine_rx) = mpsc::channel();
         let result = actions.clone();
         std::thread::spawn(move || {
@@ -49,19 +83,31 @@ impl Controller {
                 let _ = result.send(Action::Recognized(id, text));
             })
         });
+        let ctx = cc.egui_ctx.clone();
+        let state = live.clone();
         std::thread::spawn(move || {
-            let notify = |update| {
-                let _ = updates.send(update);
+            let publish = |view: &Live| {
+                *state.lock().unwrap() = view.clone();
+                if let Some(w) = overlay.as_ref().and_then(|x| x.upgrade()) {
+                    w.wake();
+                }
                 ctx.request_repaint();
             };
-            if let Err(err) = run(inbox, engine_tx, &notify) {
-                notify(Update::Failure(format!("{err:#}")));
+            if let Err(err) = run(inbox, engine_tx, &updates, &mut initial, publish) {
+                let _ = updates.send(Update::Failure(format!("{err:#}")));
+                initial.stage = Stage::Idle;
+                initial.text = "".into();
+                initial.notice = "O ditado parou. Reabra o aplicativo.".into();
+                initial.alert = true;
+                publish(&initial);
             }
         });
         Self {
             actions,
             updates: output,
             hotkey,
+            live,
+            desktop,
         }
     }
 }
@@ -72,13 +118,18 @@ impl Drop for Controller {
     }
 }
 
-fn run(inbox: Receiver<Action>, engine: Sender<Request>, notify: &impl Fn(Update)) -> Result<()> {
+fn run(
+    inbox: Receiver<Action>,
+    engine: Sender<Request>,
+    updates: &Sender<Update>,
+    live: &mut Live,
+    publish: impl Fn(&Live),
+) -> Result<()> {
     let root = engine::data_dir()?;
-    std::fs::create_dir_all(&root).context("Não foi possível criar a pasta local.")?;
     let mut history =
         History::open(&root.join("history.sqlite3")).context("Falha ao abrir o histórico.")?;
     let refresh = |history: &History| -> Result<()> {
-        notify(Update::History(history.recent()?, history.totals()?));
+        let _ = updates.send(Update::History(history.recent()?, history.totals()?));
         Ok(())
     };
     refresh(&history)?;
@@ -87,111 +138,194 @@ fn run(inbox: Receiver<Action>, engine: Sender<Request>, notify: &impl Fn(Update
     let mut target: Option<Target> = None;
     let mut started = Instant::now();
     let mut duration_ms = 0;
-    let mut generation = 0;
+    let (reply, previews) = mpsc::channel::<(u64, String)>();
+    let mut pending = false;
+    let mut last = started;
     let send = |request| {
         engine
             .send(request)
             .map_err(|_| anyhow::anyhow!("O serviço de ditado foi encerrado."))
     };
-    let idle = |message: String| notify(Update::State(Stage::Idle, message));
 
     loop {
-        let mut limit = false;
+        live.stage = session.stage;
+        live.can_insert = session.can_insert;
+        live.id = session.id;
+        publish(live);
         let event = if session.stage == Stage::Idle {
             inbox.recv().map_err(|_| RecvTimeoutError::Disconnected)
         } else {
-            let received = inbox.recv_timeout(Duration::from_millis(40));
-            session.observe(target.is_some_and(|t| t.is_current()));
-            received
+            let delay = if session.stage == Stage::Recording {
+                40
+            } else {
+                170
+            };
+            let event = inbox.recv_timeout(Duration::from_millis(delay));
+            if session.can_insert {
+                session.observe(target.is_some_and(|t| t.is_current()));
+            }
+            event
         };
+        let mut from_key = false;
         let action = match event {
+            Ok(Action::Quit) | Err(RecvTimeoutError::Disconnected) => return Ok(()),
             Err(RecvTimeoutError::Timeout) => {
                 let Some(mic) = &recorder else { continue };
-                notify(Update::Meter(mic.level(), started.elapsed().as_secs()));
                 if !mic.finished() {
+                    live.seconds = started.elapsed().as_secs();
+                    live.levels.rotate_left(1);
+                    *live.levels.last_mut().unwrap() = mic.level();
+                    while let Ok((id, text)) = previews.try_recv() {
+                        pending = false;
+                        if session.preview_for(id) && !text.is_empty() {
+                            live.text = text.into();
+                        }
+                    }
+                    if !pending && last.elapsed() >= Duration::from_millis(750) {
+                        let audio = mic.preview();
+                        if audio.len() >= RATE / 2 {
+                            send(Request::Preview(session.id, audio, reply.clone()))?;
+                            pending = true;
+                            last = Instant::now();
+                        }
+                    }
                     continue;
                 }
-                limit = true;
-                Action::Toggle(None)
+                Action::Finish(Choice::Review)
             }
-            Err(RecvTimeoutError::Disconnected) | Ok(Action::Quit) => return Ok(()),
-            Ok(event) => event,
+            Ok(Action::Key(true, destination)) if session.stage == Stage::Idle => {
+                from_key = true;
+                Action::Start(destination)
+            }
+            Ok(Action::Key(down, _)) if session.key_stops(down, live.settings.hold) => {
+                Action::Finish(Choice::Paste)
+            }
+            Ok(other) => other,
         };
+        let mut finish = None;
         match action {
-            Action::Toggle(destination) if session.stage == Stage::Idle => {
+            Action::Start(destination) if session.stage == Stage::Idle => {
+                *live = Live {
+                    settings: live.settings,
+                    ..Default::default()
+                };
                 match Recorder::start() {
                     Ok(mic) => {
                         target = destination;
                         started = Instant::now();
-                        session.begin(target.is_some());
+                        last = started;
+                        session.begin(target.is_some(), from_key);
                         recorder = Some(mic);
-                        generation += 1;
-                        send(Request::Begin(generation))?;
-                        notify(Update::State(Stage::Recording, String::new()));
+                        send(Request::Begin(session.id))?;
                     }
-                    Err(err) => idle(format!("Não consegui iniciar o microfone. {err}")),
+                    Err(e) => live.error(format!("Não consegui iniciar o microfone. {e}")),
                 }
             }
-            Action::Cancel if session.stage == Stage::Recording => {
+            Action::Cancel if session.stage != Stage::Idle => {
                 recorder = None;
-                session.complete();
+                session.cancel();
                 send(Request::Cancel)?;
-                idle("Ditado cancelado.".into());
+                live.text = "".into();
+                live.notice = "Ditado cancelado.".into();
             }
-            Action::Toggle(destination) if session.stage == Stage::Recording => {
+            Action::Finish(choice) if session.stage == Stage::Recording => {
                 let Some(mic) = recorder.take() else { continue };
-                session.finish(!limit && destination.is_some() && destination == target);
                 match mic.stop() {
                     Ok(samples) => {
                         duration_ms = (samples.len() * 1000 / RATE) as u64;
+                        session.stop(choice);
                         send(Request::Finish(samples))?;
-                        notify(Update::State(Stage::Transcribing, String::new()));
                     }
-                    Err(err) => {
-                        session.complete();
+                    Err(e) => {
+                        session.cancel();
                         send(Request::Cancel)?;
-                        idle(format!("{err}"));
+                        live.error(e.to_string());
                     }
                 }
             }
-            Action::Recognized(id, result) if id == generation && session.stage != Stage::Idle => {
+            Action::Recognized(id, result)
+                if session.id == id
+                    && matches!(session.stage, Stage::Recording | Stage::Transcribing) =>
+            {
                 recorder = None;
-                let insert = session.complete();
-                let text = match result {
-                    Ok(text) => text,
+                match result {
+                    Ok(text) if session.stage == Stage::Transcribing => {
+                        live.text = text.into();
+                        finish = session.recognized();
+                    }
                     Err(err) => {
-                        idle(format!("{err:#}"));
-                        continue;
+                        session.cancel();
+                        live.error(format!("{err:#}"));
                     }
-                };
-                if history.save(&text, duration_ms).is_err() {
-                    notify(Update::Unsaved(text));
-                    idle("Falha ao salvar. Copie o texto antes de sair.".into());
-                    continue;
+                    _ => {}
                 }
-                let message = match target.take() {
-                    Some(t) if insert => match t.insert(&text) {
-                        Ok(()) => "Texto enviado à janela de origem.".to_owned(),
-                        Err(err) => err.to_string(),
-                    },
-                    Some(_) => {
-                        "O destino mudou ou a gravação foi interrompida. Copie o texto abaixo."
-                            .to_owned()
-                    }
-                    None => "Texto salvo no histórico. Use Copiar para levá-lo a outro aplicativo."
-                        .to_owned(),
-                };
-                idle(message);
-                refresh(&history)?;
             }
+            Action::Finish(choice) => finish = session.accept(choice),
             Action::Delete(id) if session.stage == Stage::Idle => {
                 if history.delete(id).is_err() {
-                    notify(Update::Notice("Não consegui apagar o ditado.".into()));
-                    continue;
+                    live.error("Não consegui apagar o ditado.".into());
                 }
                 refresh(&history)?;
+            }
+            Action::Position(_) | Action::Shortcut(_) | Action::Dark(_) | Action::Hold(_) => {
+                match action {
+                    Action::Position(pos) => live.settings.pos = pos,
+                    Action::Shortcut(key) => live.settings.shortcut = key,
+                    Action::Dark(dark) => live.settings.dark = dark,
+                    Action::Hold(hold) if session.stage == Stage::Idle => live.settings.hold = hold,
+                    _ => continue,
+                }
+                if live.settings.save().is_err() {
+                    live.notice = "Preferência aplicada só até fechar o aplicativo.".into();
+                }
             }
             _ => {}
         }
+        if let Some(choice) = finish {
+            let text = std::mem::take(&mut live.text);
+            if history.save(&text, duration_ms).is_err() {
+                let _ = updates.send(Update::Unsaved(text.to_string()));
+                live.error("Falha ao salvar. Copie o texto no painel antes de sair.".into());
+                continue;
+            }
+            match deliver(choice, target.take(), &text) {
+                Ok(msg) => live.notice = msg.into(),
+                Err(e) => live.error(e.to_string()),
+            }
+            refresh(&history)?;
+        }
+    }
+}
+
+impl Live {
+    fn error(&mut self, message: String) {
+        self.text = "".into();
+        self.notice = message;
+        self.alert = true;
+    }
+}
+
+fn deliver(choice: Choice, target: Option<Target>, text: &str) -> Result<&'static str> {
+    match choice {
+        Choice::Copy => {
+            arboard::Clipboard::new()
+                .and_then(|mut c| c.set_text(text))
+                .context("Não consegui copiar. O ditado está no histórico.")?;
+            Ok("Ditado copiado.")
+        }
+        Choice::Paste | Choice::Send => {
+            target
+                .context("Sem destino. Use Copiar no histórico.")?
+                .insert(text, choice == Choice::Send)?;
+            Ok(if choice == Choice::Send {
+                "Texto enviado com Enter."
+            } else {
+                "Texto colado."
+            })
+        }
+        _ if target.is_some_and(|t| !t.is_current()) => {
+            anyhow::bail!("O foco mudou. Use Copiar no histórico.")
+        }
+        _ => Ok("Ditado salvo no histórico."),
     }
 }
