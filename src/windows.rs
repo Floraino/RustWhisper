@@ -1,22 +1,41 @@
 use anyhow::{Context, Result, ensure};
 use std::ptr::null_mut;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::System::Threading::GetCurrentThreadId;
+use windows_sys::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
+
+// Mesmo voltando à janela original entre duas verificações, o ditado perde o destino.
+static FOREGROUND_GENERATION: AtomicU64 = AtomicU64::new(0);
+
+extern "system" fn foreground_changed(
+    _: HWINEVENTHOOK,
+    _: u32,
+    _: HWND,
+    _: i32,
+    _: i32,
+    _: u32,
+    _: u32,
+) {
+    FOREGROUND_GENERATION.fetch_add(1, Ordering::SeqCst);
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Target {
     window: usize,
     focus: usize,
     pid: u32,
+    generation: u64,
 }
 
 impl Target {
     pub fn capture() -> Option<Self> {
+        let generation = FOREGROUND_GENERATION.load(Ordering::SeqCst);
         let mut gui = GUITHREADINFO {
             cbSize: size_of::<GUITHREADINFO>() as u32,
             ..Default::default()
@@ -31,6 +50,7 @@ impl Target {
                 return None;
             }
             Self::from_gui(&gui, GetForegroundWindow(), pid, focus_pid)
+                .filter(|target| target.generation == generation)
         }
     }
 
@@ -50,6 +70,7 @@ impl Target {
             window: foreground as usize,
             focus: gui.hwndFocus as usize,
             pid,
+            generation: FOREGROUND_GENERATION.load(Ordering::SeqCst),
         })
     }
 
@@ -166,19 +187,36 @@ pub fn listen(on_press: impl Fn(Option<Target>) + Send + 'static) -> Result<Hotk
             {
                 return;
             }
-            if ready.send(GetCurrentThreadId()).is_ok() {
+            let hook = SetWinEventHook(
+                EVENT_SYSTEM_FOREGROUND,
+                EVENT_SYSTEM_FOREGROUND,
+                null_mut(),
+                Some(foreground_changed),
+                0,
+                0,
+                WINEVENT_OUTOFCONTEXT,
+            );
+            if hook.is_null() {
+                UnregisterHotKey(null_mut(), HOTKEY_ID);
+                let _ = ready.send(None);
+                return;
+            }
+            if ready.send(Some(GetCurrentThreadId())).is_ok() {
                 while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
                     if is_shortcut(&msg) {
                         on_press(Target::capture());
                     }
                 }
             }
+            FOREGROUND_GENERATION.fetch_add(1, Ordering::SeqCst);
+            UnhookWinEvent(hook);
             UnregisterHotKey(null_mut(), HOTKEY_ID);
         })
         .context("Não consegui iniciar o atalho.")?;
     let thread_id = started
         .recv()
-        .context("Ctrl+Alt+F9 indisponível. Use os botões.")?;
+        .context("Ctrl+Alt+F9 indisponível. Use os botões.")?
+        .context("Não consegui acompanhar a janela ativa. Use os botões.")?;
     Ok(Hotkey {
         thread_id,
         worker: Some(worker),
@@ -218,12 +256,35 @@ mod tests {
             window: 1,
             focus: 2,
             pid: 3,
+            generation: 0,
         };
         assert!(target.matches(Some(target)));
         assert!(!target.matches(None));
         for (window, focus, pid) in [(4, 2, 3), (1, 4, 3), (1, 2, 4)] {
-            assert!(!target.matches(Some(Target { window, focus, pid })));
+            assert!(!target.matches(Some(Target {
+                window,
+                focus,
+                pid,
+                ..target
+            })));
         }
+    }
+
+    #[test]
+    fn returning_to_the_same_window_does_not_restore_permission() {
+        let gui = GUITHREADINFO {
+            hwndActive: std::ptr::without_provenance_mut(1),
+            hwndFocus: std::ptr::without_provenance_mut(2),
+            ..Default::default()
+        };
+        let external = std::process::id() + 1;
+        let capture = || Target::from_gui(&gui, gui.hwndActive, external, external);
+        let original = capture().unwrap();
+        assert!(original.matches(capture()));
+        for window in [std::ptr::without_provenance_mut(3), gui.hwndActive] {
+            foreground_changed(null_mut(), EVENT_SYSTEM_FOREGROUND, window, 0, 0, 0, 0);
+        }
+        assert!(!original.matches(capture()));
     }
 
     #[test]
