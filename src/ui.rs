@@ -1,9 +1,18 @@
-use crate::controller::{Action, Controller, Update};
-use crate::session::Stage;
+mod chrome;
+mod dictation;
+mod history;
+mod preferences;
+
+use crate::{
+    controller::{Action, Controller, Live, Update},
+    session::{Choice, Stage},
+};
 use eframe::egui::{
-    self, Align, Color32, CornerRadius, Frame, Layout, Margin, RichText, Stroke, Ui, pos2, vec2,
+    self, Align, Align2, Color32, FontFamily, FontId, Frame, Layout, Margin, Rect, RichText,
+    Stroke, StrokeKind, Ui, pos2, vec2,
 };
 use rustwhisper::history::{Entry, Totals};
+use std::time::{Duration, Instant};
 
 const MINT: Color32 = Color32::from_rgb(113, 238, 198);
 const INK: Color32 = Color32::from_rgb(17, 31, 35);
@@ -36,273 +45,225 @@ pub fn icon() -> egui::IconData {
     }
 }
 
+#[derive(PartialEq, Eq, Copy, Clone, Default)]
+enum Page {
+    #[default]
+    Dictation,
+    History,
+    Settings,
+}
+
 pub struct Panel {
     controller: Controller,
-    stage: Stage,
+    live: Live,
+    page: Page,
     entries: Vec<Entry>,
     totals: Totals,
-    level: f32,
-    seconds: u64,
-    notice: String,
     failure: Option<String>,
     unsaved: Vec<String>,
     confirming: Option<i64>,
     mark: egui::TextureHandle,
+    binding: bool,
+    right_ctrl: bool,
+    feedback: String,
+    changed: Instant,
+    copied: Option<(i64, Instant)>,
+}
+
+fn bold(size: f32) -> FontId {
+    FontId::new(size, FontFamily::Name("Semibold".into()))
+}
+fn title(t: impl Into<String>, size: f32) -> RichText {
+    RichText::new(t).font(bold(size))
+}
+fn tone(ui: &Ui, dark: [u8; 3], light: [u8; 3]) -> Color32 {
+    let [r, g, b] = if ui.visuals().dark_mode { dark } else { light };
+    Color32::from_rgb(r, g, b)
+}
+fn muted(ui: &Ui) -> Color32 {
+    tone(ui, [165, 177, 189], [79, 94, 100])
+}
+fn accent(ui: &Ui) -> Color32 {
+    tone(ui, [113, 238, 198], [0, 112, 87])
+}
+fn border(ui: &Ui) -> Color32 {
+    tone(ui, [49, 57, 65], [214, 224, 224])
+}
+fn surface(ui: &Ui) -> Color32 {
+    tone(ui, [32, 39, 46], [255, 255, 255])
+}
+fn line(ui: &mut Ui) {
+    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.), egui::Sense::hover());
+    ui.painter().hline(
+        rect.x_range(),
+        rect.center().y,
+        Stroke::new(1_f32, border(ui)),
+    );
+}
+fn control(ui: &mut Ui, rect: Rect, id: impl std::hash::Hash, name: &str) -> egui::Response {
+    let r = ui
+        .interact(rect, ui.id().with(id), egui::Sense::click())
+        .on_hover_cursor(egui::CursorIcon::PointingHand);
+    r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, r.enabled(), name));
+    if r.has_focus() {
+        ui.painter().rect_stroke(
+            rect,
+            7.,
+            Stroke::new(1.5_f32, accent(ui)),
+            StrokeKind::Inside,
+        );
+    }
+    r
 }
 
 impl Panel {
-    pub fn new(ctx: &egui::Context) -> Self {
-        if let Ok(font) = std::fs::read(r"C:\Windows\Fonts\segoeui.ttf") {
-            let mut fonts = egui::FontDefinitions::default();
-            fonts
-                .font_data
-                .insert("Segoe".into(), egui::FontData::from_owned(font).into());
-            fonts
-                .families
-                .get_mut(&egui::FontFamily::Proportional)
-                .unwrap()
-                .insert(0, "Segoe".into());
-            ctx.set_fonts(fonts);
+    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        let ctx = &cc.egui_ctx;
+        let mut fonts = egui::FontDefinitions::default();
+        let mut family = fonts.families[&FontFamily::Proportional].clone();
+        let base =
+            std::path::PathBuf::from(std::env::var_os("WINDIR").unwrap_or_default()).join("Fonts");
+        for (name, file) in [("Segoe", "segoeui.ttf"), ("Semibold", "seguisb.ttf")] {
+            if let Ok(data) = std::fs::read(base.join(file)) {
+                fonts
+                    .font_data
+                    .insert(name.into(), egui::FontData::from_owned(data).into());
+                family.insert(0, name.into());
+            }
+            fonts.families.insert(
+                if name == "Segoe" {
+                    FontFamily::Proportional
+                } else {
+                    FontFamily::Name(name.into())
+                },
+                family.clone(),
+            );
         }
-        ctx.style_mut(|s| {
-            s.spacing.button_padding = vec2(11.0, 6.0);
-            s.spacing.item_spacing = vec2(9.0, 6.0);
-            s.text_styles
-                .insert(egui::TextStyle::Body, egui::FontId::proportional(16.));
-            s.text_styles
-                .insert(egui::TextStyle::Button, egui::FontId::proportional(15.));
-        });
+        ctx.set_fonts(fonts);
         let image = egui::ColorImage::from_rgba_unmultiplied([64, 64], &icon().rgba);
-        Self {
-            controller: Controller::start(ctx.clone()),
-            stage: Stage::Idle,
+        let controller = Controller::start(cc);
+        let live = controller.live.lock().unwrap().clone();
+        let panel = Self {
+            controller,
+            live,
+            page: Page::Dictation,
             entries: vec![],
             totals: Totals::default(),
-            level: 0.,
-            seconds: 0,
-            notice: String::new(),
             failure: None,
-            unsaved: Vec::new(),
+            unsaved: vec![],
             confirming: None,
-            mark: ctx.load_texture("Marca", image, Default::default()),
-        }
+            mark: ctx.load_texture("RustWhisper", image, Default::default()),
+            binding: false,
+            right_ctrl: false,
+            feedback: String::new(),
+            changed: Instant::now(),
+            copied: None,
+        };
+        panel.apply_theme(ctx);
+        panel
     }
 
+    fn apply_theme(&self, ctx: &egui::Context) {
+        let dark = self.live.settings.dark;
+        ctx.set_theme(if dark {
+            egui::Theme::Dark
+        } else {
+            egui::Theme::Light
+        });
+        let mut v = if dark {
+            egui::Visuals::dark()
+        } else {
+            egui::Visuals::light()
+        };
+        v.panel_fill = if dark {
+            Color32::from_rgb(21, 26, 32)
+        } else {
+            Color32::from_rgb(244, 248, 248)
+        };
+        v.override_text_color = Some(if dark {
+            Color32::from_rgb(242, 246, 248)
+        } else {
+            INK
+        });
+        v.widgets.inactive.weak_bg_fill = if dark {
+            Color32::from_rgb(45, 54, 63)
+        } else {
+            Color32::from_rgb(226, 235, 235)
+        };
+        v.widgets.hovered.weak_bg_fill = if dark {
+            Color32::from_rgb(60, 74, 82)
+        } else {
+            Color32::from_rgb(205, 225, 222)
+        };
+        v.selection.bg_fill = Color32::from_rgb(29, 102, 90);
+        v.widgets.inactive.corner_radius = 8.into();
+        v.widgets.hovered.corner_radius = 8.into();
+        v.widgets.active.corner_radius = 8.into();
+        ctx.set_visuals(v);
+        ctx.style_mut(|s| {
+            s.animation_time = if self.controller.desktop.motion {
+                0.18
+            } else {
+                0.
+            };
+            s.spacing.item_spacing = vec2(8., 5.);
+            s.spacing.button_padding = vec2(14., 7.);
+            s.text_styles
+                .insert(egui::TextStyle::Body, FontId::proportional(16.));
+            s.text_styles.insert(egui::TextStyle::Button, bold(15.));
+        });
+    }
     fn send(&mut self, action: Action) {
         if self.controller.actions.send(action).is_err() {
-            self.failure = Some("O ditado parou. Feche e abra o aplicativo.".into());
+            self.failure = Some("O ditado parou. Reabra o aplicativo.".into());
         }
     }
-
+    fn navigate(&mut self, page: Page) {
+        if page != self.page {
+            if self.binding {
+                self.finish_binding(None);
+            }
+            self.page = page;
+            self.confirming = None;
+            self.feedback.clear();
+            self.changed = Instant::now();
+        }
+    }
+    fn registered(&self) -> bool {
+        self.controller
+            .hotkey
+            .as_ref()
+            .is_some_and(|h| h.is_registered())
+    }
     fn receive(&mut self, ctx: &egui::Context) {
+        let live = self.controller.live.lock().unwrap().clone();
+        let theme = self.live.settings.dark != live.settings.dark;
+        let stage = self.live.stage != live.stage;
+        self.live = live;
+        if theme {
+            self.apply_theme(ctx);
+        }
+        if stage {
+            if self.live.stage != Stage::Idle {
+                self.navigate(Page::Dictation);
+            }
+            let label = match self.live.stage {
+                Stage::Recording => "Gravando • RustWhisper",
+                Stage::Review => "Revisar • RustWhisper",
+                Stage::Transcribing => "Transcrevendo • RustWhisper",
+                Stage::Idle => "RustWhisper",
+            };
+            ctx.send_viewport_cmd(egui::ViewportCommand::Title(label.into()));
+        }
         while let Ok(event) = self.controller.updates.try_recv() {
             match event {
-                Update::State(stage, message) => {
-                    self.stage = stage;
-                    self.seconds = 0;
-                    self.level = 0.;
-                    self.notice = message;
-                    let title = match stage {
-                        Stage::Idle => "RustWhisper",
-                        Stage::Recording => "Gravando • RustWhisper",
-                        Stage::Transcribing => "Transcrevendo • RustWhisper",
-                    };
-                    ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.into()));
-                }
-                Update::Meter(level, seconds) => {
-                    self.level = level;
-                    self.seconds = seconds;
-                }
                 Update::History(entries, totals) => {
                     self.entries = entries;
                     self.totals = totals;
                 }
                 Update::Unsaved(text) => self.unsaved.push(text),
-                Update::Notice(text) => self.notice = text,
-                Update::Failure(message) => self.failure = Some(message),
+                Update::Failure(msg) => self.failure = Some(msg),
             }
-        }
-    }
-
-    fn recorder(&mut self, ui: &mut Ui) {
-        let recording = self.stage == Stage::Recording;
-        let busy = self.stage == Stage::Transcribing;
-        let accent = if recording { PEACH } else { MINT };
-        Frame::new()
-            .fill(INK)
-            .inner_margin(Margin::symmetric(23, 20))
-            .corner_radius(16)
-            .show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.horizontal(|ui| {
-                    let heading = match self.stage {
-                        Stage::Idle => "Pronto para ditar".to_owned(),
-                        Stage::Recording => format!(
-                            "Gravando  {:02}:{:02}",
-                            self.seconds / 60,
-                            self.seconds % 60
-                        ),
-                        Stage::Transcribing => "Transcrevendo…".to_owned(),
-                    };
-                    ui.label(RichText::new(heading).size(24.).color(Color32::WHITE));
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.label(RichText::new("PT-BR   /   Local").size(14.).color(MINT));
-                    });
-                });
-                let (rect, _) =
-                    ui.allocate_exact_size(vec2(ui.available_width(), 70.), egui::Sense::hover());
-                let phase = if recording {
-                    ui.input(|i| i.time as f32) * 5.
-                } else {
-                    0.
-                };
-                let count = (rect.width() / 5.) as u32;
-                for i in 0..count {
-                    let t = i as f32 / count as f32;
-                    let x = rect.left() + t * rect.width() + 2.;
-                    let y = rect.center().y;
-                    let rhythm =
-                        (t * 49. + phase).sin() * (t * 17. - phase).cos() * (t * 307.).sin();
-                    let amp = if recording {
-                        26. * self.level.sqrt()
-                    } else {
-                        17.
-                    };
-                    let h = 1. + (3.0 + amp * rhythm.abs()) * (std::f32::consts::PI * t).sin();
-                    ui.painter().line_segment(
-                        [pos2(x, y - h), pos2(x, y + h)],
-                        Stroke::new(2.5_f32, accent.gamma_multiply(0.55 + 0.45 * rhythm.abs())),
-                    );
-                }
-                ui.horizontal_wrapped(|ui| {
-                    let label = if recording {
-                        "Parar e transcrever"
-                    } else if busy {
-                        "Aguarde…"
-                    } else {
-                        "Iniciar ditado"
-                    };
-                    let button =
-                        egui::Button::new(RichText::new(label).color(INK).size(16.).strong())
-                            .fill(accent)
-                            .corner_radius(9)
-                            .min_size(vec2(150., 41.));
-                    if ui
-                        .add_enabled(!busy && self.failure.is_none(), button)
-                        .clicked()
-                    {
-                        self.send(Action::Toggle(None));
-                    }
-                    if recording {
-                        if ui.button("Cancelar").clicked() {
-                            self.send(Action::Cancel);
-                        }
-                    } else if busy {
-                        ui.add(egui::Spinner::new().color(MINT));
-                    } else if self.controller.hotkey.is_some() {
-                        ui.add_space(4.);
-                        ui.label(
-                            RichText::new("Ctrl + Alt + F9")
-                                .monospace()
-                                .size(14.)
-                                .color(Color32::WHITE),
-                        );
-                    }
-                });
-            });
-        ui.add_space(5.);
-        let hint = if let Some(message) = &self.failure {
-            message
-        } else if recording {
-            "Até 10 minutos. Pressione Esc nesta janela para cancelar."
-        } else if busy {
-            "O áudio está sendo processado neste computador."
-        } else if !self.notice.is_empty() {
-            &self.notice
-        } else if self.controller.hotkey.is_none() {
-            "Atalho indisponível. Inicie o ditado pelo botão e copie o resultado."
-        } else {
-            "No aplicativo em que quer escrever, use o atalho para começar e repita para parar."
-        };
-        ui.label(
-            RichText::new(hint)
-                .size(15.)
-                .color(ui.visuals().strong_text_color()),
-        );
-    }
-
-    fn history(&mut self, ui: &mut Ui) {
-        ui.horizontal(|ui| {
-            ui.label(RichText::new("Ditados recentes").strong().size(19.));
-            if self.entries.len() == 50 {
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.label(RichText::new("Últimos 50").size(14.));
-                });
-            }
-        });
-        ui.add_space(4.);
-        for text in &self.unsaved {
-            ui.label(text);
-            if ui.button("Copiar texto não salvo").clicked() {
-                ui.ctx().copy_text(text.clone());
-            }
-        }
-        if self.entries.is_empty() {
-            ui.separator();
-            ui.add_space(12.);
-            ui.label("Seu primeiro ditado aparecerá aqui.");
-            return;
-        }
-        let mut remove = None;
-        for entry in &self.entries {
-            ui.push_id(entry.id, |ui| {
-                ui.separator();
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new(&entry.stamp).size(14.));
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if self.confirming == Some(entry.id) {
-                            if ui.button("Cancelar").clicked() {
-                                self.confirming = None;
-                            }
-                            if ui
-                                .add_enabled(
-                                    self.stage == Stage::Idle,
-                                    egui::Button::new("Confirmar exclusão"),
-                                )
-                                .clicked()
-                            {
-                                remove = Some(entry.id);
-                            }
-                        } else {
-                            if ui
-                                .add_enabled(
-                                    self.stage == Stage::Idle,
-                                    egui::Button::new("Excluir"),
-                                )
-                                .clicked()
-                            {
-                                self.confirming = Some(entry.id);
-                            }
-                            if ui.button("Copiar").clicked() {
-                                ui.ctx().copy_text(entry.text.clone());
-                                self.notice = "Texto copiado.".into();
-                            }
-                        }
-                    });
-                });
-                ui.add(
-                    egui::Label::new(
-                        RichText::new(&entry.text).color(ui.visuals().strong_text_color()),
-                    )
-                    .wrap()
-                    .selectable(true),
-                );
-                ui.add_space(9.);
-            });
-        }
-        if let Some(id) = remove {
-            self.send(Action::Delete(id));
-            self.confirming = None;
         }
     }
 }
@@ -310,60 +271,67 @@ impl Panel {
 impl eframe::App for Panel {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.receive(ctx);
-        if self.stage == Stage::Recording && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+        if ctx.input(|i| i.viewport().close_requested()) {
+            if self.binding {
+                self.finish_binding(None);
+            }
+            self.controller.desktop.close(ctx);
+        }
+        if self.binding {
+            self.capture(ctx);
+        } else if self.live.stage != Stage::Idle && ctx.input(|i| i.key_pressed(egui::Key::Escape))
+        {
             self.send(Action::Cancel);
         }
-        let dark = ctx.style().visuals.dark_mode;
-        let bg = if dark {
-            Color32::from_rgb(20, 24, 28)
-        } else {
-            Color32::from_rgb(246, 248, 247)
-        };
-        let frame = Frame::new()
-            .fill(bg)
-            .inner_margin(Margin::symmetric(26, 19))
-            .corner_radius(CornerRadius::ZERO);
-        egui::CentralPanel::default().frame(frame).show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                ui.add(egui::Image::new(&self.mark).fit_to_exact_size(vec2(30., 30.)));
-                ui.label(RichText::new("RustWhisper").size(21.).strong());
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui
-                        .button(if dark { "Tema claro" } else { "Tema escuro" })
-                        .clicked()
-                    {
-                        ctx.set_theme(if dark {
-                            egui::Theme::Light
-                        } else {
-                            egui::Theme::Dark
-                        });
-                    }
-                });
-            });
-            ui.add_space(13.);
-            egui::ScrollArea::vertical()
-                .auto_shrink([false, false])
-                .show(ui, |ui| {
-                    self.recorder(ui);
-                    ui.add_space(15.);
-                    let seconds = self.totals.duration_ms / 1000;
-                    let stats = [
-                        (self.totals.words.to_string(), "Palavras ditadas"),
-                        (self.totals.dictations.to_string(), "Ditados"),
-                        (
-                            format!("{}m {:02}s", seconds / 60, seconds % 60),
-                            "Tempo de fala",
-                        ),
-                    ];
-                    ui.columns(3, |cols| {
-                        for (col, (value, title)) in cols.iter_mut().zip(stats) {
-                            col.label(RichText::new(value).size(26.).strong());
-                            col.label(RichText::new(title).size(14.));
-                        }
+        egui::CentralPanel::default()
+            .frame(Frame::new().fill(ctx.style().visuals.panel_fill))
+            .show(ctx, |ui| {
+                self.header(ui);
+                let gap =
+                    ((ui.available_width() - 940.) * 0.5).max(if ui.available_width() > 600. {
+                        37.
+                    } else {
+                        20.
+                    }) as i8;
+                Frame::new()
+                    .inner_margin(Margin::symmetric(gap, 0))
+                    .show(ui, |ui| {
+                        egui::ScrollArea::vertical()
+                            .id_salt(self.page as u8)
+                            .auto_shrink([false, false])
+                            .show(ui, |ui| {
+                                ui.set_width(ui.available_width());
+                                let k = if self.controller.desktop.motion {
+                                    (self.changed.elapsed().as_secs_f32() / 0.2).min(1.)
+                                } else {
+                                    1.
+                                };
+                                if k < 1. {
+                                    ui.ctx().request_repaint();
+                                    ui.set_opacity(0.5 + 0.5 * k);
+                                }
+                                ui.add_space(13. + (1. - k).powi(2) * 8.);
+                                if let Some(err) = &self.failure {
+                                    ui.colored_label(ui.visuals().error_fg_color, err);
+                                }
+                                if !self.controller.desktop.can_hide() {
+                                    ui.label("Bandeja indisponível. Fechar encerra o aplicativo.");
+                                }
+                                for text in &self.unsaved {
+                                    ui.label(text);
+                                    if ui.button("Copiar texto não salvo").clicked() {
+                                        ctx.copy_text(text.clone());
+                                    }
+                                }
+                                match self.page {
+                                    Page::Dictation => self.dictation(ui),
+                                    Page::History => self.history(ui, false),
+                                    Page::Settings => self.preferences(ui),
+                                }
+                                ui.add_space(22.);
+                            });
                     });
-                    ui.add_space(21.);
-                    self.history(ui);
-                });
-        });
+                chrome::resize(ui);
+            });
     }
 }
