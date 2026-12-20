@@ -1,18 +1,88 @@
 use anyhow::Result;
-use rustwhisper::{
-    engine::{self, RATE, Request},
-    history::History,
+use rustwhisper::engine::{self, RATE, Request};
+use std::{
+    sync::mpsc,
+    time::{Duration, Instant},
 };
-use std::{path::Path, sync::mpsc, time::Duration};
+
+fn synthetic_speech() -> Result<Vec<f32>> {
+    let mut wav = hound::WavReader::open(engine::data_dir()?.join("bench/pt.wav"))?;
+    assert_eq!(
+        (wav.spec().channels, wav.spec().sample_rate),
+        (1, RATE as u32)
+    );
+    Ok(wav
+        .samples::<i16>()
+        .map(|s| s.map(|v| v as f32 / 32768.0))
+        .collect::<Result<_, _>>()?)
+}
+
+#[test]
+#[ignore = "Requer o motor e a voz artificial de scripts/bench.ps1"]
+fn live_previews_are_separate_from_the_complete_dictation() -> Result<()> {
+    let audio = synthetic_speech()?;
+    let (send, inbox) = mpsc::channel();
+    let (deliver, results) = mpsc::channel();
+    let (reply, discarded) = mpsc::channel();
+    send.send(Request::Begin(0))?;
+    send.send(Request::Preview(0, audio[..3 * RATE].to_vec(), reply))?;
+    send.send(Request::Cancel)?;
+    let start = Instant::now();
+    let worker = std::thread::spawn(move || {
+        engine::listen(inbox, |id, result| deliver.send((id, result)).unwrap());
+    });
+    let preview = |id, samples: &[f32]| -> Result<String> {
+        let (reply, replies) = mpsc::channel();
+        send.send(Request::Preview(id, samples.to_vec(), reply))?;
+        let (received, text) = replies.recv_timeout(Duration::from_secs(150))?;
+        assert_eq!(received, id);
+        Ok(text)
+    };
+    let (id, text) = discarded.recv_timeout(Duration::from_secs(150))?;
+    assert_eq!(id, 0);
+    assert!(text.is_empty());
+    eprintln!("Carga e cancelamento em {} ms", start.elapsed().as_millis());
+    assert!(preview(0, &audio[..3 * RATE])?.is_empty());
+    send.send(Request::Begin(1))?;
+    for (samples, word) in [
+        (&audio[..3 * RATE], "reunião"),
+        (&audio[..7 * RATE], "relatório"),
+        (&audio[audio.len() - 9 * RATE..], "equipe"),
+    ] {
+        let start = Instant::now();
+        let text = preview(1, samples)?;
+        eprintln!(
+            "Prévia de {} s em {} ms",
+            samples.len() / RATE,
+            start.elapsed().as_millis()
+        );
+        assert!(text.contains(word));
+        assert!(results.try_recv().is_err());
+    }
+    assert!(preview(0, &audio[..3 * RATE])?.is_empty());
+    assert!(preview(1, &[0.0; RATE])?.is_empty());
+    assert!(preview(1, &[0.2, f32::NAN])?.is_empty());
+    assert!(preview(1, &audio)?.is_empty());
+    let start = Instant::now();
+    send.send(Request::Finish(audio))?;
+    let (id, result) = results.recv_timeout(Duration::from_secs(150))?;
+    eprintln!("Final em {} ms", start.elapsed().as_millis());
+    assert_eq!(id, 1);
+    let text = result?;
+    assert!(text.contains("reunião") && text.contains("equipe"));
+    drop(send);
+    worker.join().unwrap();
+    assert!(results.try_recv().is_err());
+    Ok(())
+}
 
 #[test]
 #[ignore = "Requer o motor e a voz artificial de scripts/bench.ps1"]
 fn portuguese_dictation_to_local_history() -> Result<()> {
-    let mut wav = hound::WavReader::open(engine::data_dir()?.join("bench/pt.wav"))?;
-    let audio = wav
-        .samples::<i16>()
-        .map(|s| s.map(|v| v as f32 / 32768.0))
-        .collect::<Result<Vec<_>, _>>()?;
+    use rustwhisper::history::History;
+    use std::path::Path;
+
+    let audio = synthetic_speech()?;
     let duration = (audio.len() * 1000 / RATE) as u64;
     let (send, inbox) = mpsc::channel();
     let (deliver, results) = mpsc::channel();

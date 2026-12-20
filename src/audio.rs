@@ -1,4 +1,4 @@
-use crate::engine::{MAX_SAMPLES, RATE};
+use crate::engine::{MAX_SAMPLES, PREVIEW_SAMPLES, RATE};
 use anyhow::{Context, Result, bail, ensure};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{Device, FromSample, Sample, SampleFormat, SizedSample, Stream, StreamConfig};
@@ -70,6 +70,13 @@ impl Recorder {
 
     pub fn level(&self) -> f32 {
         self.capture.lock().map_or(0.0, |audio| audio.level)
+    }
+
+    pub fn preview(&self) -> Vec<f32> {
+        self.capture
+            .lock()
+            .map(|audio| audio.preview())
+            .unwrap_or_default()
     }
 
     pub fn finished(&self) -> bool {
@@ -196,6 +203,7 @@ impl Capture {
     }
 
     fn fail(&mut self) {
+        self.samples.clear();
         self.failed = true;
     }
 
@@ -211,6 +219,11 @@ impl Capture {
         self.failed
     }
 
+    fn preview(&self) -> Vec<f32> {
+        let start = self.samples.len().saturating_sub(PREVIEW_SAMPLES);
+        self.samples[start..].to_vec()
+    }
+
     fn finish(&mut self) -> Result<Vec<f32>> {
         self.finished(Instant::now());
         ensure!(
@@ -224,6 +237,20 @@ impl Capture {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn previews_only_the_latest_nine_seconds_without_changing_the_final_recording() {
+        let mut audio = Capture::new(16_000, 1);
+        audio.push(&[0.5f32; 160], Instant::now());
+        assert_eq!(audio.preview(), [0.5; 160]);
+        audio.push(&vec![-0.25f32; 144_000], Instant::now());
+        assert_eq!(audio.preview(), vec![-0.25; 144_000]);
+        audio.push(&[0.75f32], Instant::now());
+        let full = audio.finish().unwrap();
+        assert_eq!(full.len(), 144_161);
+        assert_eq!(full[0], 0.5);
+        assert_eq!(full[144_160], 0.75);
+    }
 
     #[test]
     fn converts_stereo_pcm_to_mono_f32_at_whisper_rate_across_packets() {
@@ -296,6 +323,7 @@ mod tests {
         audio.push(&[0.5f32; 160], Instant::now());
         audio.fail();
         assert!(audio.finished(Instant::now()));
+        assert!(audio.preview().is_empty());
         assert!(
             audio
                 .finish()

@@ -90,6 +90,7 @@ impl Drop for Engine {
 
 pub enum Request {
     Begin(u64),
+    Preview(u64, Vec<f32>, mpsc::Sender<(u64, String)>),
     Finish(Vec<f32>),
     Cancel,
 }
@@ -105,8 +106,11 @@ fn run(
 ) {
     let mut engine = None;
     let mut recording = None;
+    let mut pending = None;
     loop {
-        let message = if recording.is_some() || engine.is_none() {
+        let message = if let Some(request) = pending.take() {
+            Ok(request)
+        } else if recording.is_some() || engine.is_none() {
             commands.recv().map_err(|_| RecvTimeoutError::Disconnected)
         } else {
             commands.recv_timeout(Duration::from_secs(300))
@@ -128,11 +132,38 @@ fn run(
                 }
                 recording = Some(id);
             }
+            Ok(Request::Preview(id, audio, reply)) => {
+                // Com uma prévia por vez, um novo comando torna o texto pendente obsoleto.
+                let mut text = String::new();
+                pending = commands.try_recv().ok();
+                if pending.is_none()
+                    && recording == Some(id)
+                    && audio.len() <= PREVIEW_SAMPLES
+                    && let Some(ready) = engine.as_mut()
+                {
+                    let result = ready.transcribe(&audio);
+                    if let Err(err) = &result
+                        && (err.is::<std::io::Error>()
+                            || !matches!(ready.child.try_wait(), Ok(None)))
+                    {
+                        engine = None;
+                    }
+                    pending = commands.try_recv().ok();
+                    if pending.is_none() {
+                        text = result.unwrap_or_default();
+                    }
+                }
+                let _ = reply.send((id, text));
+            }
             Ok(Request::Finish(audio)) => {
-                let (Some(id), Some(ready)) = (recording.take(), engine.as_mut()) else {
+                let Some(id) = recording.take() else {
                     continue;
                 };
-                let result = ready.transcribe(&audio);
+                // Se o processo caiu durante uma prévia, o áudio completo ainda está disponível.
+                let result = match engine.as_mut() {
+                    Some(ready) => ready.transcribe(&audio),
+                    None => start().and_then(|ready| engine.insert(ready).transcribe(&audio)),
+                };
                 if result.is_err() {
                     engine = None;
                 }
@@ -144,6 +175,7 @@ fn run(
 
 pub const RATE: usize = 16_000;
 pub const MAX_SAMPLES: usize = RATE * 600;
+pub(crate) const PREVIEW_SAMPLES: usize = RATE * 9;
 
 pub fn validate(samples: &[f32]) -> Result<()> {
     ensure!(
@@ -185,7 +217,10 @@ mod tests {
     #[test]
     fn missing_model_reports_before_finish() {
         let (tx, rx) = mpsc::channel();
+        let (reply, previews) = mpsc::channel();
         tx.send(Request::Begin(1)).unwrap();
+        tx.send(Request::Preview(1, vec![0.2; RATE], reply))
+            .unwrap();
         drop(tx);
         let error = std::cell::Cell::new(false);
         run(
@@ -194,6 +229,47 @@ mod tests {
             || anyhow::bail!("Sem modelo"),
         );
         assert!(error.get());
+        assert_eq!(previews.try_recv().unwrap(), (1, String::new()));
+    }
+
+    #[test]
+    #[ignore = "Requer o motor e a voz artificial de scripts/bench.ps1"]
+    fn failed_preview_process_does_not_lose_the_final_recording() -> Result<()> {
+        let audio = hound::WavReader::open(data_dir()?.join("bench/pt.wav"))?
+            .samples::<i16>()
+            .map(|s| s.map(|v| v as f32 / 32768.0))
+            .collect::<Result<Vec<_>, _>>()?;
+        let (tx, rx) = mpsc::channel();
+        let (reply, preview) = mpsc::channel();
+        tx.send(Request::Begin(1))?;
+        tx.send(Request::Preview(1, audio[..RATE].to_vec(), reply))?;
+        let sender = std::thread::spawn(move || {
+            assert!(
+                preview
+                    .recv_timeout(Duration::from_secs(150))
+                    .unwrap()
+                    .1
+                    .is_empty()
+            );
+            tx.send(Request::Finish(audio)).unwrap();
+        });
+        let first = std::cell::Cell::new(true);
+        let (tx, result) = mpsc::channel();
+        run(
+            rx,
+            |_, text| tx.send(text).unwrap(),
+            || {
+                let mut engine = Engine::start()?;
+                if first.replace(false) {
+                    engine.child.kill()?;
+                    engine.child.wait()?;
+                }
+                Ok(engine)
+            },
+        );
+        sender.join().unwrap();
+        assert!(result.try_recv()??.contains("equipe"));
+        Ok(())
     }
 
     #[test]
