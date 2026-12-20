@@ -16,6 +16,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 pub struct Desktop {
     pub window: Option<Arc<Window>>,
     pub motion: bool,
+    pub corner_error: Option<String>,
     close_exits: Arc<AtomicBool>,
 }
 
@@ -33,11 +34,15 @@ impl Desktop {
         let close_exits = Arc::new(AtomicBool::new(false));
         let quit = close_exits.clone();
         let ctx = cc.egui_ctx.clone();
+        let mut corner_error = None;
         let window = (|| {
             let RawWindowHandle::Win32(handle) = cc.window_handle().ok()?.as_raw() else {
                 return None;
             };
             let hwnd = handle.hwnd.get();
+            corner_error = rustwhisper::windows::corners::round(hwnd)
+                .err()
+                .map(|e| e.to_string());
             let mut bubble = Bubble::new(motion)?;
             Window::open(ui::icon().rgba, move |event, area| {
                 let hwnd = hwnd as *mut _;
@@ -85,6 +90,7 @@ impl Desktop {
         Self {
             window,
             motion,
+            corner_error,
             close_exits,
         }
     }

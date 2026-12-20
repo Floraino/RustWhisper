@@ -1,7 +1,9 @@
+pub mod corners;
 #[path = "windows/hotkey.rs"]
 mod hotkey;
 #[path = "windows/shortcut.rs"]
 mod shortcut;
+pub mod startup;
 pub use hotkey::{Hotkey, listen};
 pub use shortcut::Shortcut;
 
