@@ -1,0 +1,59 @@
+# AGENTS.md — RustWhisper
+
+Contrato de trabalho para qualquer agente de IA neste repositório. `CLAUDE.md` aponta para cá.
+O jeito de trabalhar (grilling, spec-loop, equipe, git, testes) vem do padrão global em
+`C:\Users\pedro\OneDrive\Documentos\padrao-de-trabalho\PADRAO.md`. Aqui fica só o que é deste projeto.
+Se algo aqui conflitar com o padrão, vale este arquivo.
+
+## O produto
+
+Ditado pessoal em português que insere texto no aplicativo em uso. Histórico, estatísticas, notas, reuniões e chat conforme docs/ESCOPO.md. Windows 11 primeiro, macOS depois.
+
+## Stack (ADR 0001)
+
+| Camada | Escolha | Observação |
+|---|---|---|
+| Aplicativo e interface | Rust, egui/eframe | Compilado para desktop |
+| Fala | whisper.cpp, Large V3 Turbo Q5 | Aceleração NVIDIA no PC |
+| Persistência | SQLite | Somente no perfil local |
+
+### Integrações externas
+
+| Função | Provedor | Credencial |
+|---|---|---|
+| Baixar modelo e motor | Hugging Face e GitHub | Nenhuma |
+| IA local | Whisper, futuramente Ollama | Nenhuma |
+| IA externa opcional futura | Groq, OpenAI, OpenRouter | Chaves do usuário no cofre do sistema |
+
+## Regras de arquitetura (não negociáveis)
+
+- Separar as partes de Windows e macOS da lógica de ditado. Manter interface em pt-BR, com teclado, acessibilidade e temas claro e escuro.
+- Áudio e texto ficam locais por padrão. Nunca enviar automaticamente à nuvem, mesmo após erro.
+- Não registrar fala, texto ditado ou segredos em logs. Dados, modelos e binários ficam fora da árvore sincronizada do OneDrive.
+- A importação futura lê uma cópia do OpenWhispr sem alterar o original. Nunca acessar a base real em testes.
+
+## Estrutura de pastas
+
+```
+src/          Aplicativo Rust
+native/       Integração mínima com a biblioteca de transcrição
+scripts/      Preparação e medições reproduzíveis
+docs/         Escopo, decisões, fases e validações
+```
+
+## Comandos
+
+```powershell
+cargo fmt --check
+cargo test
+cargo clippy --all-targets -- -D warnings
+cargo build --release
+```
+
+## Testes onde TDD é obrigatório
+
+Transcrição, ciclo de gravação, perda de foco, descarte de áudio, histórico, contagem, exclusão, credenciais, permissões e qualquer custo externo. Usar dados sintéticos. Não ligar o microfone em testes automatizados.
+
+## Fora de escopo (não implemente sem pedir)
+
+Contas, colaboração, cobrança, versão móvel, captura global de texto digitado, uso de dados pessoais para desenvolvimento e publicação externa.

@@ -1,0 +1,31 @@
+# RustWhisper
+
+Pedro quer substituir o OpenWhispr no uso pessoal. Ele dita em outro aplicativo, recebe o texto onde está escrevendo e consegue recuperá-lo e consultá-lo mais tarde. Requisitos confirmados em 20/12/2026.
+
+## Primeira versão útil no Windows 11
+
+- Atalho global configurável para alternar a gravação ou segurar enquanto fala, indicador flutuante animado e inserção automática ao terminar. Evitar envio à janela errada. Idioma principal português brasileiro.
+- Histórico pesquisável, cópia e exclusão. Contar palavras ditadas antes de correções, sem registrar digitação no sistema. Totais diários, semanais, mensais e gerais, quantidade, velocidade, tempo poupado estimado, calendário e sequência. Exclusão do texto preserva totais, com opção separada de zerar.
+- Aplicativo na bandeja com início automático configurável, identidade própria, organização familiar, interface em pt-BR, teclado, temas claro e escuro.
+- Medir latência até a resposta e separar primeira inicialização, modelo descarregado e modelo pronto. Meta de menos de 100 MB em repouso com modelo descarregado e processador quase ocioso. Medir em versão otimizada. A meta não é garantia prévia.
+
+## Evolução aprovada
+
+| Entrega | Conteúdo |
+|---|---|
+| 01 e 02 | Motor local medido e primeira experiência de ditado real para teste manual |
+| 03 e 04 | Completar a primeira versão útil com preferências, bandeja, indicador, histórico e estatísticas completas |
+| 05 e 06 | Dicionário, correção opcional, troca de modelos, retenção configurável e provedores externos opcionais |
+| 07 e 08 | Notas, importação opcional do OpenWhispr e chat sobre notas e ditados com fontes |
+| 09 e 10 | Reuniões iniciadas manualmente, microfone e som do PC, indicador, transcrição durante a chamada, separação por voz, resumo, decisões, tarefas e chat com fontes |
+| 11 e 12 | Backup completo e restauração entre computadores, versão macOS com integrações e testes próprios |
+
+O quadro define a ordem inicial. Há teste manual de Pedro após cada par de fases. Cada fase maior passa por novo alinhamento antes da implementação. Sem prazo fixo ou servidor pago obrigatório.
+
+## Dados
+
+SQLite fora do OneDrive. Textos e notas persistem até exclusão. Quando a retenção de áudio estiver ativa, os prazos iniciais serão 7 dias para ditados e 30 para reuniões, configuráveis. Antes dessa entrega, o ditado de teste mantém o áudio apenas em memória. Backup manual entre dispositivos antes de sincronização automática futura. Não copiar chaves em backups.
+
+Nuvem só por escolha explícita por recurso, com indicação do que é enviado e de possíveis custos. O chat deve citar os registros usados e indicar quando faltarem evidências. Gravação de reuniões depende de ação consciente e aviso sobre captura de sons de outros aplicativos.
+
+Sem conta, planos comerciais, equipe, celular ou monitoramento de digitação. Referência de comportamento em [OpenWhispr 1.12.7](https://github.com/OpenWhispr/openwhispr/tree/34ff0ff1f924b51e448237483fc3c46e6e3b1b23).
