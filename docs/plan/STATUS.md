@@ -12,10 +12,12 @@
 | [08 — Modelos e retenção](08-modelos/REVIEW.md) | Prévia 0.5.0 instalada | Avanço autorizado por Pedro |
 | [09 — Notas e importação](09-notas/REVIEW.md) | Prévia 0.6.0 instalada | Reabrir após Sair na bandeja e [conferir Notas](../../README.md#notas-e-importação) |
 | [10 — Chat com fontes](10-chat/REVIEW.md) | Prévia 0.7.0 instalada | Sair pela bandeja, reabrir e [testar o chat](../../README.md#chat-com-fontes) |
-| [11 — Reuniões](11-reunioes/SPEC.md) | Em desenvolvimento | Validar detecção, autorização, captura, histórico e calendários |
-| 12 — Reuniões | Pendente | Alinhar após a fase 11 |
+| [11 — Reuniões](11-reunioes/REVIEW.md) | Prévia 0.8.0 instalada | Sair na bandeja, reabrir e [conferir microfone e áudio do PC em chamada autorizada](../../README.md#reuniões) |
+| 12 — Inteligência de reuniões | A alinhar | Separação por voz, resumo, decisões, tarefas e chat sobre a reunião |
 
 ## Log
+
+- 2026-12-21 — Fase 11 entregue em `%LOCALAPPDATA%\RustWhisper\RustWhisper.exe` com cópia 0.7.0 verificada e sessão anterior preservada. Aviso pelo uso externo do microfone, início confirmado, dois canais locais, transcrição progressiva com horários, anotações, recuperação e retenção opcional. Google e Outlook por link iCalendar no cofre. Três revisões independentes, 257 testes Rust, duas verificações nativas e saída de reunião simulada sem perda do registro. Sem microfone, áudio do computador, conta ou histórico pessoal nos testes. A [revisão](11-reunioes/REVIEW.md) detalha limites e testes manuais pendentes. A fase 12 depende de novo alinhamento.
 
 - 2026-12-21 — Pedro confirmou a revisão, a fase 11 e o uso do código público como referência a cada entrega. A detecção pode sugerir uma reunião. Gravar exige confirmação.
 

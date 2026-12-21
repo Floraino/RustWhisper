@@ -1,10 +1,10 @@
 # RustWhisper
 
-A prévia 0.7.0 para Windows 11 reúne as fases 01 a 10. Por padrão, o reconhecimento é local e em português. Use a bolinha ou o atalho para iniciar. A fala ambiente sozinha não liga o microfone.
+A prévia 0.8.0 para Windows 11 reúne as fases 01 a 11. Por padrão, o reconhecimento é local e em português. Use a bolinha ou o atalho para iniciar. A fala ambiente sozinha não liga o microfone.
 
 ## Primeiro teste
 
-1. Abra `%LOCALAPPDATA%\RustWhisper\RustWhisper.exe`. O **X** do painel deixa a bolinha ativa. Um clique direito na bolinha reabre o painel. Para encerrar, clique com o botão direito no ícone da bandeja e escolha **Sair**.
+1. Abra `%LOCALAPPDATA%\RustWhisper\RustWhisper.exe`. O **X** do painel deixa a bolinha ativa. Um clique direito na bolinha abre **Reuniões**. Para encerrar, clique com o botão direito no ícone da bandeja e escolha **Sair**.
 2. Abra uma linha em branco no Bloco de Notas. Use **Ctrl + Alt + F9**, solte as teclas e diga “A reunião começa amanhã às nove horas”. As ondas indicam o nível do microfone. A primeira prévia pode demorar um pouco mais, pois o modelo precisa carregar.
 3. Use o mesmo atalho para parar. Confira se o texto aparece uma vez, sem Enter. A prévia mostra trechos recentes, pode mudar e cede lugar ao resultado do áudio completo ao finalizar.
 4. Com o cursor no Bloco de Notas, clique na bolinha para ditar. Passe o ponteiro sobre o símbolo da onda à esquerda. O quadrado **Parar e revisar** interrompe o microfone. Role sobre a revisão para ler um texto longo. Use **Colar** para inserir só o texto ou **Enviar ↵** para inserir e pressionar Enter. Em conversas, Enter pode disparar a mensagem. Em terminais, pode executar um comando. Faça o primeiro teste só no Bloco de Notas.
@@ -64,6 +64,21 @@ Se a nuvem falhar, o aplicativo tenta terminar com o modelo local. Para desativa
 5. Para perguntar por voz, clique no microfone do chat. A prévia usa o Whisper local. Pare, revise e só então envie. O áudio e a pergunta ficam fora do histórico de ditados e das estatísticas. Cancelar a gravação descarta a fala. Uma pergunta enviada fica no histórico de conversas.
 6. Use **Pesquisar chats**, **Arquivar**, **Restaurar** ou **Excluir**. Na janela estreita, abra **Conversas** para ver a lista. Excluir uma nota permite apagar junto as conversas que a citaram, inclusive as arquivadas. Se mantiver as conversas, as respostas ainda podem reproduzir informações da nota. Excluir um ditado também remove seu cartão de fonte e preserva as conversas e os totais.
 7. **Neste PC** usa o Qwen3 4B local. Para usar uma chave própria, guarde-a em **Configurações → Nuvem** e escolha o serviço no chat. Confira a prévia de cada pergunta antes do envio. O serviço pode cobrar. O [OpenRouter](https://openrouter.ai/docs/guides/routing/provider-selection) encaminha a consulta à OpenAI. Os serviços diretos são [Groq](https://console.groq.com/docs/model/openai/gpt-oss-120b) e [OpenAI](https://developers.openai.com/api/docs/models/gpt-5.4-mini). Ao cancelar uma pergunta local, a resposta é descartada e o modelo pode continuar ocupado por algum tempo. Cancelar depois de enviar à nuvem pode não impedir a transmissão ou a cobrança. Uma falha local nunca inicia um envio externo.
+
+## Reuniões
+
+1. No Meet, Teams ou Zoom, confira onde sai o som da chamada. Quando outro aplicativo usa o microfone por cerca de dois segundos, a bolinha pode oferecer **Abrir painel**. O aviso sozinho não grava nada. Outros programas de voz também podem acionar o aviso. É possível desligá-lo em **Reuniões → Iniciar**. **Agora não** adia os avisos por cinco minutos.
+2. Também dá para abrir **Reuniões** na lateral ou com o botão direito na bolinha. Escolha título, pasta, microfone e a saída em que ouve os participantes. **Áudio do PC** pode incluir música e alertas de outros aplicativos. Prefira fones para evitar que a fala dos outros entre duas vezes. Avise os participantes e peça autorização antes de clicar em **Iniciar reunião**.
+3. Veja os dois níveis e a transcrição em trechos. **Microfone** e **PC** indicam a origem do som. Você pode silenciar cada fonte, pausar tudo ou abrir **Fazer anotações**. Para voltar, clique em **Reunião** no cabeçalho. O **X** esconde o painel e mantém a captura. Use **Encerrar** na bolinha ou **Encerrar reunião** no painel para parar. Enquanto a reunião estiver ativa, o ditado e as perguntas por voz ficam bloqueados.
+4. Com o canal do PC ativo, o programa pode encerrar a reunião depois que outro app libera o microfone e o som remoto para. Sem sinal confiável, também pode encerrar após um minuto de silêncio nos dois canais ativos. Confira o indicador se a chamada continuar. Se a reunião acabar e o indicador continuar ativo, encerre manualmente.
+5. Acesse **Reuniões → Histórico** para ver duração, data e estado. Abra a nota e selecione **Transcrição**. Use a busca geral para pesquisar palavras faladas. O texto é salvo por trecho com o Whisper local, mesmo que você tenha escolhido a nuvem para ditados. A reunião fica fora das estatísticas de ditado. Uma interrupção preserva o que já foi salvo. Trechos em processamento ainda podem se perder.
+6. Por padrão, só fica o texto. Se escolher **Guardar trechos de áudio neste PC**, defina de 1 a 90 dias. A opção começa em 30 dias e vale para aquela reunião. Abra **Histórico → Áudio** para ouvir ou apagar esses trechos sem excluir a nota. São trechos separados por fonte, sem os intervalos longos de silêncio. O prazo de gravações do ditado é independente.
+
+### Calendários opcionais
+
+Em **Reuniões → Calendários**, use o endereço secreto iCal do Google Agenda ou o link ICS de leitura do Outlook. Quem tiver esse link poderá ler sua agenda. Só use uma agenda que você possa compartilhar. O link fica no cofre do Windows e o programa consulta o provedor diretamente. **Desconectar** remove o link deste PC. Para invalidá-lo, revogue o compartilhamento no provedor.
+
+A lista traz horários e títulos dos próximos sete dias e atualiza a cada 15 minutos. Clique em um título para usá-lo na reunião. O aviso pode chegar um minuto antes, mesmo sem microfone em uso. Eventos de dia inteiro ficam de fora e algumas repetições complexas podem não aparecer. O calendário não é necessário para usar a detecção.
 
 ## Onde ficam os dados
 
