@@ -2,9 +2,12 @@ use ab_glyph::{Font, FontArc, ScaleFont, point};
 use tiny_skia::{FillRule, LineCap, LineJoin, Paint, Path, PathBuilder, Pixmap, Stroke, Transform};
 
 pub type Ink = [u8; 4];
-pub const WHITE: Ink = [249, 251, 255, 255];
-pub const MINT: Ink = [115, 239, 196, 255];
-pub const CHARCOAL: Ink = [21, 37, 38, 255];
+pub const WHITE: Ink = [255; 4];
+pub const BLUE: Ink = [69, 119, 233, 255];
+
+pub fn grey(value: u8) -> Ink {
+    [value, value, value, 255]
+}
 
 pub fn fade(mut c: Ink, opacity: f32) -> Ink {
     c[3] = (c[3] as f32 * opacity.clamp(0., 1.)) as u8;
@@ -74,10 +77,10 @@ impl Canvas<'_> {
     }
 
     pub fn brand(&mut self, x: f32, y: f32, size: f32, ink: Ink) {
-        self.circle(x, y, 10. * size, ink, 2.5 * size);
-        for (i, dy) in [2.6, 5., 3.4].iter().enumerate() {
-            let xx = x + (i as f32 - 1.) * 3.7 * size;
-            self.line(&[(xx, y - dy * size), (xx, y + dy * size)], ink, 2.3 * size);
+        self.circle(x, y, 10. * size, ink, 2. * size);
+        for (i, dy) in [1.5, 4., 1.5].iter().enumerate() {
+            let xx = x + (i as f32 - 1.) * 3.25 * size;
+            self.line(&[(xx, y - dy * size), (xx, y + dy * size)], ink, 2. * size);
         }
     }
 
@@ -111,56 +114,73 @@ impl Canvas<'_> {
         }
     }
 
-    pub fn paragraph(&mut self, text: &str, max_width: f32, opacity: f32, review: bool) {
+    pub fn paragraph(&mut self, text: &str, max_width: f32, ink: Ink, review: bool, shimmer: f32) {
         let font = self.font.as_scaled(21.);
-        let mut rows = Vec::new();
-        let mut row = String::new();
-        let mut length = 0.;
         let start = if review {
             0
         } else {
             text.floor_char_boundary(text.len().saturating_sub(1024))
         };
-        for c in text[start..].chars() {
-            let size = font.h_advance(font.glyph_id(c));
-            if length + size > max_width || c == '\n' {
-                let tail = match row.rfind(' ') {
-                    Some(i) if i > 0 && c != '\n' => row.split_off(i + 1),
-                    _ => String::new(),
-                };
-                rows.push(row);
-                row = tail;
-                length = row.chars().map(|v| font.h_advance(font.glyph_id(v))).sum();
-            }
-            if c != '\n' {
-                row.push(c);
-                length += size;
-            }
-        }
-        if !row.is_empty() {
-            rows.push(row);
-        }
+        let rows = wrap(self.font, &text[start..], 21., max_width, usize::MAX);
         let max = rows.len().saturating_sub(4);
         *self.scroll = (*self.scroll).min(max);
         if review && max > 0 {
             let thumb = (90. * 4. / rows.len() as f32).max(10.);
             let top = 30. + (90. - thumb) * (*self.scroll as f32 / max as f32);
-            self.rect(
-                [max_width + 37., 30., 3., 90.],
-                1.5,
-                fade(WHITE, opacity * 0.15),
-                0.,
-            );
+            self.rect([max_width + 37., 30., 3., 90.], 1.5, fade(ink, 0.15), 0.);
             self.rect(
                 [max_width + 37., top, 3., thumb],
                 1.5,
-                fade(MINT, opacity),
+                fade(BLUE, ink[3] as f32 / 255.),
                 0.,
             );
         }
+        let mut active = 6;
         let first = if review { *self.scroll } else { max };
-        for (i, line) in rows.iter().skip(first).take(4).enumerate() {
-            self.text(line, 30., 48. + i as f32 * 23., 21., fade(WHITE, opacity));
+        for (i, line) in rows.iter().skip(first).take(4).enumerate().rev() {
+            let mut split = line.len();
+            for word in line.split_whitespace().rev().take(active) {
+                split = line[..split].rfind(word).unwrap_or(0);
+                active -= 1;
+            }
+            let (settled, tail) = line.split_at(split);
+            let y = 46. + i as f32 * 24.;
+            self.text(settled, 32., y, 21., ink);
+            let x = settled
+                .chars()
+                .fold(32., |x, c| x + font.h_advance(font.glyph_id(c)));
+            self.text(tail, x, y, 21., fade(ink, shimmer));
         }
     }
+}
+pub fn wrap(font: &FontArc, text: &str, size: f32, max_width: f32, limit: usize) -> Vec<String> {
+    let font = font.as_scaled(size);
+    let mut rows = Vec::new();
+    let mut row = String::new();
+    let mut length = 0.;
+    for c in text.chars() {
+        let size = font.h_advance(font.glyph_id(c));
+        if length + size > max_width || c == '\n' {
+            if rows.len() + 1 == limit {
+                row.push('…');
+                break;
+            }
+            let tail = match row.rfind(' ') {
+                Some(i) if i > 0 && c != '\n' => row.split_off(i + 1),
+                _ => String::new(),
+            };
+            rows.push(row);
+            row = tail;
+            length = row.chars().map(|v| font.h_advance(font.glyph_id(v))).sum();
+        }
+        if c != '\n' {
+            row.push(c);
+            length += size;
+        }
+    }
+    if !row.is_empty() {
+        rows.push(row);
+    }
+
+    rows
 }

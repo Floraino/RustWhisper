@@ -7,14 +7,37 @@ pub struct Rect {
 }
 
 pub fn layout([w, h]: [i32; 2], pos: [f32; 2], scale: f32, t: f32) -> Rect {
-    let width = (((68. + 372. * t) * scale).round() as i32).clamp(1, w);
-    let height = (((68. + 122. * t) * scale).round() as i32).clamp(1, h);
+    // voicePillPresentation.js — capsule, footer, then transcript.
+    let ms = t * 645.;
+    let pill = phase(ms, 0., 90.);
+    let width =
+        (((64. + 112. * pill + 264. * phase(ms, 105., 160.)) * scale).round() as i32).clamp(1, w);
+    let height =
+        (((64. + 24. * pill + 102. * phase(ms, 325., 160.)) * scale).round() as i32).clamp(1, h);
     Rect {
         x: ((w - width) as f32 * pos[0]).round() as i32,
         y: ((h - height) as f32 * pos[1]).round() as i32,
         w: width,
         h: height,
     }
+}
+
+// Inverte x da curva CSS cubic-bezier(0.2, 0, 0, 1) para obter y.
+pub fn phase(ms: f32, start: f32, duration: f32) -> f32 {
+    let x = ((ms - start) / duration).clamp(0., 1.);
+    if x == 0. || x == 1. {
+        return x;
+    }
+    let (mut lo, mut hi) = (0., 1.);
+    for _ in 0..12 {
+        let t = (lo + hi) * 0.5;
+        if 0.6 * t * (1. - t) * (1. - t) + t * t * t < x {
+            lo = t;
+        } else {
+            hi = t;
+        }
+    }
+    super::ease((lo + hi) * 0.5)
 }
 
 pub fn place([w, h]: [i32; 2], r: Rect) -> [f32; 2] {
@@ -37,7 +60,7 @@ pub enum Hit {
 
 pub fn hit(w: f32, h: f32, x: f32, y: f32) -> Option<Hit> {
     if w < 80. {
-        return ((x - w * 0.5).hypot(y - h * 0.5) <= 23.).then_some(Hit::Orb);
+        return ((x - w * 0.5).hypot(y - h * 0.5) <= 20.).then_some(Hit::Orb);
     }
     if (y - (h - 36.)).abs() > 18. {
         return None;
@@ -45,10 +68,10 @@ pub fn hit(w: f32, h: f32, x: f32, y: f32) -> Option<Hit> {
     [
         (42., 0., 17., Hit::Stop),
         (155., 0., 16., Hit::Cancel),
-        (w - 240., 0., 17., Hit::Copy),
+        (w - 240., 0., 18., Hit::Copy),
         (w - 184., 16., 16., Hit::Paste),
         (w - 104., 27., 16., Hit::Send),
-        (w - 42., 0., 15., Hit::Fold),
+        (w - 42., 0., 18., Hit::Fold),
     ]
     .into_iter()
     .find(|(cx, flat, radius, _)| ((x - cx).abs() - flat).max(0.).hypot(y - (h - 36.)) <= *radius)
