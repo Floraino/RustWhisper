@@ -1,6 +1,12 @@
 use anyhow::{Result, ensure};
 use rusqlite::{Connection, params};
-use rustwhisper::{engine, windows::Shortcut};
+use rustwhisper::{
+    cloud::Provider,
+    engine,
+    models::{self, Model},
+    windows::Shortcut,
+};
+pub const IDLE: [u32; 5] = [1, 5, 15, 30, 0];
 
 #[derive(Debug, Copy, Clone, PartialEq)]
 pub struct Settings {
@@ -9,6 +15,10 @@ pub struct Settings {
     pub pos: [f32; 2],
     pub dark: bool,
     pub correct: bool,
+    pub model: Model,
+    pub idle: u32,
+    pub retention: u32,
+    pub provider: Option<Provider>,
 }
 
 impl Default for Settings {
@@ -19,6 +29,10 @@ impl Default for Settings {
             pos: [1., 1.],
             dark: true,
             correct: false,
+            model: models::DEFAULT,
+            idle: 5,
+            retention: 0,
+            provider: None,
         }
     }
 }
@@ -51,9 +65,23 @@ impl Settings {
         )? {
             db.execute_batch("ALTER TABLE settings ADD COLUMN correct INTEGER NOT NULL DEFAULT 0")?;
         }
+        if !db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM pragma_table_info('settings') WHERE name='model')",
+            [],
+            |r| r.get::<_, bool>(0),
+        )? {
+            let tx = db.unchecked_transaction()?;
+            tx.execute_batch(
+                "ALTER TABLE settings ADD COLUMN model TEXT NOT NULL DEFAULT 'turbo-q5';
+            ALTER TABLE settings ADD COLUMN idle INTEGER NOT NULL DEFAULT 5;
+            ALTER TABLE settings ADD COLUMN retention INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE settings ADD COLUMN provider TEXT NOT NULL DEFAULT '';",
+            )?;
+            tx.commit()?;
+        }
         let row = db
             .query_row(
-                "SELECT shortcut,hold,x,y,dark,correct FROM settings WHERE id=1",
+                "SELECT shortcut,hold,x,y,dark,correct,model,idle,retention,provider FROM settings WHERE id=1",
                 [],
                 |r| {
                     Ok((
@@ -62,18 +90,30 @@ impl Settings {
                         [r.get(2)?, r.get(3)?],
                         r.get(4)?,
                         r.get::<_, i64>(5)? == 1,
+                        Model::from_id(&r.get::<_,String>(6)?).unwrap_or(models::DEFAULT),
+                        r.get::<_,u32>(7).ok().filter(|n|IDLE.contains(n)).unwrap_or(5),
+                        r.get::<_,u32>(8).ok().filter(|n|*n<=90).unwrap_or(0),
+                        match r.get::<_,String>(9)?.as_str(){
+                            "groq"=>Some(Provider::Groq),
+                            "openai"=>Some(Provider::OpenAI),
+                            _=>None
+                        },
                     ))
                 },
             )
             .optional()?;
         match row {
             None => Ok(Self::default()),
-            Some((code, hold, pos, dark, correct)) => Self {
+            Some((code, hold, pos, dark, correct, model, idle, retention, provider)) => Self {
                 shortcut: Shortcut::from_code(code)?,
                 hold,
                 pos,
                 dark,
                 correct,
+                model,
+                idle,
+                retention,
+                provider,
             }
             .checked(),
         }
@@ -83,18 +123,24 @@ impl Settings {
             self.pos.iter().all(|v| (0.0..=1.0).contains(v)),
             "Posição inválida."
         );
+        ensure!(
+            IDLE.contains(&self.idle)
+                && self.retention <= 90
+                && self.provider != Some(Provider::OpenRouter),
+            "Preferências de voz inválidas."
+        );
         Ok(self)
     }
     fn write(self, db: &Connection) -> Result<()> {
         self.checked()?;
         db.execute(
-            "INSERT OR REPLACE INTO settings (id,shortcut,hold,x,y,dark,correct) VALUES (1,?1,?2,?3,?4,?5,?6)",
+            "INSERT OR REPLACE INTO settings (id,shortcut,hold,x,y,dark,correct,model,idle,retention,provider) VALUES (1,?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)",
             params![
                 self.shortcut.code(),
                 self.hold,
                 self.pos[0],
                 self.pos[1],
-                self.dark,self.correct
+                self.dark,self.correct,self.model.id,self.idle,self.retention,match self.provider{Some(Provider::Groq)=>"groq",Some(Provider::OpenAI)=>"openai",_=>""}
             ],
         )?;
         Ok(())
@@ -106,6 +152,48 @@ mod tests {
     use super::*;
 
     #[test]
+    fn voice_choices_are_private_until_enabled_and_validate_on_read() -> Result<()> {
+        let db = Connection::open_in_memory()?;
+        let default = Settings::read(&db)?;
+        assert_eq!(default.model.id, "turbo-q5");
+        assert_eq!(
+            (default.idle, default.retention, default.provider),
+            (5, 0, None)
+        );
+        let enabled = Settings {
+            model: Model::from_id("tiny").unwrap(),
+            idle: 0,
+            retention: 90,
+            provider: Some(Provider::Groq),
+            ..default
+        };
+        enabled.write(&db)?;
+        assert_eq!(Settings::read(&db)?, enabled);
+        for bad in [
+            Settings {
+                retention: 91,
+                ..enabled
+            },
+            Settings {
+                idle: 59,
+                ..enabled
+            },
+            Settings {
+                provider: Some(Provider::OpenRouter),
+                ..enabled
+            },
+        ] {
+            assert!(bad.write(&db).is_err());
+        }
+        db.execute(
+            "UPDATE settings SET provider='other',retention=200,model='missing',idle=2",
+            [],
+        )?;
+        assert_eq!(Settings::read(&db)?, default);
+        Ok(())
+    }
+
+    #[test]
     fn older_settings_keep_theme_and_leave_correction_disabled() -> Result<()> {
         let db = Connection::open_in_memory()?;
         db.execute_batch("CREATE TABLE settings(id INTEGER PRIMARY KEY,shortcut INTEGER,hold INTEGER,x REAL,y REAL,dark INTEGER)")?;
@@ -115,6 +203,7 @@ mod tests {
         )?;
         let mut prefs = Settings::read(&db)?;
         assert!(prefs.hold && !prefs.dark && !prefs.correct);
+        assert_eq!((prefs.retention, prefs.provider), (0, None));
         prefs.correct = true;
         prefs.write(&db)?;
         assert!(Settings::read(&db)?.correct);
@@ -131,6 +220,7 @@ mod tests {
             pos: [0.25, 0.75],
             dark: false,
             correct: true,
+            ..Default::default()
         };
         custom.write(&db)?;
         assert_eq!(Settings::read(&db)?, custom);
