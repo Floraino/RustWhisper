@@ -19,9 +19,11 @@
 | Memória do Qwen3 4B no Windows | Liberação automática observada | Para evitar carregar o Qwen no ditado, desativar a opção de [correção com IA local](../../README.md#dicionário-e-atalhos-de-voz) |
 | [15 — Modo econômico](15-economia/REVIEW.md) | Incluída na prévia 0.13.1 do Windows | [Conferir o ditado e o painel de consumo](../../README.md#modo-econômico-e-ia-de-texto) |
 | [16 — Arquivos em Notas](16-arquivos/REVIEW.md) | Prévia 0.13.1 com cortes por pausa instalada no Windows | Checkpoint 15–16. [Testar escolher, arrastar e cancelar um arquivo](../../README.md#transcrever-arquivos-em-notas) |
-| [17 — Nemotron ao vivo](17-nemotron/SPEC.md) | Em desenvolvimento | Validar o ditado, a alternância e a comparação no Windows |
+| [17 — Nemotron ao vivo](17-nemotron/REVIEW.md) | Prévia 0.14.0 instalada no Windows | Conferir prévia na bolinha, colagem e comparação com microfone físico. Código preparado para Mac com Whisper |
 
 ## Log
+
+- 2026-12-21 — Prévia 0.14.0 instalada com Nemotron no ditado e alternância para Whisper. Passaram 383 testes Rust, incluindo o ditado sintético com os dois motores, o teste da bolinha e os testes dos arquivos e reuniões. ZIP de código para Mac conferido. [Verificação](17-nemotron/REVIEW.md).
 
 - 2026-12-21 — Pedro confirmou o Nemotron como padrão no ditado do Windows, com Whisper disponível, comparação por gravação já guardada e recuperação com o mesmo motor. [Decisão](../decisions/0017-nemotron-local.md) e [execução](17-nemotron/PLAN.md).
 
