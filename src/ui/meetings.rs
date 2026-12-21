@@ -145,6 +145,10 @@ impl Panel {
     pub(super) fn receive_meeting(&mut self, ctx: &egui::Context, next: &Live) {
         let last = &self.live.meeting;
         let v = &next.meeting;
+        if self.meetings.quitting && v.id.is_none() && next.analyzing.is_empty() {
+            self.meetings.quitting = false;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
         if self.page != Page::Meetings || next.stage != Stage::Idle {
             self.meetings.leave();
         }
@@ -159,10 +163,7 @@ impl Panel {
             self.meetings.leave();
             if let Some(id) = last.id {
                 self.notes.sync_transcript(id);
-                if self.meetings.quitting {
-                    self.meetings.quitting = false;
-                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-                } else if self.page == Page::Meetings {
+                if !self.meetings.quitting && self.page == Page::Meetings {
                     self.meetings.tab = 1;
                     self.meetings.filter.clear();
                 }
@@ -272,6 +273,12 @@ impl Panel {
             line(ui);
             ui.add_space(10.);
             m.sources(ui);
+            let hint=if rustwhisper::diarization::available(){
+                "Para separar até 8 vozes, o app usa uma cópia temporária do áudio neste PC e a apaga após a análise."
+            } else {
+                "Separação automática indisponível. Você poderá identificar as falas manualmente."
+            };
+            ui.label(RichText::new(hint).size(13.).color(muted(ui)));
             ui.add_space(10.);
             line(ui);
             ui.add_space(10.);

@@ -442,10 +442,16 @@ impl Panel {
 
     fn close_panel(&mut self, ctx: &egui::Context) {
         self.meetings.leave();
-        if self.live.meeting.id.is_some() && !self.controller.desktop.can_hide() {
+        if (self.live.meeting.id.is_some() || !self.live.analyzing.is_empty())
+            && !self.controller.desktop.can_hide()
+        {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             self.meetings.quitting = true;
-            self.send(Action::Meeting(crate::controller::meeting::Command::Stop));
+            if self.live.meeting.id.is_some() {
+                self.send(Action::Meeting(crate::controller::meeting::Command::Stop));
+            } else {
+                self.notify("Terminando a análise e apagando o áudio temporário antes de sair.");
+            }
             return;
         }
         if !self.notes.save() || (self.transfer.writing && !self.controller.desktop.can_hide()) {

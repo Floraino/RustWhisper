@@ -31,6 +31,7 @@ use std::{
 pub struct Live {
     pub settings: Settings,
     pub meeting: meeting::View,
+    pub analyzing: Vec<i64>,
     pub agenda: Arc<meeting::agenda::Agenda>,
     pub playing: Option<i64>,
     pub correction_available: bool,
@@ -74,6 +75,7 @@ impl Edit {
 
 pub enum Action {
     Meeting(meeting::Command),
+    Speakers(i64, Result<Vec<String>>),
     Agenda(Arc<meeting::agenda::Agenda>),
     Detection(bool),
     Voice(Voice),
@@ -175,6 +177,7 @@ impl Controller {
                 let _ = updates.send(Update::Failure(format!("{err:#}")));
                 initial.stage = Stage::Idle;
                 initial.meeting = Default::default();
+                initial.analyzing.clear();
                 initial.text = "".into();
                 initial.notice = "O ditado parou. Reabra o aplicativo.".into();
                 initial.alert = true;
@@ -208,6 +211,12 @@ fn run(
     publish: impl Fn(&Live),
 ) -> Result<()> {
     let root = engine::data_dir()?;
+    if meeting::analysis::recover(&root).is_err() {
+        let _ = updates.send(Update::Notice(
+            "Não consegui remover todo o áudio temporário. Verifique a pasta temporary-speech."
+                .into(),
+        ));
+    }
     let mut history =
         History::open(&root.join("history.sqlite3")).context("Falha ao abrir o histórico.")?;
     history.recover_meetings()?;
@@ -289,8 +298,17 @@ fn run(
             match active.tick(&mut live.meeting, &mut service) {
                 Ok(false) => {}
                 result => {
-                    call = None;
                     let v = std::mem::take(&mut live.meeting);
+                    let id = v.id.unwrap();
+                    if result.is_ok() && active.analyze(id, results.clone()) {
+                        live.analyzing.push(id);
+                    } else if result.is_ok() && v.version > 0 {
+                        let _ = updates.send(Update::Notice(
+                            "Sem identificação de vozes. Os canais originais estão na transcrição."
+                                .into(),
+                        ));
+                    }
+                    call = None;
                     live.alert = result.is_err() || !v.warning.is_empty();
                     live.notice = if result.is_err() {
                         let _ = history.end_meeting(v.id.unwrap(), v.seconds, true);
@@ -393,6 +411,15 @@ fn run(
         };
         let mut finish = None;
         match action {
+            Action::Speakers(id, result) => {
+                live.analyzing.retain(|i| *i != id);
+                if result
+                    .and_then(|labels| history.speakers(id, &labels))
+                    .is_err()
+                {
+                    let _=updates.send(Update::Notice("Não consegui separar as vozes. Confira a transcrição e a pasta temporary-speech.".into()));
+                }
+            }
             Action::Agenda(snapshot) => live.agenda = snapshot,
             Action::Meeting(command) => {
                 use meeting::Command;
@@ -452,6 +479,7 @@ fn run(
                 *live = Live {
                     settings: live.settings,
                     agenda: live.agenda.clone(),
+                    analyzing: std::mem::take(&mut live.analyzing),
                     meeting: meeting::View {
                         dismissed: live.meeting.dismissed,
                         ..Default::default()

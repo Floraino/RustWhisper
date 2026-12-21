@@ -3,6 +3,7 @@ use rustwhisper::{capture::Capture, detection::AutoEnd, history::meetings::Chann
 use std::collections::VecDeque;
 
 pub mod agenda;
+pub(super) mod analysis;
 mod stream;
 #[cfg(test)]
 mod tests;
@@ -84,6 +85,7 @@ pub(super) struct Call {
     auto: AutoEnd,
     checkpoint: u64,
     cancel: Cancel,
+    audio: Option<analysis::Audio>,
 }
 
 impl Default for Call {
@@ -98,6 +100,7 @@ impl Default for Call {
             auto: AutoEnd::default(),
             checkpoint: 0,
             cancel: Cancel::default(),
+            audio: None,
         }
     }
 }
@@ -122,6 +125,11 @@ impl Call {
             days: options.days,
             ..Default::default()
         };
+        if rustwhisper::diarization::available() {
+            call.audio = engine::data_dir()
+                .and_then(|root| analysis::Audio::create(&root, id))
+                .ok();
+        }
         call.changed = Instant::now();
         Ok(call)
     }
@@ -185,7 +193,7 @@ impl Call {
             "O motor local não acompanhou o áudio. A reunião foi interrompida."
         );
         let (tx, reply) = mpsc::channel();
-        let audio = if v.days == 0 {
+        let audio = if v.days == 0 && self.audio.is_none() {
             Vec::new()
         } else {
             samples.clone()
@@ -235,6 +243,12 @@ impl Call {
                 &text,
                 &chunk.audio,
             )?;
+            if !text.trim().is_empty()
+                && let Some(audio) = &mut self.audio
+                && audio.append(&chunk.audio).is_err()
+            {
+                self.audio = None;
+            }
             v.version += 1;
         }
         Ok(())

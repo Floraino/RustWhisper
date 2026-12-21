@@ -190,3 +190,42 @@ fn a_calendar_invite_waits_two_minutes_and_a_mic_hint_waits_thirty_seconds() {
     assert!(v.expired(now + Duration::from_secs(120)));
     assert!(v.id.is_none());
 }
+
+#[test]
+fn automatic_analysis_never_turns_on_optional_audio_retention() -> Result<()> {
+    let root = std::env::temp_dir().join(format!(
+        "rw-call-{}-{}",
+        std::process::id(),
+        jiff::Timestamp::now().as_nanosecond()
+    ));
+    std::fs::create_dir(&root)?;
+    let (mut call, mut view, mut db) = fake_call(0)?;
+    let id = view.id.unwrap();
+    call.audio = Some(analysis::Audio::create(&root, id)?);
+    let (engine, rx) = mpsc::channel();
+    let mut service = Service {
+        db: &mut db,
+        engine: &engine,
+        model: rustwhisper::models::DEFAULT,
+    };
+    for text in ["Uma frase", "   ", "Outra frase"] {
+        call.enqueue(&view, &service, 0, (0, vec![0.1; RATE]))?;
+        let Request::Compare(_, _, _, reply, _) = rx.try_recv()? else {
+            panic!()
+        };
+        reply.send(Ok(text.to_owned())).unwrap();
+    }
+    call.control(Command::Stop, &mut view, Instant::now());
+    assert!(call.tick(&mut view, &mut service)?);
+    assert!(db.meeting_clips(id)?.is_empty());
+    assert_eq!(db.insight(id)?.labels.len(), 2);
+    let folder = root.join("temporary-speech");
+    assert_eq!(
+        std::fs::metadata(folder.join(format!("{id}.wav")))?.len(),
+        64044
+    );
+    drop(call);
+    std::fs::remove_dir(folder)?;
+    std::fs::remove_dir(root)?;
+    Ok(())
+}
