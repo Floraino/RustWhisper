@@ -10,10 +10,12 @@ use zeroize::Zeroizing;
 
 mod calendar;
 mod history;
+mod review;
 
 #[derive(Default)]
 pub(super) struct Meetings {
     pub quitting: bool,
+    pub(super) review: review::Review,
     tab: usize,
     title: String,
     folder: Option<i64>,
@@ -127,6 +129,7 @@ impl Panel {
         self.open(Dialog::None);
         self.meetings.leave();
         self.page = Page::Meetings;
+        self.meetings.review.leave();
         self.meetings.tab = 0;
         self.meetings.reveal = Some(Instant::now());
         if self.live.meeting.id.is_none()
@@ -143,14 +146,28 @@ impl Panel {
     }
 
     pub(super) fn receive_meeting(&mut self, ctx: &egui::Context, next: &Live) {
+        if let Some(db) = &self.notes.db {
+            self.meetings.review.refresh_names(db, &self.live, next);
+            match self.meetings.review.poll(db) {
+                Ok(Some(msg)) => self.notify(msg),
+                Err(e) => self.notify(e.to_string()),
+                _ => {}
+            }
+        }
         let last = &self.live.meeting;
         let v = &next.meeting;
-        if self.meetings.quitting && v.id.is_none() && next.analyzing.is_empty() {
+        if self.meetings.quitting
+            && v.id.is_none()
+            && next.analyzing.is_empty()
+            && !self.meetings.review.busy()
+            && next.stage == Stage::Idle
+        {
             self.meetings.quitting = false;
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }
         if self.page != Page::Meetings || next.stage != Stage::Idle {
             self.meetings.leave();
+            self.meetings.review.leave();
         }
         if !std::sync::Arc::ptr_eq(&self.live.agenda, &next.agenda) {
             self.meetings.connecting = false;
@@ -166,6 +183,12 @@ impl Panel {
                 if !self.meetings.quitting && self.page == Page::Meetings {
                     self.meetings.tab = 1;
                     self.meetings.filter.clear();
+                    if let Some(db) = &self.notes.db {
+                        if self.meetings.review.open(db, id).is_err() {
+                            self.meetings.review.leave();
+                        }
+                        self.meetings.reveal = Some(Instant::now());
+                    }
                 }
             }
         }
@@ -188,6 +211,10 @@ impl Panel {
         }
         if self.live.meeting.id.is_some() {
             self.active_meeting(ui);
+            return;
+        }
+        if self.meetings.review.active() {
+            self.review_page(ui);
             return;
         }
         if let Some(tab) = preferences::selector(

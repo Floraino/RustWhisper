@@ -118,6 +118,11 @@ impl Panel {
                 );
             });
         });
+        if std::mem::take(&mut self.notes.review)
+            && let Some(id) = self.notes.id()
+        {
+            self.view_summary(id);
+        }
         if std::mem::take(&mut self.notes.ask_chat)
             && self.notes.save()
             && let Some(id) = self.notes.id()
@@ -198,15 +203,25 @@ impl Notebook {
             {
                 self.ask_chat = true;
             }
+            if self.meeting
+                && ui
+                    .add_enabled(idle, egui::Button::new("Ver reunião"))
+                    .clicked()
+            {
+                self.review = true;
+            }
             if ui.button("Excluir").clicked() {
                 self.remove_chats = false;
                 self.remove = true;
             }
         });
         if self.remove {
+            if self.meeting {
+                ui.label("O áudio, o resumo e as perguntas da reunião também serão apagados.");
+            }
             ui.checkbox(
                 &mut self.remove_chats,
-                "Excluir também as conversas que citam esta nota, inclusive arquivadas",
+                "Excluir também as conversas do Chat que citam esta nota, inclusive arquivadas",
             );
             if !self.remove_chats {
                 ui.label(

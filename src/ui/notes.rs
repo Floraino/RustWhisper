@@ -33,6 +33,8 @@ pub(super) struct Notebook {
     remove: bool,
     remove_chats: bool,
     ask_chat: bool,
+    meeting: bool,
+    review: bool,
     tab: usize,
     focus: bool,
     job: Option<Job>,
@@ -116,6 +118,10 @@ impl Notebook {
     }
 
     fn activate(&mut self, n: Note, focus: bool) {
+        self.meeting = self
+            .db
+            .as_ref()
+            .is_some_and(|db| db.is_meeting(n.id).unwrap_or(false));
         self.current = Some(n);
         self.tab = 0;
         self.focus = focus;

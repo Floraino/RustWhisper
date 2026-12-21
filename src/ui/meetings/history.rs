@@ -124,6 +124,7 @@ impl Panel {
             ui.label("Suas reuniões vão aparecer aqui e em Notas.");
             return;
         }
+        let mut review = None;
         let mut visit = None;
         let mut message = None;
         let m = &mut self.meetings;
@@ -160,6 +161,9 @@ impl Panel {
                     );
                     ui.add_space(6.);
                     ui.horizontal_wrapped(|ui| {
+                        if row.status != Status::Active && ui.button("Ver reunião").clicked() {
+                            review = Some(row.note);
+                        }
                         if ui.button("Abrir nota").clicked() {
                             visit = Some(row.note);
                         }
@@ -246,6 +250,9 @@ impl Panel {
         }
         if let Some(msg) = message {
             self.notify(msg);
+        }
+        if let Some(id) = review {
+            self.view_summary(id);
         }
         if let Some(id) = visit {
             self.visit_note(id);
