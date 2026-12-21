@@ -10,11 +10,10 @@ impl Chat {
         ui.set_width(ui.available_width());
         ui.spacing_mut().button_padding = vec2(8., 5.);
         let mut mic = false;
-        if let Some(p) = &self.preview {
-            let name = format!("Enviar para {}", p.provider.name());
+        if self.preview.is_some() {
             ui.horizontal(|ui| {
                 let (r, _) = ui.allocate_exact_size(vec2(172., 36.), egui::Sense::hover());
-                if primary(ui, r, &name) {
+                if primary(ui, r, "Confirmar envio") {
                     self.submit(ui.ctx(), true);
                 }
                 if ui.button("Cancelar").clicked() {
@@ -191,7 +190,7 @@ impl Chat {
         egui::ComboBox::from_id_salt("service")
             .width(104.)
             .truncate()
-            .selected_text(self.service.map_or("Neste dispositivo", Provider::name))
+            .selected_text(self.service.map_or("Neste dispositivo", Route::label))
             .show_ui(ui, |ui| {
                 ui.selectable_value(&mut self.service, None, "Neste dispositivo · Qwen3 4B");
                 ui.label(
@@ -199,10 +198,10 @@ impl Chat {
                         .size(12.)
                         .color(muted(ui)),
                 );
-                for p in [Provider::Groq, Provider::OpenAI, Provider::OpenRouter] {
-                    ui.selectable_value(&mut self.service, Some(p), p.name());
+                if let Ok(Some(route)) = Route::selected() {
+                    ui.selectable_value(&mut self.service, Some(route), route.label());
                 }
-                ui.label("Chaves em Configurações → Nuvem");
+                ui.label("Escolha o destino em Configurações → IA e consumo");
             })
             .response
             .on_hover_text("Escolher IA para esta conversa");

@@ -42,6 +42,17 @@ fn reply() -> Value {
     json!({"choices":[{"finish_reason":"stop", "message":{"role":"assistant", "content":ANSWER}}]})
 }
 
+fn send(
+    request: ureq::RequestBuilder<ureq::typestate::WithBody>,
+    provider: Provider,
+    messages: Value,
+    key: &str,
+    cancelled: &AtomicBool,
+) -> Result<String> {
+    budget::set_limit(100)?;
+    post(request, provider, false, &messages, key, cancelled)?.context(UNAVAILABLE)
+}
+
 fn exchange(
     provider: Provider,
     status: u16,
@@ -103,7 +114,8 @@ fn exchange(
             Provider::OpenAI => expected["store"] = json!(false),
             Provider::OpenRouter => {
                 expected["provider"] = json!({
-                    "only":["openai"], "allow_fallbacks":false, "require_parameters":true, "data_collection":"deny"
+                    "only":["openai"], "allow_fallbacks":false, "require_parameters":true, "data_collection":"deny",
+                    "max_price":{"prompt":0.75,"completion":4.50,"request":0}
                 })
             }
         }
@@ -220,8 +232,7 @@ fn rejects_unexpected_or_oversized_messages_without_opening_a_connection() -> Re
 fn cancellation_prevents_sending_and_discards_late_replies() {
     let after = exchange(Provider::OpenRouter, 200, &reply().to_string(), true).unwrap_err();
     assert_eq!(after.to_string(), "Pergunta cancelada.");
-    let before =
-        ask_confirmed(Provider::OpenRouter, messages(), &AtomicBool::new(true)).unwrap_err();
+    let before = complete(Route::RouterFree, messages(), &AtomicBool::new(true)).unwrap_err();
     assert_eq!(before.to_string(), "Pergunta cancelada.");
 }
 
@@ -237,4 +248,86 @@ fn errors_and_redirects_do_not_resend_or_reveal_response_details() {
         .unwrap_err();
         assert_eq!(format!("{error:?}"), "Chat externo indisponível.");
     }
+}
+
+#[test]
+fn only_an_authorized_free_quota_failure_can_change_destinations() {
+    let cancelled = AtomicBool::new(false);
+    for (route, attempts) in [
+        (Route::RouterFree, 1),
+        (Route::BothFree, 2),
+        (Route::Paid(Provider::Groq), 1),
+    ] {
+        let mut visited = vec![];
+        let result = dispatch(route, &cancelled, |p| {
+            visited.push(p);
+            Ok(None)
+        });
+        assert!(result.is_err());
+        assert_eq!(visited.len(), attempts);
+        assert_eq!(&visited, route.destinations());
+    }
+    let mut sent = vec![];
+    assert!(
+        dispatch(Route::BothFree, &cancelled, |p| {
+            sent.push(p);
+            cancelled.store(true, Ordering::Relaxed);
+            Ok(None)
+        })
+        .is_err()
+    );
+    assert_eq!(sent, [Provider::OpenRouter]);
+}
+
+#[test]
+fn router_free_request_rejects_paid_destinations_and_data_collection() -> Result<()> {
+    let bytes = payload(Provider::OpenRouter, true, &messages())?;
+    let data: Value = serde_json::from_str(&bytes)?;
+    assert_eq!(data["model"], "openrouter/free");
+    assert_eq!(
+        data["provider"]["max_price"],
+        json!({"prompt":0,"completion":0,"request":0})
+    );
+    assert_eq!(data["provider"]["data_collection"], "deny");
+    assert_eq!(data["provider"]["zdr"], true);
+    assert!(data.get("models").is_none());
+    assert!(payload(Provider::OpenAI, true, &messages()).is_err());
+    Ok(())
+}
+
+#[test]
+fn accepts_notes_and_blocks_escaped_credentials_in_any_field() -> Result<()> {
+    let mut body = reply();
+    body["choices"][0]["message"]["content"] = json!(r#"{"texto":"Nota revisada."}"#);
+    assert!(exchange(Provider::Groq, 200, &body.to_string(), false).is_ok());
+    body["choices"][0]["message"]["content"] =
+        json!(r#"{"resposta":"ok","outra":["\u0061rtificial-api-key_123"]}"#);
+    assert!(exchange(Provider::Groq, 200, &body.to_string(), false).is_err());
+    Ok(())
+}
+
+#[test]
+fn paid_transmission_is_blocked_before_the_network_when_the_limit_is_zero() -> Result<()> {
+    let server = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
+    server.set_nonblocking(true)?;
+    let request = agent()
+        .post(format!("http://{}/chat", server.local_addr()?))
+        .config()
+        .https_only(false)
+        .timeout_global(Some(Duration::from_millis(100)))
+        .build();
+    let result = post(
+        request,
+        Provider::Groq,
+        false,
+        &messages(),
+        KEY,
+        &AtomicBool::new(false),
+    );
+    assert!(result.unwrap_err().to_string().contains("limite mensal"));
+    assert_eq!(
+        server.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+    Ok(())
 }

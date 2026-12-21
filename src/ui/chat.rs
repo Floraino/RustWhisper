@@ -1,7 +1,7 @@
 use super::*;
 use rustwhisper::{
     chat::{Filter, Origin, Period, Preview, Scope, Source},
-    cloud::Provider,
+    cloud::Route,
     history::{
         History,
         chats::{Conversation, Turn},
@@ -37,7 +37,7 @@ pub(super) struct Chat {
     sidebar: bool,
     deleting: bool,
     filter: Filter,
-    service: Option<Provider>,
+    service: Option<Route>,
     preview: Option<Preview>,
     job: Option<work::Job>,
     problem: Option<String>,

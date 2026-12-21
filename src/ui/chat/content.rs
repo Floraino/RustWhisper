@@ -116,15 +116,11 @@ impl Chat {
 }
 
 fn review(ui: &mut Ui, p: &Preview) {
-    let name = if p.provider == Provider::OpenRouter {
-        "OpenRouter e OpenAI"
-    } else {
-        p.provider.name()
-    };
     ui.label(title("Confira antes de enviar", 18.));
-    ui.label(format!("Você vai compartilhar com {name} a pergunta, os títulos, as datas e os trechos abaixo. O uso pode gerar cobrança."));
+    ui.label("Você vai compartilhar a pergunta, os títulos, as datas e os trechos abaixo.");
+    ui.label(title(p.provider.label(), 14.));
     ui.label(
-        RichText::new(rustwhisper::cloud::chat::model(p.provider))
+        RichText::new(p.provider.detail())
             .size(12.)
             .color(muted(ui)),
     );

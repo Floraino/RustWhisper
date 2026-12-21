@@ -67,7 +67,7 @@ fn search(
 fn prepare(
     question: &str,
     filter: Filter,
-    provider: Option<Provider>,
+    provider: Option<Route>,
     previous: &[Source],
     cancel: &AtomicBool,
 ) -> Result<Outcome> {
@@ -87,7 +87,7 @@ fn prepare(
 fn confirmed(preview: Preview, cancel: &AtomicBool) -> Result<Outcome> {
     preview.validate(&notes::database()?)?;
     let messages = ai::messages(&preview.question, &preview.sources)?;
-    let raw = cloud::ask_confirmed(preview.provider, messages, cancel)?;
+    let raw = cloud::complete(preview.provider, messages, cancel)?;
     Ok(Outcome::Done(ai::parse(&raw, &preview.sources)?))
 }
 
@@ -193,7 +193,7 @@ impl Chat {
 fn cloud_cannot_skip_review_or_use_an_edited_preview() {
     let mut chat = Chat {
         draft: "Pergunta?".into(),
-        service: Some(Provider::Groq),
+        service: Some(Route::GroqFree),
         ..Default::default()
     };
     let ctx = egui::Context::default();
@@ -201,7 +201,7 @@ fn cloud_cannot_skip_review_or_use_an_edited_preview() {
     assert!(chat.job.is_none());
     chat.preview = Some(Preview {
         question: "Outra?".into(),
-        provider: Provider::Groq,
+        provider: Route::GroqFree,
         sources: vec![],
     });
     chat.submit(&ctx, true);
@@ -245,7 +245,7 @@ fn while_previewing_do_not_open_a_source_or_start_dictation() -> Result<()> {
     chat.reading = Some(("data".into(), "texto".into()));
     tx.send(Ok(Outcome::Review(Preview {
         question: "Teste?".into(),
-        provider: Provider::Groq,
+        provider: Route::GroqFree,
         sources: vec![],
     })))
     .ok();

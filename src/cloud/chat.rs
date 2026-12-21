@@ -1,4 +1,4 @@
-use super::{Provider, Upload, agent, vault};
+use super::{Provider, Route, Upload, agent, budget};
 use anyhow::{Context, Result, anyhow, ensure};
 use serde_json::{Value, json};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -10,6 +10,21 @@ const INVALID: &str = "Resposta inválida do serviço de chat.";
 const INVALID_INPUT: &str = "Pergunta fora do formato ou do limite do chat.";
 const CANCELLED: &str = "Pergunta cancelada.";
 const LIMIT: usize = 64 * 1024;
+
+// Só o HTTP 429 representa cota indisponível. Um erro de rede pode ocultar um envio já realizado.
+fn dispatch(
+    route: Route,
+    cancelled: &AtomicBool,
+    mut attempt: impl FnMut(Provider) -> Result<Option<String>>,
+) -> Result<String> {
+    for &provider in route.destinations() {
+        ensure!(!cancelled.load(Ordering::Relaxed), CANCELLED);
+        if let Some(answer) = attempt(provider)? {
+            return Ok(answer);
+        }
+    }
+    anyhow::bail!("Cota de IA indisponível. Tente mais tarde.")
+}
 
 fn endpoint(provider: Provider) -> &'static str {
     match provider {
@@ -27,30 +42,63 @@ pub fn model(provider: Provider) -> &'static str {
     }
 }
 
-/// O chamador deve obter a confirmação desta prévia para este provedor a cada pergunta.
-pub fn ask_confirmed(
-    provider: Provider,
-    messages: Value,
-    cancelled: &AtomicBool,
-) -> Result<String> {
-    ensure!(!cancelled.load(Ordering::Relaxed), CANCELLED);
-    let key = vault::read(provider)?.context("Salve a chave do serviço escolhido.")?;
-    send(
-        agent().post(endpoint(provider)),
-        provider,
-        messages,
-        &key,
-        cancelled,
-    )
+/// Aplicar somente à prévia de texto que o usuário acabou de confirmar.
+pub fn complete(route: Route, messages: Value, cancelled: &AtomicBool) -> Result<String> {
+    request(route, messages, cancelled, false)
 }
 
-fn send(
+pub(crate) fn request(
+    route: Route,
+    messages: Value,
+    cancelled: &AtomicBool,
+    automatic: bool,
+) -> Result<String> {
+    dispatch(route, cancelled, |provider| {
+        let key = route.key(provider, automatic)?;
+        let mut req = agent().post(endpoint(provider));
+        if automatic {
+            req = req
+                .config()
+                .timeout_global(Some(std::time::Duration::from_millis(2600)))
+                .build();
+        }
+        post(req, provider, route.free(), &messages, &key, cancelled)
+    })
+}
+
+const OUTPUT: u64 = 2048;
+
+fn post(
     request: ureq::RequestBuilder<ureq::typestate::WithBody>,
     provider: Provider,
-    messages: Value,
+    free: bool,
+    messages: &Value,
     key: &str,
     cancelled: &AtomicBool,
-) -> Result<String> {
+) -> Result<Option<String>> {
+    let bytes = payload(provider, free, messages)?;
+    let mut body = Upload {
+        inner: bytes.as_bytes(),
+        cancelled,
+    };
+    let mut auth = HeaderValue::from_str(&Zeroizing::new(format!("Bearer {key}")))
+        .map_err(|_| anyhow!("Chave inválida."))?;
+    auth.set_sensitive(true);
+    ensure!(!cancelled.load(Ordering::Relaxed), CANCELLED);
+    let hold = budget::reserve(provider, free, bytes.len(), OUTPUT)?;
+    let response = request
+        .header("Authorization", auth)
+        .header("Content-Type", "application/json")
+        .header("Content-Length", bytes.len())
+        .send(ureq::SendBody::from_reader(&mut body));
+    ensure!(!cancelled.load(Ordering::Relaxed), CANCELLED);
+    if matches!(response, Err(ureq::Error::StatusCode(429))) {
+        return Ok(None);
+    }
+    parse(response, key, cancelled, hold).map(Some)
+}
+
+fn payload(provider: Provider, free: bool, messages: &Value) -> Result<String> {
     let pair = messages.as_array().context(INVALID_INPUT)?;
     ensure!(pair.len() == 2, INVALID_INPUT);
     for (message, role) in pair.iter().zip(["system", "user"]) {
@@ -65,37 +113,44 @@ fn send(
         );
     }
     let mut payload = json!({
-        "model":model(provider), "stream":false, "max_completion_tokens":2048,
+        "model":model(provider), "stream":false, "max_completion_tokens":OUTPUT,
         "response_format":{"type":"json_object"}
     });
-    payload["messages"] = messages;
+    payload["messages"] = messages.clone();
     match provider {
         Provider::Groq => {
             payload["reasoning_effort"] = json!("low");
             payload["include_reasoning"] = json!(false);
         }
-        Provider::OpenAI => payload["store"] = json!(false),
+        Provider::OpenAI => {
+            ensure!(!free, INVALID_INPUT);
+            payload["store"] = json!(false);
+        }
+        Provider::OpenRouter if free => {
+            payload["model"] = json!("openrouter/free");
+            payload["provider"] = json!({
+                "data_collection":"deny", "zdr":true, "require_parameters":true,
+                "max_price":{"prompt":0,"completion":0,"request":0}
+            });
+        }
         Provider::OpenRouter => {
             payload["provider"] = json!({
-                "only":["openai"], "allow_fallbacks":false, "require_parameters":true, "data_collection":"deny"
+                "only":["openai"], "allow_fallbacks":false, "require_parameters":true, "data_collection":"deny",
+                "max_price":{"prompt":0.75,"completion":4.50,"request":0}
             })
         }
     }
     let bytes = payload.to_string();
     ensure!(bytes.len() <= LIMIT, INVALID_INPUT);
-    let mut body = Upload {
-        inner: bytes.as_bytes(),
-        cancelled,
-    };
-    let mut auth = HeaderValue::from_str(&Zeroizing::new(format!("Bearer {key}")))
-        .map_err(|_| anyhow!("Chave inválida."))?;
-    auth.set_sensitive(true);
-    ensure!(!cancelled.load(Ordering::Relaxed), CANCELLED);
-    let response = request
-        .header("Authorization", auth)
-        .header("Content-Type", "application/json")
-        .header("Content-Length", bytes.len())
-        .send(ureq::SendBody::from_reader(&mut body));
+    Ok(bytes)
+}
+
+fn parse(
+    response: Result<ureq::http::Response<ureq::Body>, ureq::Error>,
+    key: &str,
+    cancelled: &AtomicBool,
+    hold: budget::Reservation,
+) -> Result<String> {
     ensure!(!cancelled.load(Ordering::Relaxed), CANCELLED);
     let mut response = response.map_err(|_| anyhow!(UNAVAILABLE))?;
     ensure!(response.status().as_u16() == 200, UNAVAILABLE);
@@ -126,9 +181,16 @@ fn send(
     // O conteúdo pode usar escapes JSON para representar caracteres da chave.
     let inner: Value = serde_json::from_str(text).map_err(|_| anyhow!(INVALID))?;
     ensure!(
-        !inner["resposta"].as_str().context(INVALID)?.contains(key),
+        inner.is_object() && !inner.to_string().contains(key),
         INVALID
     );
+    // Sem contagem confiável, a reserva integral continua no teto mensal.
+    if let (Some(input), Some(output)) = (
+        reply["usage"]["prompt_tokens"].as_u64(),
+        reply["usage"]["completion_tokens"].as_u64(),
+    ) {
+        hold.settle(input, output)?;
+    }
     Ok(text.to_owned())
 }
 

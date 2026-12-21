@@ -1,4 +1,4 @@
-use crate::{cloud::Provider, history::History};
+use crate::{cloud::Route, history::History};
 use anyhow::{Result, ensure};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,7 +49,7 @@ pub struct Answer {
 pub const NO_EVIDENCE: &str = "Não encontrei informações suficientes nas fontes selecionadas.";
 pub struct Preview {
     pub question: String,
-    pub provider: Provider,
+    pub provider: Route,
     pub sources: Vec<Source>,
 }
 
@@ -71,7 +71,7 @@ pub enum Decision {
     Review(Preview),
 }
 
-pub fn decide(question: &str, sources: Vec<Source>, service: Option<Provider>) -> Result<Decision> {
+pub fn decide(question: &str, sources: Vec<Source>, service: Option<Route>) -> Result<Decision> {
     ensure!(
         !question.trim().is_empty()
             && question.len() <= 2048
@@ -94,7 +94,7 @@ pub fn decide(question: &str, sources: Vec<Source>, service: Option<Provider>) -
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{cloud::Provider, history::History};
+    use crate::{cloud::Route, history::History};
     use anyhow::Result;
 
     #[test]
@@ -109,7 +109,7 @@ mod tests {
             stamp: entry.stamp,
             excerpt: entry.text,
         }];
-        let p = Provider::OpenRouter;
+        let p = Route::RouterFree;
         let Decision::Review(preview) = decide("Quando chega?", sources.clone(), Some(p))? else {
             panic!()
         };
