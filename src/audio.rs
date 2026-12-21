@@ -95,34 +95,7 @@ impl Recorder {
     }
 }
 
-// Dois estágios Butterworth evitam que agudos acima de 8 kHz virem ruído na faixa da fala.
-struct LowPass {
-    g: f32,
-    scale: f32,
-    band: f32,
-    low: Option<f32>,
-}
-
-impl LowPass {
-    fn new(rate: usize, damping: f32) -> Self {
-        let g = (std::f32::consts::PI * 6800.0 / rate as f32).tan();
-        Self {
-            g,
-            scale: 1.0 / (1.0 + g * (g + damping)),
-            band: 0.0,
-            low: None,
-        }
-    }
-
-    fn filter(&mut self, sample: f32) -> f32 {
-        let low = self.low.unwrap_or(sample);
-        let band = (self.band + self.g * (sample - low)) * self.scale;
-        let output = low + self.g * band;
-        self.band = 2.0 * band - self.band;
-        self.low = Some(2.0 * output - low);
-        output
-    }
-}
+use crate::capture::LowPass;
 
 struct Capture {
     filters: Vec<LowPass>,
