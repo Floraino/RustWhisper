@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-21T00:06:27Z",
+  "generatedAt": "2026-12-21T00:35:57Z",
   "title": "RustWhisper",
   "extensions": {
     "colorMeta": {
@@ -587,6 +587,10 @@
         "value": "760px"
       },
       {
+        "name": "dictionary-illustration",
+        "value": "765px"
+      },
+      {
         "name": "window-sidebar",
         "value": "775px"
       },
@@ -680,7 +684,7 @@
   ],
   "narrative": {
     "northStar": "Ditado no canto da tela",
-    "overview": "A bolinha fica perto do aplicativo em uso. Quando o ditado começa, ela se abre para dentro da tela. A onda mostra o nível da voz, as ações ficam na base e o texto aparece acima delas.\n\nO painel segue a referência visual do OpenWhispr 1.12.7. A faixa de ditado ocupa o topo do Início. Logo abaixo, o histórico agrupa as frases por dia e o resumo mostra a atividade de hoje.",
+    "overview": "A bolinha fica perto do aplicativo em uso. Quando o ditado começa, ela se abre para dentro da tela. A onda mostra o nível da voz, as ações ficam na base e o texto aparece acima delas.\n\nO painel segue a referência visual do OpenWhispr 1.12.7. A faixa de ditado ocupa o topo do Início. Logo abaixo, o histórico agrupa as frases por dia e o resumo mostra a atividade de hoje. O Dicionário reúne grafias, correções e atalhos de voz.",
     "keyCharacteristics": [
       "Preto neutro no painel e azul nas ações, no foco e na atividade.",
       "Noto Sans para ler o ditado, conferir horários e comparar totais.",

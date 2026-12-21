@@ -1,6 +1,6 @@
 # RustWhisper
 
-A prévia 0.3.0 para Windows 11 reúne as fases 01 a 06. O reconhecimento é local e em português. Use a bolinha ou o atalho para iniciar. A fala ambiente sozinha não liga o microfone.
+A prévia 0.4.0 para Windows 11 reúne as fases 01 a 07. O reconhecimento é local e em português. Use a bolinha ou o atalho para iniciar. A fala ambiente sozinha não liga o microfone.
 
 ## Primeiro teste
 
@@ -21,9 +21,18 @@ O modo **Ctrl direito** também pode disparar ao copiar ou colar com essa tecla.
 
 Alguns editores, campos web da mesma janela, jogos e aplicativos com privilégios de administrador podem não aceitar a inserção ou compartilhar o mesmo controle de foco. Verifique o campo antes de enviar. Ao abrir o painel durante a revisão, o foco muda para o RustWhisper.
 
+## Dicionário e atalhos de voz
+
+1. Em **Dicionário**, adicione nomes separados por vírgulas ou cole uma lista com uma palavra por linha. Em **Criar correção**, escreva como a expressão costuma sair e como deve ficar. Experimente trocar “rust whisper” por “RustWhisper”.
+2. Em **Snippets**, clique em **Criar snippet**. Em **Quando eu disser**, use “minha assinatura”. Em **Inserir este texto**, escreva duas linhas, com “Até logo” e “Equipe • {{data}} às {{hora}}”. Salve, dite a frase e confira a revisão. O app usa a data e a hora locais no fim da gravação. As duas palavras faladas contam uma vez nas estatísticas.
+3. Uma frase só pode ter uma regra. A expressão mais longa tem prioridade. O aplicativo ignora diferenças de maiúsculas, preserva acentos e aplica as regras uma única vez. A prévia ainda pode mudar. As dicas ao Whisper usam até 100 termos recentes, com limite de 550 unidades UTF-16. Frases com vírgulas entram apenas nas regras finais. A sugestão de grafia depende do reconhecimento.
+4. O app insere várias linhas diretamente nos campos compatíveis do Windows (Edit e RichEdit). Outros campos, incluindo muitos navegadores, podem exigir **Copiar** na revisão e colagem manual. As regras não leem a área de transferência. Só a ação **Enviar** pede Enter.
+5. Em **Configurações → Preferências**, ative **Correção com IA local** se quiser revisar pontuação e repetições com o Qwen3 4B. A opção começa desligada. O carregamento ocorre em segundo plano e pode demorar na primeira vez. Se a revisão demorar mais de três segundos, falhar, mudar palavras protegidas ou exceder 1.500 caracteres de entrada, o ditado segue com as regras locais. Confira a pontuação antes de enviar mensagens importantes.
+6. Se a frase mudar, **Ver original** permite ler e copiar o que o Whisper reconheceu. A busca considera as duas versões. Excluir apaga as duas juntas. Apagar uma regra não muda ditados anteriores.
+
 ## Onde ficam os dados
 
-O programa guarda os textos e os totais diários em `%LOCALAPPDATA%\RustWhisper\history.sqlite3`. A base é local e não tem senha própria. Excluir um texto mantém os totais. A lista mostra 50 registros por página. Zerar estatísticas em **Configurações → Sistema** pede confirmação, apaga os totais e preserva os textos. A prévia descarta o áudio após o ditado e limita cada gravação a dez minutos. O motor permanece pronto por cinco minutos de inatividade.
+O programa guarda o dicionário, os textos, as preferências e os totais diários em `%LOCALAPPDATA%\RustWhisper\history.sqlite3`. A base é local e não tem senha própria. Excluir um texto mantém os totais. A lista mostra 50 registros por página. Zerar estatísticas em **Configurações → Sistema** pede confirmação, apaga os totais e preserva os textos. A prévia descarta o áudio após o ditado e limita cada gravação a dez minutos. O motor permanece pronto por cinco minutos de inatividade.
 
 Não há envio à nuvem, cadastro ou cobrança. O teste sintético usa um arquivo independente em `bench\pt.wav`. O OpenWhispr não precisa ser fechado nem ter seus dados importados.
 
@@ -38,6 +47,8 @@ cargo build --release --locked
 Copy-Item -LiteralPath "$env:CARGO_TARGET_DIR\release\rustwhisper.exe" -Destination "$env:LOCALAPPDATA\RustWhisper\RustWhisper.exe"
 ```
 
+Para instalar a revisão opcional pelo PowerShell 7, rode `.\scripts\setup-correction.ps1` com internet. O script verifica o pacote portátil do [Ollama 0.40.25](https://github.com/ollama/ollama/releases/tag/v0.40.25) e a versão de [Qwen3 4B](https://ollama.com/library/qwen3:4b) em `%LOCALAPPDATA%\RustWhisper`. Nenhum serviço de inicialização é criado. O teste `local_corrector` requer essa instalação.
+
 Use **Sair** na bandeja antes de substituir o executável. O teste de voz artificial requer uma voz pt-BR do Windows e o teste da ponte usa Python 3.
 
 ```powershell
@@ -49,4 +60,4 @@ python -X utf8 native/test_engine.py
 cargo test --release -- --include-ignored
 ```
 
-Consulte [escopo](docs/ESCOPO.md), [resultados do motor](docs/plan/01-motor/REVIEW.md), [resultados do ditado](docs/plan/02-ditado/REVIEW.md), [prévia ao vivo](docs/plan/03-ao-vivo/REVIEW.md), [novo painel](docs/plan/04-painel/REVIEW.md), [interface e busca](docs/plan/05-interface/REVIEW.md), [estatísticas](docs/plan/06-estatisticas/REVIEW.md) e [estado do projeto](docs/plan/STATUS.md).
+Consulte [escopo](docs/ESCOPO.md), [resultados do motor](docs/plan/01-motor/REVIEW.md), [resultados do ditado](docs/plan/02-ditado/REVIEW.md), [prévia ao vivo](docs/plan/03-ao-vivo/REVIEW.md), [novo painel](docs/plan/04-painel/REVIEW.md), [interface e busca](docs/plan/05-interface/REVIEW.md), [estatísticas](docs/plan/06-estatisticas/REVIEW.md), [dicionário](docs/plan/07-dicionario/REVIEW.md) e [estado do projeto](docs/plan/STATUS.md).

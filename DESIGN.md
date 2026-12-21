@@ -189,7 +189,7 @@ components:
 
 A bolinha fica perto do aplicativo em uso. Quando o ditado começa, ela se abre para dentro da tela. A onda mostra o nível da voz, as ações ficam na base e o texto aparece acima delas.
 
-O painel segue a referência visual do OpenWhispr 1.12.7. A faixa de ditado ocupa o topo do Início. Logo abaixo, o histórico agrupa as frases por dia e o resumo mostra a atividade de hoje.
+O painel segue a referência visual do OpenWhispr 1.12.7. A faixa de ditado ocupa o topo do Início. Logo abaixo, o histórico agrupa as frases por dia e o resumo mostra a atividade de hoje. O Dicionário reúne grafias, correções e atalhos de voz.
 
 - Preto neutro no painel e azul nas ações, no foco e na atividade.
 - Noto Sans para ler o ditado, conferir horários e comparar totais.
@@ -222,6 +222,7 @@ O corpo fica centralizado e mede até 976. As margens laterais passam de 24 para
 | Início | A partir de 810 | O resumo diário ocupa 32,8% da largura, à direita do histórico. Abaixo disso, fica depois da lista. |
 | Faixa de ditado | Abaixo de 760 | Os botões descem e a altura passa de 100 para 144. |
 | Configurações | Abaixo de 740 | As três categorias passam da lateral para o topo da caixa. |
+| Dicionário | Abaixo de 765 | A ilustração à direita sai da área de introdução. A entrada de palavras usa uma dica curta em janelas estreitas. |
 | Estatísticas | Abaixo de 610 | Os cinco totais passam de duas fileiras para três, com dois, dois e um cartão. |
 
 A bolinha de 40 fica em uma janela transparente de 64 × 64. Aberta, a janela mede 440 × 190 e reserva 12 de cada lado para a sombra. A posição escolhida orienta o crescimento nos quatro cantos da área útil.
@@ -236,12 +237,13 @@ O painel interno e os diálogos têm raio 12. O histórico agrupa as frases do m
 
 ## Components
 
-- **Navegação.** Início e Estatísticas ficam no alto da lateral. Configurações e Ajuda ficam na base. O menu desliza em 300 ms. O item atual recebe fundo azulado, ícone azul e texto mais forte.
+- **Navegação.** Início, Estatísticas e Dicionário ficam no alto da lateral. Configurações e Ajuda ficam na base. O menu desliza em 300 ms. O item atual recebe fundo azulado, ícone azul e texto mais forte.
 - **Busca.** A barra integrada abre a pesquisa com um clique ou Ctrl+K. Se Ctrl+K inicia o ditado, a busca usa Ctrl+F. A caixa surge em 200 ms com o cursor no campo. Os resultados usam os mesmos grupos por dia do Início. Esc fecha a caixa.
 - **Ditado.** Começar escurece em 150 ms sob o ponteiro e encolhe uma unidade ao pressionar. Alterar atalho usa fundo translúcido. Durante a fala, a faixa dá lugar ao tempo, à onda, à prévia e às ações de revisão.
 - **Histórico.** O horário fica à esquerda, com Copiar e Excluir à direita. Uma marca de confirmação substitui o ícone de cópia por cerca de 1,5 s. A confirmação de exclusão aparece na própria linha.
+- **Dicionário.** O seletor alterna entre Dicionário e Snippets. A introdução tem raio 24 e exemplos ilustrados. O formulário entra no lugar da lista. O histórico permite abrir a frase original quando houve mudança.
 - **Estatísticas.** O seletor alterna entre Hoje, Semana, Mês e Tudo. No calendário de seis meses, as setas percorrem os dias na vertical e as semanas na horizontal.
-- **Configurações.** O seletor de tema ou modo de gravação desliza em 150 ms. Quatro miniaturas indicam a posição da bolinha. O interruptor de início com o Windows leva 180 ms para mudar de posição.
+- **Configurações.** O seletor de tema ou modo de gravação desliza em 150 ms. Quatro miniaturas indicam a posição da bolinha. Os interruptores de correção local e de início com o Windows levam 180 ms para mudar de posição.
 - **Bolinha.** Ao passar o ponteiro, um arco azul se ilumina em 220 ms. A abertura dura 645 ms. Primeiro aparece a onda, depois as ações e por fim o texto. O recolhimento dura 280 ms.
 - **Prévia flutuante.** As quatro últimas linhas acompanham a fala. Na revisão, a rolagem começa no topo. Sem destino, Colar e Enviar ficam atenuados e a dica orienta a usar Copiar.
 - **Avisos.** A mensagem flutuante aparece ao lado da bolinha por 3 a 5 s, conforme o tamanho do texto. O aviso do painel dura 3,5 s. A entrada e a saída levam 200 ms cada.

@@ -22,7 +22,7 @@ Ditado pessoal em português que insere texto no aplicativo em uso. Histórico, 
 | Função | Provedor | Credencial |
 |---|---|---|
 | Baixar modelo e motor | Hugging Face e GitHub | Nenhuma |
-| IA local | Whisper, futuramente Ollama | Nenhuma |
+| IA local | Whisper e Ollama (opcional) | Nenhuma |
 | IA externa opcional futura | Groq, OpenAI, OpenRouter | Chaves do usuário no cofre do sistema |
 
 ## Regras de arquitetura (não negociáveis)
@@ -53,7 +53,7 @@ cargo build --release
 
 ## Testes onde TDD é obrigatório
 
-Transcrição, ciclo de gravação, perda de foco, descarte de áudio, histórico, contagem, exclusão, credenciais, permissões e qualquer custo externo. Usar dados sintéticos. Não ligar o microfone em testes automatizados.
+Transcrição, ciclo de gravação, perda de foco, descarte de áudio, histórico, contagem, dicionário, atalhos de voz, correção, inserção multilinha, exclusão, credenciais, permissões e qualquer custo externo. Usar dados sintéticos. Não ligar o microfone em testes automatizados.
 
 ## Fora de escopo (não implemente sem pedir)
 

@@ -16,11 +16,11 @@ Acompanhar o reconhecimento sem trocar de janela, decidir onde inserir a frase e
 
 ## Operating Context
 
-Atalho alternável ou por pressão contínua, clique em controle flutuante, revisão e envio explícito. O painel centraliza histórico, totais e preferências. O microfone só é ligado por ação do usuário.
+Atalho alternável ou por pressão contínua, clique em controle flutuante, revisão e envio explícito. O painel centraliza histórico, totais, dicionário, atalhos de voz e preferências. O microfone só é ligado por ação do usuário.
 
 ## Capabilities and Constraints
 
-Aplicativo nativo em Rust. Histórico local, sem gravação permanente de áudio nesta etapa, processamento no PC. A troca de foco interrompe a autorização de inserção. Somente a ação Enviar inclui Enter.
+Aplicativo nativo em Rust. Histórico local, sem gravação permanente de áudio nesta etapa, processamento no PC. A correção opcional usa Qwen3 4B localmente. O histórico preserva o original quando o texto muda. A troca de foco interrompe a autorização de inserção. Somente a ação Enviar inclui Enter.
 
 ## Brand Commitments
 
