@@ -70,7 +70,7 @@ fn is_echo(text: &str, hints: &str) -> bool {
     if prompt.contains(&phrase) {
         return text.trim_end().ends_with(',');
     }
-    if phrase == prompt.join(" ")
+    if (prompt.len() >= 2 && spoken.ends_with(&prompt))
         || (spoken.len() >= 3 && prompt.windows(spoken.len()).any(|run| run == spoken))
     {
         return true;
@@ -88,10 +88,12 @@ fn is_echo(text: &str, hints: &str) -> bool {
         }
     }
     let padded = format!("{phrase} ");
-    prompt.iter().any(|term| {
+    let repeats = |term: &str, minimum: usize| {
         let unit = format!("{term} ");
-        padded.len() >= 3 * unit.len() && padded.trim_start_matches(&unit).is_empty()
-    })
+        padded.len() >= minimum * unit.len() && padded.trim_start_matches(&unit).is_empty()
+    };
+    (prompt.len() >= 2 && repeats(&prompt.join(" "), 1))
+        || prompt.iter().any(|term| repeats(term, 3))
 }
 
 #[cfg(test)]
@@ -99,6 +101,22 @@ mod tests {
     use super::*;
 
     const HINTS: &str = "Névoa, Sol azul, Vento, Chuva, Lua";
+
+    #[test]
+    fn reject_appended_lists_but_keep_single_terms() {
+        assert!(is_echo(
+            "Hoje chove, Névoa, Sol azul, Vento.",
+            "Névoa, Sol azul, Vento"
+        ));
+        assert!(!is_echo("Hoje chove, Sol azul.", "Sol azul"));
+        assert!(!is_echo("Hoje chove, Lua.", "Sol, Lua"));
+    }
+
+    #[test]
+    fn reject_repeated_lists_with_or_without_commas() {
+        assert!(is_echo("Lua, Sol, Lua, Sol.", "Lua, Sol"));
+        assert!(is_echo("Lua Sol. Lua Sol.", "Lua, Sol"));
+    }
 
     #[test]
     fn ignore_recitals_but_keep_ordinary_speech() {

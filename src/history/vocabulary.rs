@@ -163,8 +163,15 @@ pub fn hints(rules: &[Rule]) -> String {
     words.join(", ")
 }
 
-fn boundary(c: char) -> bool {
-    !c.is_alphanumeric() && !is_combining_mark(c)
+fn boundary(inside: char, mut outside: impl Iterator<Item = char>) -> bool {
+    let word = |c: char| c.is_alphanumeric() || is_combining_mark(c);
+    match outside.next() {
+        Some('-' | '‐' | '‑' | '\'' | '’') if word(inside) => {
+            !outside.next().is_some_and(word)
+        }
+        Some(c) => !word(c),
+        None => true,
+    }
 }
 
 fn index(rules: &[Rule]) -> BTreeMap<String, &Rule> {
@@ -175,8 +182,8 @@ fn matches<'a>(index: &BTreeMap<String, &'a Rule>, text: &str) -> Vec<(usize, us
     let mut found = Vec::new();
     let mut cursor = 0;
     let mut prefix = String::new();
-    for (start, _) in text.char_indices() {
-        if start < cursor || !text[..start].chars().next_back().is_none_or(boundary) {
+    for (start, first) in text.char_indices() {
+        if start < cursor || !boundary(first, text[..start].chars().rev()) {
             continue;
         }
         let mut best = None;
@@ -194,7 +201,7 @@ fn matches<'a>(index: &BTreeMap<String, &'a Rule>, text: &str) -> Vec<(usize, us
                 break;
             }
             let end = start + offset + c.len_utf8();
-            if name == &prefix && text[end..].chars().next().is_none_or(boundary) {
+            if name == &prefix && boundary(c, text[end..].chars()) {
                 best = Some((start, end, *rule));
             }
         }

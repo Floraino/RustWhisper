@@ -93,6 +93,25 @@ fn longest_whole_phrase_wins_once_without_rewriting_generated_text() -> Result<(
 }
 
 #[test]
+fn internal_hyphens_and_apostrophes_keep_words_together() -> Result<()> {
+    let mut rules = vec![rule(Replace, "chuva", "sol"), rule(Snippet, "água", "chá")];
+    let compounds = "guarda-chuva, chuva-ácida, guarda‑chuva, d’água e d'água";
+    assert_eq!(expand(&rules, compounds, "", "")?, compounds);
+    assert_eq!(
+        expand(&rules, "'chuva' - ‘água’.", "", "")?,
+        "'sol' - ‘chá’."
+    );
+    assert!(!preserves(&rules, "guarda-chuva", "guarda chuva"));
+    rules.push(rule(Replace, "guarda-chuva", "sombrinha"));
+    rules.push(rule(Snippet, "d’água", "de chá"));
+    assert_eq!(
+        expand(&rules, "Guarda-chuva d’água.", "", "")?,
+        "sombrinha de chá."
+    );
+    Ok(())
+}
+
+#[test]
 fn correction_must_keep_triggers_including_order_and_repeats() {
     let rules = [rule(Word, "Árvore", ""), rule(Snippet, "chá", "texto")];
     let original = "chá árvore chá";
