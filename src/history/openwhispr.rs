@@ -62,6 +62,18 @@ pub fn read(path: &Path) -> Result<Batch> {
         local.as_bytes().get(1) == Some(&b':') && !local[2..].contains(':'),
         "Selecione uma cópia local."
     );
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Storage::FileSystem::GetDriveTypeW;
+        let root: Vec<u16> = format!("{}:\\\0", local.as_bytes()[0] as char)
+            .encode_utf16()
+            .collect();
+        // Aceitar só volumes fixos ou removíveis. Uma letra também pode apontar para a rede.
+        ensure!(
+            matches!(unsafe { GetDriveTypeW(root.as_ptr()) }, 2 | 3),
+            "Selecione um arquivo local."
+        );
+    }
     let mut options = std::fs::OpenOptions::new();
     #[cfg(windows)]
     {
@@ -94,7 +106,19 @@ pub fn read(path: &Path) -> Result<Batch> {
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI,
     )
     .context("Não consegui abrir a cópia.")?;
-    import_rows(&db).map_err(|e| {
+    // Uma cópia em memória evita deixar outro arquivo com dados pessoais no disco.
+    let mut copy = Connection::open_in_memory()?;
+    {
+        use rusqlite::backup::{Backup, StepResult};
+        let backup = Backup::new(&db, &mut copy).context("Não consegui copiar o banco.")?;
+        ensure!(
+            matches!(backup.step(-1), Ok(StepResult::Done)),
+            "Não consegui copiar o banco. Confira se o OpenWhispr está fechado."
+        );
+    }
+    drop(db);
+    drop(file);
+    import_rows(&copy).map_err(|e| {
         if e.is::<rusqlite::Error>() || e.is::<rusqlite::types::FromSqlError>() {
             anyhow::anyhow!("Confira se esta é uma cópia completa do OpenWhispr 1.12.7.")
         } else {

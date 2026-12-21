@@ -9,7 +9,14 @@ pub(super) fn plain_text(raw: String) -> Result<String> {
     let segments: Vec<Value> = match serde_json::from_str(trimmed) {
         Ok(segments) => segments,
         // Gravações antigas podem começar por uma indicação como [ruído].
-        Err(_) if trimmed.starts_with('[') && !trimmed.contains(['{', '"']) => return Ok(raw),
+        Err(_)
+            if trimmed
+                .strip_prefix('[')
+                .and_then(|s| s.split_once(']'))
+                .is_some_and(|(label, _)| !label.contains(['{', '"', '['])) =>
+        {
+            return Ok(raw);
+        }
         Err(_) => anyhow::bail!("Transcrição inválida na cópia."),
     };
     let mut lines = String::new();

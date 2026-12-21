@@ -307,6 +307,20 @@ fn extracts_only_spoken_lines_and_speaker_labels() -> Result<()> {
 }
 
 #[test]
+fn legacy_transcript_can_contain_quoted_speech() -> Result<()> {
+    fixture(
+        r#"UPDATE notes SET transcript='[ruído] Ela disse "sim".';"#,
+        |path| {
+            assert_eq!(
+                read(path)?.notes[0].transcript,
+                r#"[ruído] Ela disse "sim"."#
+            );
+            Ok(())
+        },
+    )
+}
+
+#[test]
 fn never_falls_back_to_raw_json_when_a_segment_is_broken() -> Result<()> {
     for bad in [
         r#"[{"text":"\u0000"}]"#,
