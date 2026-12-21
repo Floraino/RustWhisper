@@ -1,3 +1,4 @@
+pub mod chat;
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use std::net::{Ipv4Addr, SocketAddr, TcpListener};

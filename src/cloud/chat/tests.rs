@@ -5,7 +5,7 @@ use std::thread;
 use std::time::Duration;
 
 const KEY: &str = "artificial-api-key_123";
-const ANSWER: &str = r#"{"resposta":"Azul.","fontes":[1]}"#;
+const ANSWER: &str = r#"{"resposta":"Azul.","usadas":[1]}"#;
 
 fn messages() -> Value {
     json!([
