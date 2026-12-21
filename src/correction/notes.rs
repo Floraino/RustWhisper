@@ -19,7 +19,7 @@ pub fn suggest(action: Action, text: &str) -> Result<String> {
         .map_err(|_| {
             anyhow!("A IA local não respondeu. Verifique a instalação e tente de novo.")
         })?;
-    validate(&reply)
+    validate(text, &reply)
 }
 
 fn valid_text(text: &str) -> bool {
@@ -45,7 +45,7 @@ fn request(action: Action, text: &str) -> Result<Value> {
             "Resuma a nota em um parágrafo bem mais curto que o original. Mantenha só os pontos essenciais e elimine repetições. Use uma única frase para notas curtas."
         }
         Action::Organize => {
-            "Organize a nota em uma lista Markdown com um item por linha. Use \"- \" para informações e contexto geral. Use \"- [ ] \" para cada ação concreta explicitamente pendente e \"- [x] \" para cada ação concluída. Nunca transforme o contexto ou um objetivo geral em tarefa."
+            "Organize a nota em uma lista Markdown com um item por linha. Comece cada tarefa pendente explícita com \"- [ ] \", cada tarefa já concluída com \"- [x] \" e cada tópico informativo com \"- \"."
         }
         Action::Improve => {
             "Melhore a clareza, a gramática e a pontuação sem resumir. Preserve o tom e a formatação."
@@ -65,11 +65,13 @@ fn request(action: Action, text: &str) -> Result<Value> {
     }))
 }
 
-fn validate(reply: &Value) -> Result<String> {
+fn validate(original: &str, reply: &Value) -> Result<String> {
     let content = assistant_content(reply).map_err(|_| anyhow!(INVALID))?;
     ensure!(reply["message"].get("tool_calls").is_none(), INVALID);
     let value: Value = serde_json::from_str(content).map_err(|_| anyhow!(INVALID))?;
     let text = value["texto"].as_str().context(INVALID)?;
+    let completed = |note: &str| note.matches("[x]").count() + note.matches("[X]").count();
+    ensure!(completed(text) <= completed(original), INVALID);
     ensure!(
         value.as_object().is_some_and(|o| o.len() == 1) && valid_text(text),
         INVALID

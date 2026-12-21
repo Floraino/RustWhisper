@@ -37,7 +37,9 @@ fn refuses_unsafe_inputs_before_startup() {
 #[test]
 fn accepts_multiline_markdown_without_rewriting_the_source() {
     let text = "## Jardim\n\n- [ ] Regar as flores\n- [x] Varrer";
-    assert_eq!(validate(&answer(text)).unwrap(), text);
+    assert_eq!(validate(text, &answer(text)).unwrap(), text);
+    assert!(validate("- [ ] Varrer", &answer("- [x] Varrer")).is_err());
+    assert!(validate("- [X] Varrer", &answer("- [x] Varrer\n- [X] Lavar")).is_err());
 }
 
 #[test]
@@ -66,12 +68,12 @@ fn rejects_incomplete_foreign_and_malformed_responses_without_leaking_text() {
     ] {
         let mut reply = answer("texto privado");
         reply[key] = value;
-        let err = validate(&reply).unwrap_err();
+        let err = validate("oi", &reply).unwrap_err();
         assert!(!format!("{err:#}").contains("texto privado"));
     }
     let mut reply = answer("oi");
     reply["message"]["tool_calls"] = json!([{}]);
-    assert!(validate(&reply).is_err());
+    assert!(validate("oi", &reply).is_err());
     for text in [
         "\t\n ",
         "oi\0",
@@ -79,7 +81,7 @@ fn rejects_incomplete_foreign_and_malformed_responses_without_leaking_text() {
         "<think>oi</think>",
         "<|im_start|>",
     ] {
-        assert!(validate(&answer(text)).is_err());
+        assert!(validate("oi", &answer(text)).is_err());
     }
 }
 
