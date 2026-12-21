@@ -11,6 +11,7 @@ pub struct History(Connection);
 pub struct Entry {
     pub id: i64,
     pub text: String,
+    pub original: Option<String>,
     pub stamp: String,
 }
 
@@ -38,12 +39,25 @@ impl History {
                 duration_ms INTEGER NOT NULL
             );",
         )?;
+        if !db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM pragma_table_info('dictations') WHERE name='original')",
+            [],
+            |row| row.get::<_, bool>(0),
+        )? {
+            db.execute_batch("ALTER TABLE dictations ADD COLUMN original TEXT")?;
+        }
         Ok(Self(db))
     }
 
     pub fn save(&mut self, text: &str, duration_ms: u64) -> Result<()> {
+        self.save_final(text, text, duration_ms)
+    }
+
+    pub fn save_final(&mut self, original: &str, text: &str, duration_ms: u64) -> Result<()> {
         ensure!(
-            text.len() <= 256 * 1024 && !text.trim().is_empty() && !text.contains('\0'),
+            [original, text]
+                .into_iter()
+                .all(|s| s.len() <= 256 * 1024 && !s.trim().is_empty() && !s.contains('\0')),
             "Texto inválido para o histórico."
         );
         let max_ms = MAX_SAMPLES as u64 * 1_000 / RATE as u64;
@@ -51,12 +65,12 @@ impl History {
             (1..=max_ms).contains(&duration_ms),
             "Duração inválida para o histórico."
         );
-        let words = text.split_whitespace().count();
+        let words = original.split_whitespace().count();
         let tx = self.0.transaction()?;
         // Usar o dia do próprio registro evita divergência na virada da meia-noite.
         let day: String = tx.query_row(
-            "INSERT INTO dictations (text) VALUES (?1) RETURNING date(created_at)",
-            [text],
+            "INSERT INTO dictations (text,original) VALUES (?1,NULLIF(?2,?1)) RETURNING date(created_at)",
+            params![text,original],
             |row| row.get(0),
         )?;
         tx.execute(
@@ -114,14 +128,18 @@ impl History {
             (0, offset)
         };
         let mut stmt = self.0.prepare(
-            "SELECT id, text, strftime('%d/%m/%Y %H:%M', created_at)
+            "SELECT id, text, strftime('%d/%m/%Y %H:%M', created_at),original
              FROM dictations ORDER BY id DESC LIMIT -1 OFFSET ?1",
         )?;
         let mut rows = stmt.query([sql_offset])?;
         let mut entries = Vec::new();
         while let Some(row) = rows.next()? {
             let text = row.get_ref(1)?.as_str()?;
-            if !needle.is_empty() && !fold(text).contains(&needle) {
+            let original = row.get_ref(3)?.as_str_or_null()?;
+            if !needle.is_empty()
+                && !fold(text).contains(&needle)
+                && !original.is_some_and(|s| fold(s).contains(&needle))
+            {
                 continue;
             }
             if skip_matches > 0 {
@@ -132,6 +150,7 @@ impl History {
                 id: row.get(0)?,
                 text: text.to_owned(),
                 stamp: row.get(2)?,
+                original: original.map(str::to_owned),
             });
             if entries.len() == 50 {
                 break;
@@ -163,6 +182,44 @@ fn fold(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn final_text_and_original_share_one_record_and_one_count() -> Result<()> {
+        let mut h = History::open(Path::new(":memory:"))?;
+        for invalid in ["", " \n", "A\0B", &"z".repeat(262145)] {
+            assert!(h.save_final(invalid, "certo", 1500).is_err());
+            assert!(h.save_final("certo", invalid, 1500).is_err());
+        }
+        h.save_final(
+            "minha assinatura",
+            "Atenciosamente,\nEquipe do Projeto",
+            1500,
+        )?;
+        let found = h.search("ASSINATURA", 0)?;
+        assert_eq!(found[0].original.as_deref(), Some("minha assinatura"));
+        assert_eq!(h.search("projeto", 0)?[0].id, found[0].id);
+        assert_eq!(h.totals()?.words, 2);
+        assert_eq!(h.totals()?.dictations, 1);
+        h.delete(found[0].id)?;
+        assert!(h.search("assinatura", 0)?.is_empty());
+        assert!(h.search("projeto", 0)?.is_empty());
+        assert_eq!(h.totals()?.words, 2);
+        Ok(())
+    }
+
+    #[test]
+    fn previous_database_and_new_originals_survive_reopening() -> Result<()> {
+        let path = std::env::temp_dir().join(format!("rw-old-{}.sqlite", std::process::id()));
+        std::fs::File::create_new(&path)?;
+        Connection::open(&path)?.execute_batch("CREATE TABLE dictations(id INTEGER PRIMARY KEY AUTOINCREMENT,text TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))); INSERT INTO dictations(text) VALUES ('Um ditado anterior');")?;
+        History::open(&path)?.save_final("bom dia", "Bom dia!", 1800)?;
+        let rows = History::open(&path)?.recent()?;
+        std::fs::remove_file(path)?;
+        assert_eq!(rows[0].original.as_deref(), Some("bom dia"));
+        assert_eq!(rows[1].text, "Um ditado anterior");
+        assert!(rows[1].original.is_none());
+        Ok(())
+    }
 
     #[test]
     fn search_matches_literal_portuguese_text_beyond_the_latest_fifty() -> Result<()> {
