@@ -1,0 +1,99 @@
+use super::*;
+use crate::models::MODELS;
+use std::cell::RefCell;
+
+#[test]
+fn timeout_counts_from_last_use_and_zero_keeps_the_model_loaded() {
+    assert_eq!(idle_timeout(0, Duration::from_secs(9000)), None);
+    for minutes in [1, 5, 15, 30] {
+        assert_eq!(
+            idle_timeout(minutes, Duration::from_secs(12)),
+            Some(Duration::from_secs(u64::from(minutes) * 60 - 12))
+        );
+    }
+    assert_eq!(
+        idle_timeout(1, Duration::from_secs(61)),
+        Some(Duration::ZERO)
+    );
+    assert_eq!(
+        idle_timeout(99, Duration::ZERO),
+        Some(Duration::from_secs(300))
+    );
+}
+
+#[test]
+fn comparison_does_not_change_preferences_or_deliver_dictation() -> Result<()> {
+    let (tx, rx) = mpsc::channel();
+    let (reply, comparison) = mpsc::channel();
+    tx.send(Request::Configure(MODELS[1], 0))?;
+    tx.send(Request::Compare(
+        MODELS[0],
+        vec![0.2; RATE],
+        String::new(),
+        reply,
+    ))?;
+    tx.send(Request::Begin(7))?;
+    drop(tx);
+    let starts = RefCell::new(Vec::new());
+    let delivered = RefCell::new(Vec::new());
+    run(
+        rx,
+        |id, _| delivered.borrow_mut().push(id),
+        |model| {
+            starts.borrow_mut().push(model);
+            anyhow::bail!("Sem modelo")
+        },
+    );
+    assert!(comparison.try_recv()?.is_err());
+    assert_eq!(starts.into_inner(), [MODELS[0], MODELS[1]]);
+    assert_eq!(delivered.into_inner(), [7]);
+    Ok(())
+}
+
+#[test]
+#[ignore = "Requer o motor e a voz artificial de scripts/bench.ps1"]
+fn switching_and_comparing_wait_for_the_current_recording() -> Result<()> {
+    let audio = hound::WavReader::open(data_dir()?.join("bench/pt.wav"))?
+        .samples::<i16>()
+        .map(|s| s.map(|v| v as f32 / 32768.))
+        .collect::<Result<Vec<_>, _>>()?;
+    let (tx, rx) = mpsc::channel();
+    let (reply, comparison) = mpsc::channel();
+    tx.send(Request::Begin(1))?;
+    tx.send(Request::Configure(MODELS[0], 1))?;
+    tx.send(Request::Compare(
+        DEFAULT,
+        audio.clone(),
+        String::new(),
+        reply.clone(),
+    ))?;
+    tx.send(Request::Finish(audio.clone()))?;
+    tx.send(Request::Compare(DEFAULT, audio, "equipe".into(), reply))?;
+    tx.send(Request::Begin(2))?;
+    tx.send(Request::Cancel)?;
+    drop(tx);
+    let starts = RefCell::new(Vec::new());
+    let (tx, result) = mpsc::channel();
+    run(
+        rx,
+        |id, text| tx.send((id, text)).unwrap(),
+        |model| {
+            starts.borrow_mut().push(model);
+            if model == MODELS[0] {
+                anyhow::bail!("Modelo de teste ausente");
+            }
+            Engine::start_for(model)
+        },
+    );
+    assert_eq!(starts.into_inner(), [DEFAULT, DEFAULT, MODELS[0]]);
+    assert!(comparison.try_recv()?.is_err());
+    assert!(comparison.try_recv()??.contains("equipe"));
+    let (id, text) = result.try_recv()?;
+    assert_eq!(id, 1);
+    assert!(text?.contains("equipe"));
+    let (id, text) = result.try_recv()?;
+    assert_eq!(id, 2);
+    assert!(text.is_err());
+    assert!(result.try_recv().is_err());
+    Ok(())
+}

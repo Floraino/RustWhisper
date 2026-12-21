@@ -1,12 +1,15 @@
 mod hints;
+#[cfg(test)]
+mod models_tests;
 
+use crate::models::{DEFAULT, Model};
 use anyhow::Context;
 use anyhow::{Result, ensure};
 use std::io::Read;
 use std::path::PathBuf;
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::mpsc::{self, RecvTimeoutError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 pub fn data_dir() -> Result<PathBuf> {
     let base = std::env::var_os("LOCALAPPDATA").context("Pasta de dados indisponível.")?;
@@ -21,6 +24,15 @@ pub struct Engine {
 
 impl Engine {
     pub fn start() -> Result<Self> {
+        Self::start_for(DEFAULT)
+    }
+
+    pub fn start_for(model: Model) -> Result<Self> {
+        ensure!(
+            model.installed(),
+            "Baixe o modelo {} antes de usar.",
+            model.name
+        );
         let root = data_dir()?;
         let runtime = root.join("b5907/Release");
         let mut command = Command::new(runtime.join("rw-engine-v4.exe"));
@@ -31,7 +43,7 @@ impl Engine {
         }
         let mut child = command
             .current_dir(runtime)
-            .arg(root.join("models/ggml-large-v3-turbo-q5_0.bin"))
+            .arg(root.join("models").join(model.file))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -98,6 +110,8 @@ impl Drop for Engine {
 }
 
 pub enum Request {
+    Configure(Model, u32),
+    Compare(Model, Vec<f32>, String, mpsc::Sender<Result<String>>),
     Begin(u64),
     BeginWithHints(u64, String),
     Preview(u64, Vec<f32>, mpsc::Sender<(u64, String)>),
@@ -106,33 +120,100 @@ pub enum Request {
 }
 
 pub fn listen(commands: mpsc::Receiver<Request>, deliver: impl Fn(u64, Result<String>)) {
-    run(commands, deliver, Engine::start);
+    run(commands, deliver, Engine::start_for);
+}
+
+fn idle_timeout(minutes: u32, elapsed: Duration) -> Option<Duration> {
+    let minutes = match minutes {
+        0 => return None,
+        1 | 5 | 15 | 30 => minutes,
+        _ => 5,
+    };
+    Some(Duration::from_secs(u64::from(minutes) * 60).saturating_sub(elapsed))
+}
+
+fn finish(
+    engine: &mut Option<Engine>,
+    start: impl FnOnce() -> Result<Engine>,
+    audio: &[f32],
+    hints: &str,
+) -> Result<String> {
+    // Se o processo caiu durante uma prévia, o áudio completo ainda está disponível.
+    let result = match engine
+        .as_mut()
+        .map(|ready| ready.transcribe_with_hints(audio, hints))
+    {
+        Some(Ok(text)) => Ok(text),
+        Some(Err(err)) if !err.is::<std::io::Error>() => Err(err),
+        _ => {
+            *engine = None;
+            start().and_then(|ready| engine.insert(ready).transcribe_with_hints(audio, hints))
+        }
+    };
+    if result.is_err() {
+        *engine = None;
+    }
+    result
 }
 
 fn run(
     commands: mpsc::Receiver<Request>,
     deliver: impl Fn(u64, Result<String>),
-    start: impl Fn() -> Result<Engine>,
+    start: impl Fn(Model) -> Result<Engine>,
 ) {
     let mut engine = None;
     let mut recording = None;
     let mut pending = None;
+    let mut current = DEFAULT;
+    let mut selected = DEFAULT;
+    let mut minutes = 5;
+    let mut idle_since = Instant::now();
     loop {
+        // Até a última tentativa da fala em curso deve usar o modelo do início.
+        if recording.is_none() && current != selected {
+            engine = None;
+            current = selected;
+        }
         let message = if let Some(request) = pending.take() {
             Ok(request)
-        } else if recording.is_some() || engine.is_none() {
-            commands.recv().map_err(|_| RecvTimeoutError::Disconnected)
+        } else if recording.is_none()
+            && engine.is_some()
+            && let Some(delay) = idle_timeout(minutes, idle_since.elapsed())
+        {
+            commands.recv_timeout(delay)
         } else {
-            commands.recv_timeout(Duration::from_secs(300))
+            commands.recv().map_err(|_| RecvTimeoutError::Disconnected)
         };
         match message {
             Err(RecvTimeoutError::Disconnected) => break,
             Err(RecvTimeoutError::Timeout) => engine = None,
-            Ok(Request::Cancel) => recording = None,
+            Ok(Request::Configure(model, delay)) => {
+                selected = model;
+                minutes = delay;
+            }
+            Ok(Request::Compare(model, audio, hints, reply)) => {
+                if recording.is_some() {
+                    let _ = reply.send(Err(anyhow::anyhow!("Conclua o ditado antes de comparar.")));
+                    continue;
+                }
+                if model != current {
+                    engine = None;
+                }
+                let result = finish(&mut engine, || start(model), &audio, &hints);
+                if model != current {
+                    engine = None;
+                }
+                idle_since = Instant::now();
+                let _ = reply.send(result);
+            }
+            Ok(Request::Cancel) => {
+                recording = None;
+                idle_since = Instant::now();
+            }
             Ok(Request::Begin(id)) => pending = Some(Request::BeginWithHints(id, String::new())),
             Ok(Request::BeginWithHints(id, hints)) => {
                 if engine.is_none() {
-                    match start() {
+                    match start(current) {
                         Ok(ready) => engine = Some(ready),
                         Err(err) => {
                             recording = None;
@@ -172,23 +253,8 @@ fn run(
                 let Some((id, hints)) = recording.take() else {
                     continue;
                 };
-                // Se o processo caiu durante uma prévia, o áudio completo ainda está disponível.
-                let result = match engine
-                    .as_mut()
-                    .map(|ready| ready.transcribe_with_hints(&audio, &hints))
-                {
-                    Some(Ok(text)) => Ok(text),
-                    Some(Err(err)) if !err.is::<std::io::Error>() => Err(err),
-                    _ => {
-                        engine = None;
-                        start().and_then(|ready| {
-                            engine.insert(ready).transcribe_with_hints(&audio, &hints)
-                        })
-                    }
-                };
-                if result.is_err() {
-                    engine = None;
-                }
+                let result = finish(&mut engine, || start(current), &audio, &hints);
+                idle_since = Instant::now();
                 deliver(id, result);
             }
         }
@@ -255,7 +321,7 @@ mod tests {
         run(
             rx,
             |_, text| tx.send(text).unwrap(),
-            || first.take().map_or_else(Engine::start, Ok),
+            |model| first.take().map_or_else(|| Engine::start_for(model), Ok),
         );
         assert!(result.try_recv()??.contains("equipe"));
         assert!(result.try_recv().is_err());
@@ -274,7 +340,7 @@ mod tests {
         run(
             rx,
             |id, result| error.set(id == 1 && result.is_err()),
-            || anyhow::bail!("Sem modelo"),
+            |_| anyhow::bail!("Sem modelo"),
         );
         assert!(error.get());
         assert_eq!(previews.try_recv().unwrap(), (1, String::new()));
@@ -305,7 +371,7 @@ mod tests {
         run(
             rx,
             |_, text| tx.send(text).unwrap(),
-            || first.take().map_or_else(Engine::start, Ok),
+            |model| first.take().map_or_else(|| Engine::start_for(model), Ok),
         );
         sender.join().unwrap();
         assert!(result.try_recv()??.contains("equipe"));
@@ -322,7 +388,7 @@ mod tests {
         run(
             rx,
             |_, _| count.set(count.get() + 1),
-            || anyhow::bail!("Sem modelo"),
+            |_| anyhow::bail!("Sem modelo"),
         );
         assert_eq!(count.get(), 0);
     }
