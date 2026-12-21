@@ -15,9 +15,11 @@
 | [11 — Reuniões](11-reunioes/REVIEW.md) | Prévia 0.8.0 instalada | Sair na bandeja, reabrir e [conferir microfone e áudio do PC em chamada autorizada](../../README.md#reuniões) |
 | [12 — Inteligência de reuniões](12-inteligencia/REVIEW.md) | Prévia 0.9.0 instalada | Avanço solicitado. Sem retorno do teste manual [da chamada](../../README.md#reuniões) e [da revisão da reunião](../../README.md#depois-da-reunião) |
 | [13 — Backup e restauração](13-backup/REVIEW.md) | Prévia 0.10.0 instalada | Avanço solicitado. Sem retorno do teste manual da [prévia de backup](../../README.md#backup-e-restauração) |
-| [14 — macOS](14-macos/SPEC.md) | Em implementação | Preparar a instalação pessoal e validar no Mac e no Windows |
+| [14 — macOS](14-macos/REVIEW.md) | Prévia 0.11.0 em código, teste físico pendente | Checkpoint 13–14. [Montar no Mac e testar ditado, chamada e backup nos dois sentidos](../../MACOS.md) |
 
 ## Log
+
+- 2026-12-21 — Fase 14 integrada e ZIP pessoal verificado. Passaram 315 testes Rust em Windows, 13 de lógica Mac isolada e 3 do instalador. Compilação do motor no Windows e testes de protocolo aprovados. Conferência de tipos para Apple Silicon sem compilar as bibliotecas nativas. Aguardando instalação, permissões, uso real no Mac e ida e volta do backup. A instalação do Windows não mudou. [Resultados e limites](14-macos/REVIEW.md).
 
 - 2026-12-21 — Pedro confirmou as cinco escolhas da fase 14. [Decisões](../decisions/0014-macos.md) e [execução](14-macos/PLAN.md). GitHub reconferido em `34ff0ff1`.
 
