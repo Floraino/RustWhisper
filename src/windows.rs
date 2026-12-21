@@ -1,6 +1,7 @@
 pub mod corners;
 #[path = "windows/hotkey.rs"]
 mod hotkey;
+pub mod instance;
 #[path = "windows/shortcut.rs"]
 mod shortcut;
 pub mod startup;

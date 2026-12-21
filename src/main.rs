@@ -10,6 +10,12 @@ mod ui;
 use eframe::egui;
 
 fn main() -> eframe::Result {
+    let tray = std::env::args_os().skip(1).any(|arg| arg == "--tray");
+    let Some(_instance) = rustwhisper::windows::instance::acquire(tray)
+        .map_err(|e| eframe::Error::AppCreation(e.into()))?
+    else {
+        return Ok(());
+    };
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_decorations(false)
@@ -21,6 +27,6 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "RustWhisper",
         options,
-        Box::new(|cc| Ok(Box::new(ui::Panel::new(cc)))),
+        Box::new(|cc| Ok(Box::new(ui::Panel::new(cc, tray)))),
     )
 }

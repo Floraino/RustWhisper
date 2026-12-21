@@ -1,9 +1,11 @@
 use anyhow::{Context, Result, ensure};
+use std::os::windows::io::AsRawHandle;
 use std::ptr::{null, null_mut};
 use std::sync::mpsc;
 use std::thread;
 use windows_sys::Win32::Foundation::*;
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows_sys::Win32::System::Threading::INFINITE;
 use windows_sys::Win32::UI::Controls::WM_MOUSELEAVE;
 use windows_sys::Win32::UI::HiDpi::*;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
@@ -77,6 +79,7 @@ const TRAY_ACTION: u32 = WM_APP + 3;
 const RECONFIGURE: u32 = WM_APP + 4;
 const RESTORE_ICON: u32 = WM_APP + 5;
 const STOP: u32 = WM_APP + 6;
+const OPEN: u32 = WM_APP + 7;
 
 #[must_use]
 pub struct Window(usize);
@@ -189,6 +192,7 @@ fn run(
     draw: &mut impl FnMut(Event, Area) -> Frame,
     ready: &mpsc::SyncSender<Result<Window>>,
 ) -> Result<()> {
+    let (open, _) = crate::windows::instance::open_event()?;
     let native = Native::create()?;
     let hwnd = native.0;
     let tray = tray::Tray::new(hwnd, icon)?;
@@ -229,7 +233,26 @@ fn run(
             }
             ticking = active;
         }
-        if unsafe { GetMessageW(&mut msg, null_mut(), 0, 0) } <= 0 {
+        let wait = unsafe {
+            MsgWaitForMultipleObjectsEx(
+                1,
+                &open.as_raw_handle(),
+                INFINITE,
+                QS_ALLINPUT,
+                MWMO_INPUTAVAILABLE,
+            )
+        };
+        ensure!(
+            wait != WAIT_FAILED,
+            "Falha ao aguardar o controle flutuante."
+        );
+        if wait == WAIT_OBJECT_0 {
+            unsafe { PostMessageW(hwnd, OPEN, 0, 0) };
+        }
+        if unsafe { PeekMessageW(&mut msg, null_mut(), 0, 0, PM_REMOVE) } == 0 {
+            continue;
+        }
+        if msg.message == WM_QUIT {
             break;
         }
         if msg.hwnd != hwnd {
@@ -240,6 +263,7 @@ fn run(
         }
         let event = match msg.message {
             DRAW => Some(Event::Draw),
+            OPEN => Some(Event::Open),
             WM_TIMER if msg.wParam == 1 => pointer.drag(hwnd).or(animate.then_some(Event::Draw)),
             WM_MOUSEMOVE | WM_MOUSELEAVE | WM_LBUTTONDOWN | WM_LBUTTONUP | WM_RBUTTONUP => {
                 pointer.input(hwnd, msg.message, msg.pt)

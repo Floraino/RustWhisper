@@ -102,7 +102,7 @@ pub struct Panel {
 }
 
 impl Panel {
-    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+    pub fn new(cc: &eframe::CreationContext<'_>, tray: bool) -> Self {
         let ctx = &cc.egui_ctx;
         fonts(ctx);
         let controller = Controller::start(cc);
@@ -130,7 +130,7 @@ impl Panel {
             tab: 0,
             reset: false,
             startup: startup::enabled().map_err(|e| e.to_string()),
-            hide_once: std::env::args_os().skip(1).any(|arg| arg == "--tray"),
+            hide_once: tray,
             message: None,
         }
     }
