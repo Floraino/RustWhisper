@@ -13,4 +13,6 @@ pub mod history;
 pub mod models;
 pub mod recordings;
 #[cfg(windows)]
+pub mod settings;
+#[cfg(windows)]
 pub mod windows;

@@ -4,7 +4,7 @@ mod controller;
 mod desktop;
 mod overlay;
 mod session;
-mod settings;
+use rustwhisper::settings;
 mod ui;
 
 use eframe::egui;

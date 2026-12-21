@@ -1,11 +1,11 @@
-use anyhow::{Result, ensure};
-use rusqlite::{Connection, params};
-use rustwhisper::{
+use crate::{
     cloud::Provider,
     engine,
     models::{self, Model},
     windows::Shortcut,
 };
+use anyhow::{Result, ensure};
+use rusqlite::{Connection, params};
 pub const IDLE: [u32; 5] = [1, 5, 15, 30, 0];
 
 #[derive(Debug, Copy, Clone, PartialEq)]
@@ -52,7 +52,32 @@ impl Settings {
         self.write(&Self::db()?)
     }
 
-    fn read(db: &Connection) -> Result<Self> {
+    // Lista fechada para que uma preferência nova não viaje sem revisão.
+    pub(crate) fn portable(self) -> Result<Vec<u8>> {
+        self.checked()?;
+        Ok(serde_json::to_vec(&(
+            self.shortcut.code(),
+            self.hold,
+            self.pos,
+            self.dark,
+            self.idle,
+        ))?)
+    }
+
+    pub(crate) fn with_portable(self, bytes: &[u8]) -> Result<Self> {
+        let (code, hold, pos, dark, idle) = serde_json::from_slice(bytes)?;
+        Self {
+            shortcut: Shortcut::from_code(code)?,
+            hold,
+            pos,
+            dark,
+            idle,
+            ..self
+        }
+        .checked()
+    }
+
+    pub(crate) fn read(db: &Connection) -> Result<Self> {
         use rusqlite::OptionalExtension;
         db.execute_batch(
             "CREATE TABLE IF NOT EXISTS settings (
@@ -144,7 +169,7 @@ impl Settings {
         );
         Ok(self)
     }
-    fn write(self, db: &Connection) -> Result<()> {
+    pub(crate) fn write(self, db: &Connection) -> Result<()> {
         self.checked()?;
         db.execute(
             "INSERT OR REPLACE INTO settings (id,shortcut,hold,x,y,dark,correct,model,idle,retention,provider,detect) VALUES (1,?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)",
@@ -163,6 +188,47 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_portable_choices_cross_devices() -> Result<()> {
+        let source = Settings {
+            hold: true,
+            pos: [0.2, 0.7],
+            dark: false,
+            shortcut: Shortcut::new(false, false, false, 0xA3)?,
+            idle: 30,
+            correct: true,
+            detect: true,
+            model: Model::from_id("tiny").unwrap(),
+            retention: 14,
+            provider: Some(Provider::Groq),
+        };
+        let here = Settings {
+            detect: false,
+            ..Settings::default()
+        };
+        let restored = here.with_portable(&source.portable()?)?;
+        assert_eq!(
+            restored,
+            Settings {
+                hold: true,
+                pos: [0.2, 0.7],
+                dark: false,
+                shortcut: source.shortcut,
+                idle: 30,
+                ..here
+            }
+        );
+        for bad in [
+            r#"[0,false,[1,1],false,5]"#,
+            r#"[10682368,true,[2,0],true,5]"#,
+            r#"[10682368,true,[1,0],true,5,"groq"]"#,
+            r#"[10682368,true,[1,0],true,60]"#,
+        ] {
+            assert!(here.with_portable(bad.as_bytes()).is_err());
+        }
+        Ok(())
+    }
 
     #[test]
     fn voice_choices_are_private_until_enabled_and_validate_on_read() -> Result<()> {
