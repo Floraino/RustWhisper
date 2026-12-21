@@ -54,3 +54,65 @@ fn notes_preserve_history_and_suggestions_are_separate_on_reopen() -> Result<()>
     std::fs::remove_file(path)?;
     Ok(())
 }
+
+#[test]
+fn media_note_preserves_timestamps_and_is_searchable_without_adding_a_dictation() -> Result<()> {
+    use crate::chat::{Filter, Origin, Scope};
+
+    let mut h = History::open(Path::new(":memory:"))?;
+    h.save("Ditado sintético", 1500)?;
+    let before = h.totals()?;
+    let folder = h.add_folder(None, "Importados")?;
+    let body = "[00:00:00] Abertura.\n\n[00:00:20] Café e astronomia.";
+    let saved = h.create_media_note(Some(folder), "Gravação de teste", body)?;
+    let note = h.note(saved.id)?;
+    assert_eq!(saved.created, note.created);
+    assert_eq!(note.folder, Some(folder));
+    assert_eq!(note.title, "Gravação de teste");
+    assert_eq!(note.body, body);
+    assert!(note.transcript.is_empty());
+    assert_eq!(h.notes("CAFE")?[0].id, note.id);
+    let sources = h.chat_sources(
+        "O que consta sobre astronomia?",
+        Filter {
+            scope: Scope::Folder(folder),
+            ..Filter::default()
+        },
+    )?;
+    assert_eq!(sources.len(), 1);
+    assert_eq!(sources[0].origin, Origin::Note(note.id));
+    assert!(sources[0].excerpt.contains("[00:00:20] Café"));
+    assert_eq!(h.totals()?, before);
+    assert_eq!(h.recent()?.len(), 1);
+    Ok(())
+}
+
+#[test]
+fn invalid_media_never_leaves_a_new_or_partial_note() -> Result<()> {
+    let h = History::open(Path::new(":memory:"))?;
+    let original = h.create_note(None, "Rascunho de teste")?;
+    let removed = h.add_folder(None, "Pasta removida")?;
+    h.delete_folder(removed)?;
+
+    for (title, body) in [
+        ("  ", "Teste"),
+        ("Gravação\ninválida", "Teste"),
+        (&"é".repeat(1025), "Teste"),
+        ("Gravação", " \n "),
+        ("Gravação", "Texto\0inválido"),
+        ("Gravação", &"x".repeat(2 * 1024 * 1024 + 1)),
+    ] {
+        assert!(h.create_media_note(None, title, body).is_err());
+    }
+    let missing_folder = h
+        .create_media_note(Some(removed), "Gravação", "Teste")
+        .err()
+        .expect("A pasta já foi excluída");
+    assert_eq!(
+        missing_folder.to_string(),
+        "A pasta escolhida não existe mais."
+    );
+    assert_eq!(h.notes("")?.len(), 1);
+    assert_eq!(h.note(original.id)?.body, original.body);
+    Ok(())
+}

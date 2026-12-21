@@ -1,4 +1,6 @@
 use super::*;
+use anyhow::Context;
+use rusqlite::{OptionalExtension, Row};
 mod import;
 
 pub struct Folder {
@@ -23,6 +25,19 @@ pub struct Note {
     pub transcript: String,
     pub suggestion: String,
     pub created: String,
+}
+
+fn note_from_row(row: &Row<'_>) -> rusqlite::Result<Note> {
+    Ok(Note {
+        folder: row.get(0)?,
+        title: row.get(1)?,
+        body: row.get(2)?,
+        enhanced: row.get(3)?,
+        transcript: row.get(4)?,
+        suggestion: row.get(5)?,
+        created: row.get(6)?,
+        id: row.get(7)?,
+    })
 }
 
 fn validate_text(text: &str) -> Result<()> {
@@ -158,7 +173,6 @@ impl History {
     }
 
     pub fn create_note(&self, folder: Option<i64>, body: &str) -> Result<Note> {
-        validate_text(body)?;
         let title: String = body
             .lines()
             .next()
@@ -167,16 +181,38 @@ impl History {
             .filter(|c| !c.is_control())
             .take(64)
             .collect();
-        let id = self.0.query_row(
-            "INSERT INTO notes(folder,title,body) VALUES (?1,?2,?3) RETURNING id",
-            params![folder, title, body],
-            |r| r.get(0),
-        )?;
-        self.note(id)
+        self.insert_note(folder, &title, body)
+    }
+
+    pub fn create_media_note(&self, folder: Option<i64>, title: &str, body: &str) -> Result<Note> {
+        ensure!(!title.trim().is_empty(), "Informe o título da nota.");
+        ensure!(!body.trim().is_empty(), "A transcrição está vazia.");
+        validate_line(title, 1024)?;
+        self.insert_note(folder, title, body)
+    }
+
+    fn insert_note(&self, folder: Option<i64>, title: &str, body: &str) -> Result<Note> {
+        validate_text(body)?;
+        self.0
+            .query_row(
+                "INSERT INTO notes(folder,title,body)
+                 SELECT ?1,?2,?3 WHERE ?1 IS NULL OR EXISTS(SELECT 1 FROM note_folders WHERE id=?1)
+                 RETURNING folder,title,body,enhanced,transcript,suggestion,
+                           strftime('%d/%m/%Y %H:%M',created_at),id",
+                params![folder, title, body],
+                note_from_row,
+            )
+            .optional()?
+            .context("A pasta escolhida não existe mais.")
     }
 
     pub fn note(&self, id: i64) -> Result<Note> {
-        Ok(self.0.query_row("SELECT folder,title,body,enhanced,transcript,suggestion,strftime('%d/%m/%Y %H:%M',created_at) FROM notes WHERE id=?1",[id],|r|Ok(Note{id,folder:r.get(0)?,title:r.get(1)?,body:r.get(2)?,enhanced:r.get(3)?,transcript:r.get(4)?,suggestion:r.get(5)?,created:r.get(6)?}))?)
+        Ok(self.0.query_row(
+            "SELECT folder,title,body,enhanced,transcript,suggestion,
+                    strftime('%d/%m/%Y %H:%M',created_at),id FROM notes WHERE id=?1",
+            [id],
+            note_from_row,
+        )?)
     }
 
     pub fn save_note(&self, n: &Note) -> Result<()> {
