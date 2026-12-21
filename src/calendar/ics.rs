@@ -68,6 +68,9 @@ fn title(raw: &str) -> String {
             };
         }
         if !c.is_control() && !matches!(c,'\u{202A}'..='\u{202E}'|'\u{2066}'..='\u{2069}') {
+            if out.len() + c.len_utf8() > 320 {
+                break;
+            }
             out.push(c)
         }
     }

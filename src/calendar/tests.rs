@@ -183,3 +183,13 @@ fn rejects_malformed_feeds_and_excessive_exceptions_before_expanding() {
     assert!(ics::parse(&feed, 0).is_err());
     assert!(ics::parse("BEGIN:VCALENDAR\nVERSION:2.0\ninvalid\nEND:VCALENDAR", 0).is_err());
 }
+
+#[test]
+fn weekly_sunday_boundary_and_long_multibyte_titles() {
+    let items = events(&format!(
+        "BEGIN:VEVENT\nUID:a\nDTSTART:20261207T120000Z\nDTEND:20261207T123000Z\nSUMMARY:{}\nRRULE:FREQ=WEEKLY;BYDAY=MO;WKST=SU\nEND:VEVENT",
+        "青".repeat(115)
+    ));
+    assert_eq!(items.len(), 1);
+    assert!(items[0].title.len() <= 320);
+}

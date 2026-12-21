@@ -15,7 +15,21 @@ impl Agenda {
     pub fn imminent(&self, now: i64) -> Option<&Event> {
         self.events
             .iter()
-            .find(|e| e.start <= now + 60 && now < e.end)
+            .filter(|e| e.start <= now + 60 && now < e.end)
+            .min_by_key(|e| now.abs_diff(e.start))
+    }
+    fn remind(&self, now: i64, allowed: bool, seen: &mut Option<i64>) -> bool {
+        if !allowed {
+            return false;
+        }
+        let Some(event) = self.imminent(now).filter(|e| now < e.start + 60) else {
+            return false;
+        };
+        if *seen == Some(event.start) {
+            return false;
+        }
+        *seen = Some(event.start);
+        true
     }
 }
 
@@ -108,22 +122,13 @@ pub fn watch(state: std::sync::Weak<Mutex<Live>>, actions: Sender<Action>) {
             };
             let detected = detector.observe(Instant::now(), external, blocked || !enabled);
             let time = jiff::Timestamp::now().as_second();
-            let next = agenda
-                .imminent(time)
-                .filter(|e| time < e.start + 60)
-                .map(|e| e.start);
-            let reminder = next.is_some() && next != last_event;
-            if next.is_some() {
-                last_event = next;
-            }
+            let available = !blocked
+                && enabled
+                && dismissed.is_none_or(|t| t.elapsed() >= Duration::from_secs(300));
+            let reminder = agenda.remind(time, available, &mut last_event);
             let command = if active {
                 Command::Monitor(external)
-            } else if !blocked
-                && enabled
-                && (detected
-                    || reminder
-                        && dismissed.is_none_or(|t| t.elapsed() >= Duration::from_secs(300)))
-            {
+            } else if detected || reminder {
                 Command::Detect
             } else {
                 continue;
@@ -138,6 +143,30 @@ pub fn watch(state: std::sync::Weak<Mutex<Live>>, actions: Sender<Action>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn overlapping_events_and_blocked_notifications() {
+        let a = Agenda {
+            events: vec![
+                Event {
+                    title: "A".into(),
+                    start: 10,
+                    end: 400,
+                },
+                Event {
+                    title: "B".into(),
+                    start: 200,
+                    end: 260,
+                },
+            ],
+            ..Default::default()
+        };
+        let mut seen = None;
+        assert_eq!(a.imminent(150).unwrap().title, "B");
+        assert!(!a.remind(150, false, &mut seen));
+        assert!(a.remind(151, true, &mut seen));
+        assert!(!a.remind(152, true, &mut seen));
+    }
+
     #[test]
     fn reminders_have_a_one_minute_lead_and_never_use_past_events() {
         let a = Agenda {

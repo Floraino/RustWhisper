@@ -20,6 +20,7 @@ impl Rule {
             until: i64::MAX,
         };
         let mut freq = None;
+        let mut monday = true;
         for part in text.split(';') {
             let (key, value) = part.split_once('=')?;
             match key {
@@ -38,7 +39,7 @@ impl Rule {
                         .timestamp()
                         .as_second();
                 }
-                "WKST" if value == "MO" => {}
+                "WKST" if DAYS.contains(&value) => monday = value == "MO",
                 "BYDAY" => {
                     for d in value.split(',') {
                         rule.days[DAYS.iter().position(|&day| day == d)?] = true;
@@ -47,7 +48,7 @@ impl Rule {
                 _ => return None,
             }
         }
-        if rule.interval == 0 {
+        if rule.interval == 0 || (!monday && rule.interval > 1 && freq == Some("WEEKLY")) {
             return None;
         }
         match freq? {
