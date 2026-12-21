@@ -1,11 +1,18 @@
 """Teste do protocolo binário somente com amostras artificiais."""
 import os
+import sys
 from pathlib import Path
 from struct import pack
 from subprocess import run
 
-root = Path(os.environ["LOCALAPPDATA"]) / "RustWhisper"
-command = [root / "b5907/Release/rw-engine-v4.exe", root / "models/ggml-large-v3-turbo-q5_0.bin"]
+if sys.platform == "darwin":
+    root = Path.home() / "Library/Application Support/RustWhisper"
+    executable = "rw-engine-v4"
+else:
+    root = Path(os.environ["LOCALAPPDATA"]) / "RustWhisper"
+    executable = "rw-engine-v4.exe"
+command = [Path(sys.argv[1]) if len(sys.argv) == 2 else root / "b5907/Release" / executable,
+           root / "models/ggml-large-v3-turbo-q5_0.bin"]
 ready = pack("<I", 1)
 
 
@@ -26,6 +33,7 @@ for payload in [
     pack("<If", 1, float("nan")),
     pack("<II", 0x80000001, 0),
     pack("<II", 0x80000001, 1651),
+    pack("<II1104sf", 0x80000001, 1104, "🎙".encode() * 276, 0.5),
     pack("<II551sf", 0x80000001, 551, b"a" * 551, 0.5),
     pack("<II201sf", 0x80000001, 201, b"a," * 100 + b"b", 0.5),
     pack("<II", 0x80000001, 5) + b"abc",

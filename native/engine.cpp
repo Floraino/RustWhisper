@@ -1,14 +1,18 @@
+#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#include <fcntl.h>
+#include <io.h>
+#else
+#include <CoreFoundation/CoreFoundation.h>
+#endif
 #include "whisper.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
-#include <fcntl.h>
-#include <io.h>
 #include <memory>
 #include <string>
 #include <vector>
@@ -18,6 +22,22 @@ static bool send(uint32_t size, const char *text = nullptr) {
            (!text || fwrite(text, 1, size, stdout) == size) && fflush(stdout) == 0;
 }
 
+static bool valid_hints(const std::string &hints) {
+    if (hints.find('\0') != std::string::npos || std::count(hints.begin(), hints.end(), ',') >= 100) return false;
+#ifdef _WIN32
+    const auto units = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, hints.data(),
+                                            static_cast<int>(hints.size()), nullptr, 0);
+#else
+    auto text = CFStringCreateWithBytes(nullptr, reinterpret_cast<const UInt8 *>(hints.data()),
+                                        hints.size(), kCFStringEncodingUTF8, false);
+    if (!text) return false;
+    const auto units = CFStringGetLength(text);
+    CFRelease(text);
+#endif
+    return units > 0 && units <= 550;
+}
+
+#ifdef _WIN32
 int wmain(int argc, wchar_t **argv) {
     if (argc != 2 || _setmode(_fileno(stdin), _O_BINARY) < 0 ||
         _setmode(_fileno(stdout), _O_BINARY) < 0) return 1;
@@ -27,6 +47,13 @@ int wmain(int argc, wchar_t **argv) {
     auto runtime = std::filesystem::absolute(argv[0]).parent_path().u8string();
     whisper_log_set([](ggml_log_level, const char *, void *) {}, nullptr);
     ggml_backend_load_all_from_path(runtime.c_str());
+#else
+int main(int argc, char **argv) {
+    if (argc != 2) return 1;
+    whisper_log_set([](ggml_log_level, const char *, void *) {}, nullptr);
+    // O pacote do Mac traz o Metal embutido, sem procurar bibliotecas no diretório atual.
+    if (!ggml_backend_reg_by_name("Metal") || !ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_GPU)) return 1;
+#endif
 
     auto model = std::filesystem::path(argv[1]).u8string();
     auto config = whisper_context_default_params();
@@ -59,9 +86,7 @@ int wmain(int argc, wchar_t **argv) {
             uint32_t size;
             if (fread(&size, sizeof size, 1, stdin) != 1 || size == 0 || size > 550 * 3) return 1;
             hints.resize(size);
-            if (fread(hints.data(), 1, size, stdin) != size || hints.find('\0') != std::string::npos) return 1;
-            const int units = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, hints.data(), size, nullptr, 0);
-            if (!units || units > 550 || std::count(hints.begin(), hints.end(), ',') >= 100) return 1;
+            if (fread(hints.data(), 1, size, stdin) != size || !valid_hints(hints)) return 1;
             options.initial_prompt = hints.c_str();
         }
 
