@@ -1,3 +1,4 @@
+mod backup;
 mod catalog;
 mod chat;
 mod chrome;

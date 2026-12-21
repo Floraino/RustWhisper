@@ -1,3 +1,4 @@
+pub mod backup;
 pub mod sources;
 use crate::engine::{MAX_SAMPLES, RATE};
 use anyhow::{Result, ensure};
