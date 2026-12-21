@@ -87,7 +87,21 @@ fn summarize(
         }
         _ => instructions,
     };
-    let data = format!("Anotações\n{notes}\nTranscrição\n{transcript}");
+    // O horário da gravação não é um prazo citado por alguém.
+    let speech = transcript
+        .lines()
+        .map(|line| {
+            if let Some((stamp, text)) = line.split_once("] ")
+                && stamp.replace(|c: char| c.is_ascii_digit(), "0") == "[00:00:00"
+            {
+                text
+            } else {
+                line
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let data = format!("Anotações\n{notes}\nTranscrição\n{speech}");
     let mut sections = Default::default();
     let deadline = Instant::now() + Duration::from_secs(300);
     let mut rest = data.as_str();

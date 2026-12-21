@@ -283,3 +283,25 @@ fn installed_model_handles_each_specialized_focus() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn a_recording_offset_is_not_a_deadline() {
+    for (phrase, valid) in [
+        ("Enviar o convite.", false),
+        ("Enviar o convite às 12:34.", true),
+    ] {
+        let result = summarize(
+            "",
+            &format!("[00:12:34] Lia · {phrase}"),
+            "Geral",
+            "",
+            |_, _| {
+                let mut data = example();
+                data["tarefas"] =
+                    json!([{"acao":"Enviar o convite","prazo":"12:34","responsavel":"Lia"}]);
+                Ok(answer(data))
+            },
+        );
+        assert_eq!(result.is_ok(), valid);
+    }
+}
