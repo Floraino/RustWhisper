@@ -33,6 +33,10 @@ impl Engine {
     }
 
     pub fn start_for(model: Model) -> Result<Self> {
+        Self::load(model, None)
+    }
+
+    fn load(model: Model, cancel: Option<Arc<AtomicBool>>) -> Result<Self> {
         ensure!(
             model.installed(),
             "Baixe o modelo {} antes de usar.",
@@ -55,7 +59,7 @@ impl Engine {
             .spawn()
             .context("Motor local indisponível. Execute scripts/setup.ps1.")?;
         let mut engine = Self {
-            cancel: None,
+            cancel,
             input: child.stdin.take().unwrap(),
             output: child.stdout.take().unwrap(),
             child,
@@ -145,7 +149,7 @@ pub enum Request {
 }
 
 pub fn listen(commands: mpsc::Receiver<Request>, deliver: impl Fn(u64, Result<String>)) {
-    run(commands, deliver, Engine::start_for);
+    run(commands, deliver, Engine::load);
 }
 
 fn idle_timeout(minutes: u32, elapsed: Duration) -> Option<Duration> {
@@ -188,7 +192,7 @@ fn finish(
 fn run(
     commands: mpsc::Receiver<Request>,
     deliver: impl Fn(u64, Result<String>),
-    start: impl Fn(Model) -> Result<Engine>,
+    start: impl Fn(Model, Option<Arc<AtomicBool>>) -> Result<Engine>,
 ) {
     let mut engine = None;
     let mut recording = None;
@@ -231,7 +235,13 @@ fn run(
                 if model != current {
                     engine = None;
                 }
-                let result = finish(&mut engine, || start(model), &audio, &hints, Some(flag));
+                let result = finish(
+                    &mut engine,
+                    || start(model, Some(flag.clone())),
+                    &audio,
+                    &hints,
+                    Some(flag.clone()),
+                );
                 if model != current {
                     engine = None;
                 }
@@ -246,13 +256,13 @@ fn run(
             Ok(Request::BeginPreview(id, hints)) => {
                 // A prévia opcional não conclui a sessão. Finish pode tentar o motor local de novo.
                 if engine.is_none() {
-                    engine = start(current).ok();
+                    engine = start(current, None).ok();
                 }
                 recording = Some((id, hints));
             }
             Ok(Request::BeginWithHints(id, hints)) => {
                 if engine.is_none() {
-                    match start(current) {
+                    match start(current, None) {
                         Ok(ready) => engine = Some(ready),
                         Err(err) => {
                             recording = None;
@@ -292,7 +302,7 @@ fn run(
                 let Some((id, hints)) = recording.take() else {
                     continue;
                 };
-                let result = finish(&mut engine, || start(current), &audio, &hints, None);
+                let result = finish(&mut engine, || start(current, None), &audio, &hints, None);
                 idle_since = Instant::now();
                 deliver(id, result);
             }
@@ -360,7 +370,7 @@ mod tests {
         run(
             rx,
             |_, text| tx.send(text).unwrap(),
-            |model| first.take().map_or_else(|| Engine::start_for(model), Ok),
+            |model, _| first.take().map_or_else(|| Engine::start_for(model), Ok),
         );
         assert!(result.try_recv()??.contains("equipe"));
         assert!(result.try_recv().is_err());
@@ -379,7 +389,7 @@ mod tests {
         run(
             rx,
             |id, result| error.set(id == 1 && result.is_err()),
-            |_| anyhow::bail!("Sem modelo"),
+            |_, _| anyhow::bail!("Sem modelo"),
         );
         assert!(error.get());
         assert_eq!(previews.try_recv().unwrap(), (1, String::new()));
@@ -410,7 +420,7 @@ mod tests {
         run(
             rx,
             |_, text| tx.send(text).unwrap(),
-            |model| first.take().map_or_else(|| Engine::start_for(model), Ok),
+            |model, _| first.take().map_or_else(|| Engine::start_for(model), Ok),
         );
         sender.join().unwrap();
         assert!(result.try_recv()??.contains("equipe"));
@@ -427,7 +437,7 @@ mod tests {
         run(
             rx,
             |_, _| count.set(count.get() + 1),
-            |_| anyhow::bail!("Sem modelo"),
+            |_, _| anyhow::bail!("Sem modelo"),
         );
         assert_eq!(count.get(), 0);
     }

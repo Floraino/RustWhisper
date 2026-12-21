@@ -3,6 +3,32 @@ use crate::models::MODELS;
 use std::cell::RefCell;
 
 #[test]
+fn comparison_can_be_cancelled_while_loading() -> Result<()> {
+    let (tx, rx) = mpsc::channel();
+    let (reply, response) = mpsc::channel();
+    let flag = Arc::new(AtomicBool::new(false));
+    tx.send(Request::Compare(
+        DEFAULT,
+        vec![0.1; RATE],
+        String::new(),
+        reply,
+        flag.clone(),
+    ))?;
+    drop(tx);
+    run(
+        rx,
+        |_, _| panic!(),
+        |_, cancel| {
+            flag.store(true, Ordering::Relaxed);
+            assert!(cancel.unwrap().load(Ordering::Relaxed));
+            anyhow::bail!("Comparação cancelada.")
+        },
+    );
+    assert!(response.try_recv()?.is_err());
+    Ok(())
+}
+
+#[test]
 fn closed_comparison_does_not_start_the_model() -> Result<()> {
     let (tx, rx) = mpsc::channel();
     let (reply, _) = mpsc::channel();
@@ -17,7 +43,7 @@ fn closed_comparison_does_not_start_the_model() -> Result<()> {
     run(
         rx,
         |_, _| panic!(),
-        |_| panic!("Não deve carregar o modelo"),
+        |_, _| panic!("Não deve carregar o modelo"),
     );
     Ok(())
 }
@@ -35,7 +61,7 @@ fn optional_preview_failure_never_consumes_the_final_result() -> Result<()> {
     run(
         rx,
         |id, result| delivered.borrow_mut().push((id, result.is_err())),
-        |_| {
+        |_, _| {
             starts.set(starts.get() + 1);
             anyhow::bail!("Sem memória para a prévia")
         },
@@ -83,7 +109,7 @@ fn comparison_does_not_change_preferences_or_deliver_dictation() -> Result<()> {
     run(
         rx,
         |id, _| delivered.borrow_mut().push(id),
-        |model| {
+        |model, _| {
             starts.borrow_mut().push(model);
             anyhow::bail!("Sem modelo")
         },
@@ -128,7 +154,7 @@ fn switching_and_comparing_wait_for_the_current_recording() -> Result<()> {
     run(
         rx,
         |id, text| tx.send((id, text)).unwrap(),
-        |model| {
+        |model, _| {
             starts.borrow_mut().push(model);
             if model == MODELS[0] {
                 anyhow::bail!("Modelo de teste ausente");
