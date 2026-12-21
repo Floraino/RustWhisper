@@ -62,6 +62,14 @@ impl History {
         Ok(())
     }
 
+    pub fn dictation_text(&self, id: i64) -> Result<String> {
+        Ok(self
+            .0
+            .query_row("SELECT text FROM dictations WHERE id=?1", [id], |r| {
+                r.get(0)
+            })?)
+    }
+
     pub fn source_current(&self, source: &Source) -> Result<bool> {
         current(&self.0, source)
     }
