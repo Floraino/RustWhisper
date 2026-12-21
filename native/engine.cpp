@@ -52,7 +52,7 @@ int main(int argc, char **argv) {
     if (argc != 2) return 1;
     whisper_log_set([](ggml_log_level, const char *, void *) {}, nullptr);
     // O pacote do Mac traz o Metal embutido, sem procurar bibliotecas no diretório atual.
-    if (!ggml_backend_reg_by_name("Metal") || !ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_GPU)) return 1;
+    if (!ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_GPU)) return 1;
 #endif
 
     auto model = std::filesystem::path(argv[1]).u8string();

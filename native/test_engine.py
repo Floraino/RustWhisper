@@ -2,7 +2,7 @@
 import os
 import sys
 from pathlib import Path
-from struct import pack
+from struct import pack, unpack_from
 from subprocess import run
 
 if sys.platform == "darwin":
@@ -42,3 +42,11 @@ for payload in [
 ]:
     check(payload, False)
 print("OK: entrada vazia, truncada, excessiva ou inválida")
+
+# Forçar uma inferência completa, inclusive na primeira instalação com Metal.
+silent = pack("<I", 16_000) + bytes(16_000 * 4)
+result = run(command, input=silent, capture_output=True, timeout=120, check=True)
+assert result.stdout[:4] == ready and len(result.stdout) >= 8
+assert unpack_from("<I", result.stdout, 4)[0] == len(result.stdout) - 8
+result.stdout[8:].decode("utf-8")
+print("OK: inferência de um segundo de silêncio e resposta em UTF-8")
