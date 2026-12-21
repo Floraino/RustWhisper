@@ -100,7 +100,13 @@ impl Panel {
             se: 0,
         };
         ui.painter().rect_filled(menu, radius, surface(ui));
-        let labels = ["Preferências", "Atalhos", "Sistema"];
+        let labels = [
+            if small { "Geral" } else { "Preferências" },
+            "Atalhos",
+            "Sistema",
+            "Voz",
+            "Nuvem",
+        ];
         if !small {
             let c = menu.left_top() + vec2(33., 36.);
             ui.painter().circle_filled(c, 14., selected(ui));
@@ -125,7 +131,7 @@ impl Panel {
         }
         for (i, name) in labels.iter().enumerate() {
             let b = if small {
-                let width = (w - 62.) / 3.;
+                let width = (w - 62.) / labels.len() as f32;
                 Rect::from_min_size(
                     rect.min + vec2(10. + i as f32 * width, 12.),
                     vec2(width, 32.),
@@ -144,7 +150,7 @@ impl Panel {
             if !small {
                 glyph(
                     ui,
-                    [Icon::Menu, Icon::Key, Icon::Settings][i],
+                    [Icon::Menu, Icon::Key, Icon::Settings, Icon::Mic, Icon::Key][i],
                     b.left_center() + vec2(16., 0.),
                     if active { BLUE } else { muted(ui) },
                 );
@@ -169,6 +175,9 @@ impl Panel {
                 if self.binding {
                     self.finish_binding(None);
                 }
+                self.cloud = Default::default();
+                self.catalog.removing = None;
+                self.catalog.disable = false;
                 self.tab = i;
                 self.reset = false;
                 self.feedback.clear();
@@ -196,7 +205,7 @@ impl Panel {
         egui::ScrollArea::vertical().id_salt(("prefs",self.tab)).show(&mut inner,|ui|{
             ui.set_width(ui.available_width());
             ui.label(title(labels[self.tab],18.));
-            hint(ui,["Ajuste o tema, a bolinha e a correção do ditado.","Escolha como começar e terminar um ditado.","Controle a inicialização e os dados deste computador."][self.tab]);
+            hint(ui,["Ajuste o tema, a bolinha e a correção do ditado.","Escolha como começar e terminar um ditado.","Controle a inicialização e os dados deste computador.","Escolha o modelo do Whisper para ditar neste PC.","Escolha onde finalizar os ditados e gerencie suas chaves."][self.tab]);
             ui.add_space(16.);
             let settings=self.live.settings;
             match self.tab{
@@ -234,6 +243,8 @@ impl Panel {
                     }
                 }
                 1=>self.shortcuts(ui),
+                3=>self.models(ui),
+                4=>self.providers(ui),
                 _=>{
                     group(ui,"Iniciar com o Windows",|ui|{
                         if let Ok(enabled)=self.startup && toggle(ui, "autostart", "início com o Windows", enabled){
@@ -246,6 +257,7 @@ impl Panel {
                     hint(ui,"Ao entrar no Windows, abrir só a bolinha e a bandeja, com o microfone desligado.");
                     if let Err(e)=&self.startup{ui.label(e);}
                     ui.add_space(20.);
+                    self.retention(ui);
                     group(ui,"Estatísticas",|ui|{
                         if ui.add_enabled(self.live.stage==Stage::Idle,egui::Button::new("Zerar estatísticas")).clicked(){self.reset=true;}
                     });
@@ -357,11 +369,11 @@ impl Panel {
     }
 }
 
-fn hint(ui: &mut Ui, t: &str) {
+pub(super) fn hint(ui: &mut Ui, t: &str) {
     ui.label(RichText::new(t).size(14.).color(muted(ui)));
 }
 
-fn group(ui: &mut Ui, name: &str, content: impl FnOnce(&mut Ui)) {
+pub(super) fn group(ui: &mut Ui, name: &str, content: impl FnOnce(&mut Ui)) {
     card(ui)
         .corner_radius(9)
         .inner_margin(Margin::symmetric(16, 14))
@@ -383,7 +395,7 @@ fn group(ui: &mut Ui, name: &str, content: impl FnOnce(&mut Ui)) {
     ui.add_space(6.);
 }
 
-fn toggle(ui: &mut Ui, id: &str, name: &str, enabled: bool) -> bool {
+pub(super) fn toggle(ui: &mut Ui, id: &str, name: &str, enabled: bool) -> bool {
     let (b, _) = ui.allocate_exact_size(vec2(43., 24.), egui::Sense::hover());
     let action = if enabled { "Desativar" } else { "Ativar" };
     let r = control(ui, b, id, &format!("{action} {name}"));

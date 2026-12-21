@@ -1,9 +1,12 @@
+mod catalog;
 mod chrome;
+mod compare;
 mod dictation;
 mod dictionary;
 mod history;
 mod icons;
 mod preferences;
+mod providers;
 mod statistics;
 #[cfg(test)]
 mod tests;
@@ -73,6 +76,7 @@ enum Page {
 enum Dialog {
     None,
     Search,
+    Compare,
     Settings,
     Help,
 }
@@ -89,6 +93,9 @@ pub struct Panel {
     offset: usize,
     search: history::Search,
     dictionary: dictionary::Dictionary,
+    catalog: catalog::Catalog,
+    comparison: Option<compare::Comparison>,
+    cloud: providers::Cloud,
     failure: Option<String>,
     unsaved: Vec<(String, Option<String>)>,
     confirming: Option<i64>,
@@ -129,6 +136,9 @@ impl Panel {
             offset: 0,
             search: Default::default(),
             dictionary: Default::default(),
+            catalog: Default::default(),
+            comparison: None,
+            cloud: Default::default(),
             failure: None,
             unsaved: vec![],
             confirming: None,
@@ -159,6 +169,10 @@ impl Panel {
         self.reset = false;
         self.confirming = None;
         self.feedback.clear();
+        self.catalog.removing = None;
+        self.catalog.disable = false;
+        self.cloud = Default::default();
+        self.comparison = None;
         self.dialog = dialog;
         self.changed = Instant::now();
         self.tab = 0;
@@ -180,6 +194,7 @@ impl Panel {
     }
 
     fn receive(&mut self, ctx: &egui::Context) {
+        self.poll_download();
         let live = self.controller.live.lock().unwrap().clone();
         let changed = self.live.stage != live.stage;
         if self.live.settings.dark != live.settings.dark {
@@ -292,7 +307,7 @@ impl Panel {
         let prefs = self.dialog == Dialog::Settings;
         let w = if prefs {
             1000.
-        } else if self.dialog == Dialog::Search {
+        } else if matches!(self.dialog, Dialog::Search | Dialog::Compare) {
             680.
         } else {
             470.
@@ -332,6 +347,7 @@ impl Panel {
                 match self.dialog {
                     Dialog::Settings => self.preferences(ui, height),
                     Dialog::Search => self.search_dialog(ui, height),
+                    Dialog::Compare => self.compare(ui, height),
                     Dialog::Help => self.help(ui),
                     Dialog::None => {}
                 }

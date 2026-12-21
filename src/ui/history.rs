@@ -135,6 +135,8 @@ impl Panel {
             .map(|d| local_date(&d.date))
             .unwrap_or_default();
         let mut delete = None;
+        let mut play = None;
+        let mut compare = None;
         if entries.is_empty() {
             let message = if searching && !self.search.query.is_empty() {
                 "Nenhum ditado encontrado."
@@ -191,7 +193,9 @@ impl Panel {
                                     muted(ui),
                                 );
                                 if self.confirming == Some(e.id) {
-                                    let label = if e.original.is_some() {
+                                    let label = if e.has_audio {
+                                        "Excluir texto e áudio"
+                                    } else if e.original.is_some() {
                                         "Excluir as duas versões"
                                     } else {
                                         "Excluir texto"
@@ -248,6 +252,21 @@ impl Panel {
                                 if let Some(original) = &e.original {
                                     show_original(ui, original);
                                 }
+                                if e.has_audio && self.live.stage == Stage::Idle {
+                                    ui.add_space(5.);
+                                    ui.horizontal_wrapped(|ui| {
+                                        let playing = self.live.playing == Some(e.id);
+                                        if ui
+                                            .button(if playing { "Parar áudio" } else { "Ouvir" })
+                                            .clicked()
+                                        {
+                                            play = Some(e.id);
+                                        }
+                                        if ui.link("Transcrever novamente").clicked() {
+                                            compare = Some((e.id, e.text.clone()));
+                                        }
+                                    });
+                                }
                             });
                     });
                 }
@@ -255,12 +274,26 @@ impl Panel {
             start += n;
             ui.add_space(12.);
         }
+        let has_more = entries.len() == 50;
+        if let Some(id) = play {
+            self.send(Action::Voice(crate::controller::Voice::Play(id)));
+        }
+        if let Some((id, before)) = compare {
+            self.open(Dialog::Compare);
+            self.comparison = Some(compare::Comparison {
+                id,
+                before,
+                model: self.live.settings.model,
+                pending: None,
+                after: None,
+            });
+        }
         let mut go = None;
         ui.horizontal(|ui| {
             if offset > 0 && ui.button("Mais recentes").clicked() {
                 go = Some(offset.saturating_sub(50));
             }
-            if entries.len() == 50 && ui.button("Mais antigos").clicked() {
+            if has_more && ui.button("Mais antigos").clicked() {
                 go = Some(offset + 50);
             }
         });

@@ -76,7 +76,10 @@ impl Panel {
         p.text(
             top,
             Align2::LEFT_TOP,
-            "Ditado por voz",
+            self.live.settings.provider.map_or_else(
+                || "Ditado por voz".to_owned(),
+                |p| format!("Ditado por voz · {}", p.name()),
+            ),
             bold(18.),
             ui.visuals().text_color(),
         );
@@ -216,6 +219,13 @@ impl Panel {
                 }
             });
             ui.add_space(8.);
+            if let Some(p) = self.live.settings.provider
+                && !review
+            {
+                ui.label(
+                    RichText::new(format!("Transcrição final por {}", p.name())).color(muted(ui)),
+                );
+            }
             if review && !self.live.can_insert && self.live.text.contains(['\r', '\n', '\t']) {
                 ui.label(
                     RichText::new("Para manter as quebras de linha neste destino, use Copiar.")

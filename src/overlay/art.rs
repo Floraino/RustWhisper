@@ -118,13 +118,17 @@ impl Art<'_> {
         let ink = fade(primary, a);
         if content > 0. {
             if self.live.text.is_empty() {
-                let msg = if pulse {
+                let stage = if pulse {
                     "Ouvindo…"
                 } else {
                     "Finalizando…"
                 };
+                let msg = self.live.settings.provider.map_or_else(
+                    || stage.to_owned(),
+                    |p| format!("{stage}   ·   {}", p.name()),
+                );
                 canvas.paragraph(
-                    msg,
+                    &msg,
                     w - 64.,
                     fade(self.neutral(163, 101), content * 0.75),
                     false,
