@@ -5,6 +5,24 @@ fn answer(text: &str) -> Value {
 }
 
 #[test]
+fn requires_the_installed_model_digest_before_chat() {
+    let digest = "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7";
+    let expected = json!({"name":"qwen3:4b", "digest":digest});
+    let changed = json!({"name":"qwen3:4b", "digest":"alterado"});
+    let other = json!({"name":"outro", "digest":digest});
+    assert!(verified_model(&json!({"models":[other, expected]})));
+    for tags in [
+        json!({}),
+        json!({"models":[]}),
+        json!({"models":[{"name":"qwen3:4b"}]}),
+        json!({"models":[other, changed]}),
+        json!({"models":[expected, changed]}),
+    ] {
+        assert!(!verified_model(&tags));
+    }
+}
+
+#[test]
 fn sends_only_to_local_model_and_primes_with_a_fixed_phrase() {
     fn is_send<T: Send>() {}
     is_send::<Corrector>();
