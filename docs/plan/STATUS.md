@@ -17,10 +17,12 @@
 | [13 — Backup e restauração](13-backup/REVIEW.md) | Prévia 0.10.0 instalada | Avanço solicitado. Sem retorno do teste manual da [prévia de backup](../../README.md#backup-e-restauração) |
 | [14 — macOS](14-macos/REVIEW.md) | Prévia 0.11.0 em código, teste físico pendente | Checkpoint 13–14. [Montar no Mac e testar ditado, chamada e backup nos dois sentidos](../../MACOS.md) |
 | Memória do Qwen3 4B no Windows | Liberação automática observada | Para evitar carregar o Qwen no ditado, desativar a opção de [correção com IA local](../../README.md#dicionário-e-atalhos-de-voz) |
-| [15 — Modo econômico](15-economia/REVIEW.md) | Prévia 0.12.0 instalada no Windows | Sair na bandeja, reabrir e [conferir o ditado e o painel de consumo](../../README.md#modo-econômico-e-ia-de-texto) |
-| [16 — Arquivos em Notas](16-arquivos/SPEC.md) | Em desenvolvimento | Validar áudio e vídeo em arquivos sintéticos no Windows e preparar o Mac |
+| [15 — Modo econômico](15-economia/REVIEW.md) | Incluída na prévia 0.13.0 do Windows | [Conferir o ditado e o painel de consumo](../../README.md#modo-econômico-e-ia-de-texto) |
+| [16 — Arquivos em Notas](16-arquivos/REVIEW.md) | Prévia 0.13.0 instalada no Windows | Checkpoint 15–16. [Testar escolher, arrastar e cancelar um arquivo](../../README.md#transcrever-arquivos-em-notas) |
 
 ## Log
+
+- 2026-12-21 — Fase 16 instalada com a cópia 0.12.0 preservada. Notas agora aceita áudio e vídeo local com horários, progresso e cancelamento. Os 372 testes Rust passaram, incluindo transcrição sintética em oito formatos. Passaram o motor nativo, a checagem de tipos para Apple Silicon e os testes do ZIP do Mac. Aguardando teste manual das fases 15 e 16 e execução física no Mac. [Resultados e limites](16-arquivos/REVIEW.md).
 
 - 2026-12-21 — Pedro confirmou os formatos, a nota automática com horários, o limite de duas horas, o cancelamento e a validação primeiro no Windows. Conferidos o código do Handy em `v0.10.3` e o OpenWhispr na revisão `34ff0ff1`. [Decisão](../decisions/0016-arquivos-locais.md) e [execução](16-arquivos/PLAN.md).
 
