@@ -9,10 +9,12 @@
 | [05 — Interface](05-interface/REVIEW.md) | Integrada em 0.3.0 | Conferir painel, busca e bolinha no uso diário |
 | [06 — Estatísticas](06-estatisticas/REVIEW.md) | Prévia 0.3.0 instalada | Avanço autorizado por Pedro |
 | [07 — Dicionário e correção](07-dicionario/REVIEW.md) | Prévia 0.4.0 instalada | Reabrir após Sair na bandeja e [testar os atalhos](../../README.md#dicionário-e-atalhos-de-voz) |
-| [08 — Modelos e retenção](08-modelos/REVIEW.md) | Prévia 0.5.0 instalada | Parada para [teste manual das fases 07 e 08](../../README.md#modelos-e-gravações) |
-| 09 — Notas e importação | Aguardando teste de Pedro | Alinhar antes de iniciar |
+| [08 — Modelos e retenção](08-modelos/REVIEW.md) | Prévia 0.5.0 instalada | Avanço autorizado por Pedro |
+| 09 — Notas e importação | Em alinhamento | Aguardando confirmação de Pedro sobre o editor e a importação opcional |
 
 ## Log
+
+- 2026-12-20 — Pedro autorizou seguir para 09. Iniciado o alinhamento com base no código do OpenWhispr 1.12.7, sem acessar dados pessoais nem presumir o resultado do teste manual.
 
 - 2026-12-20 — Fase 08 entregue em `%LOCALAPPDATA%\RustWhisper\RustWhisper.exe`. Versão 0.4.0 preservada e processo anterior mantido. Oito modelos, limite de inatividade, gravação opcional por 1 a 90 dias, reprodução, comparação local e nuvem opcional com cofre. Gravações e nuvem desligadas por padrão. Revisão independente, 140 testes aprovados, teste de voz artificial do Turbo Q5 ao Tiny e verificação do executável. Corrigida a espera ativa do painel oculto. Na amostra de início na bandeja, 40,83 MiB de memória física privada. Sem uso de base pessoal, microfone nem serviços pagos. Parada para Pedro testar antes de 09.
 
