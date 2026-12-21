@@ -248,7 +248,7 @@ impl Panel {
         } else {
             "Ditado"
         };
-        let r = control(ui, mic, "dictate", text);
+        let r = control(ui, mic, ("dictate", text), text);
         ui.painter().rect(
             mic,
             16.,

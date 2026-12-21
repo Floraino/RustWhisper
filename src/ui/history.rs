@@ -256,8 +256,10 @@ impl Panel {
                                     ui.add_space(5.);
                                     ui.horizontal_wrapped(|ui| {
                                         let playing = self.live.playing == Some(e.id);
+                                        let label = if playing { "Parar áudio" } else { "Ouvir" };
                                         if ui
-                                            .button(if playing { "Parar áudio" } else { "Ouvir" })
+                                            .push_id(playing, |ui| ui.button(label))
+                                            .inner
                                             .clicked()
                                         {
                                             play = Some(if playing {
