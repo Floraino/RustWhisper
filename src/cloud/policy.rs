@@ -54,7 +54,7 @@ impl Route {
                 "O OpenRouter escolhe um provedor de custo zero com filtro de privacidade."
             }
             Self::BothFree => {
-                "O OpenRouter escolhe um provedor gratuito. Se a cota acabar, a Groq também pode receber o texto. Confira o plano da Groq."
+                "O OpenRouter escolhe um provedor gratuito. Se a cota acabar, a Groq também pode receber o texto e cobrar se o plano mudar."
             }
             Self::GroqFree => {
                 "GPT-OSS 120B. Se a conta da Groq mudar para um plano pago, o serviço poderá cobrar."
@@ -80,10 +80,44 @@ impl Route {
         selection(&Settings::db()?)
     }
 
-    pub fn configure(route: Option<Self>, automatic: bool) -> Result<()> {
+    fn check(self, declared: bool, limit_cents: u64) -> Result<()> {
+        ensure!(
+            declared || !matches!(self, Self::GroqFree | Self::BothFree),
+            "Confirme que a chave da Groq pertence ao plano gratuito."
+        );
+        ensure!(
+            self.free() || limit_cents > 0,
+            "Salve um limite mensal acima de zero para usar um serviço pago."
+        );
+        Ok(())
+    }
+
+    pub fn revoke_for(provider: Provider) -> Result<()> {
+        revoke(&Settings::db()?, provider)
+    }
+
+    pub fn disable_automatic() -> Result<()> {
+        Settings::db()?.execute("UPDATE text_policy SET automatic=0 WHERE automatic=1", [])?;
+        Ok(())
+    }
+
+    pub fn configure(route: Option<Self>, automatic: bool, declared: bool) -> Result<()> {
         let binding = match route {
             None => Vec::new(),
-            Some(r) => r.credentials(None)?.0,
+            Some(r) => {
+                if !automatic && manual_only(&Settings::db()?, r)? {
+                    return Ok(());
+                }
+                r.check(declared, super::budget::summary()?.limit_cents)?;
+                if automatic {
+                    let cfg = Settings::load()?;
+                    ensure!(
+                        !cfg.correct && cfg.provider.is_none(),
+                        "Ative o modo econômico antes da correção na nuvem."
+                    );
+                }
+                r.credentials(None)?.0
+            }
         };
         save(&Settings::db()?, route, automatic, &binding)
     }
@@ -148,9 +182,63 @@ fn authorize(db: &Connection, route: Route, automatic: bool, binding: &[u8]) -> 
     Ok(())
 }
 
+fn manual_only(db: &Connection, route: Route) -> Result<bool> {
+    // Retirar a permissão automática independe de saldo, plano e disponibilidade do cofre.
+    Ok(db.execute(
+        "UPDATE text_policy SET automatic=0 WHERE route=?1 AND automatic=1",
+        [route.id()],
+    )? == 1)
+}
+
+fn revoke(db: &Connection, provider: Provider) -> Result<()> {
+    let tx = db.unchecked_transaction()?;
+    if selection(&tx)?.is_some_and(|(r, _)| r.destinations().contains(&provider)) {
+        save(&tx, None, false, &[])?;
+    }
+    tx.commit()?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn revoking_automatic_access_keeps_the_binding_without_requiring_a_plan() -> Result<()> {
+        let db = Connection::open_in_memory()?;
+        Settings::read(&db)?;
+        for route in Route::ALL {
+            save(&db, Some(route), true, b"existing")?;
+            assert!(manual_only(&db, route)?);
+            assert!(authorize(&db, route, true, b"existing").is_err());
+            authorize(&db, route, false, b"existing")?;
+            assert!(authorize(&db, route, false, b"changed").is_err());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn replacing_a_key_revokes_only_routes_using_it_even_if_the_same_key_returns() -> Result<()> {
+        let db = Connection::open_in_memory()?;
+        Settings::read(&db)?;
+        save(&db, Some(Route::BothFree), true, b"same")?;
+        revoke(&db, Provider::OpenAI)?;
+        authorize(&db, Route::BothFree, true, b"same")?;
+        revoke(&db, Provider::Groq)?;
+        assert!(authorize(&db, Route::BothFree, true, b"same").is_err());
+        assert_eq!(selection(&db)?, None);
+        Ok(())
+    }
+
+    #[test]
+    fn paid_routes_need_a_limit_and_free_groq_needs_the_account_declaration() {
+        for route in Route::ALL {
+            let groq = matches!(route, Route::BothFree | Route::GroqFree);
+            assert_eq!(route.check(false, 0).is_ok(), route == Route::RouterFree);
+            assert_eq!(route.check(false, 1).is_ok(), !groq);
+            assert_eq!(route.check(true, 0).is_ok(), route.free());
+        }
+    }
 
     #[test]
     fn an_authorized_key_and_destination_cannot_be_silently_replaced() -> Result<()> {

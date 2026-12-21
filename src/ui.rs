@@ -5,6 +5,7 @@ mod chrome;
 mod compare;
 mod dictation;
 mod dictionary;
+mod economy;
 mod editor;
 mod history;
 mod icons;
@@ -112,6 +113,7 @@ pub struct Panel {
     catalog: catalog::Catalog,
     comparison: Option<compare::Comparison>,
     cloud: providers::Cloud,
+    economy: economy::Form,
     failure: Option<String>,
     unsaved: Vec<(String, Option<String>)>,
     confirming: Option<i64>,
@@ -167,6 +169,7 @@ impl Panel {
             catalog: Default::default(),
             comparison: None,
             cloud: Default::default(),
+            economy: Default::default(),
             failure: None,
             unsaved: vec![],
             confirming: None,
@@ -217,6 +220,7 @@ impl Panel {
         self.catalog.removing = None;
         self.catalog.disable = false;
         self.cloud = Default::default();
+        self.economy = Default::default();
         self.comparison = None;
         #[cfg(target_os = "macos")]
         if dialog == Dialog::Settings {
@@ -614,7 +618,7 @@ impl eframe::App for Panel {
                 .id()
                 .is_some_and(|id| ctx.memory(|m| m.has_focus(egui::Id::new(("note-body", id)))));
         self.controller.focused_field.store(
-            if self.dialog == Dialog::Settings && self.tab == preferences::PRIVACY {
+            if self.dialog == Dialog::Settings || self.meetings.review.question_focused(ctx) {
                 i64::MIN
             } else if self.page == Page::Chat {
                 if self.dialog == Dialog::None {

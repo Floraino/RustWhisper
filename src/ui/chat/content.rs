@@ -119,6 +119,9 @@ fn review(ui: &mut Ui, p: &Preview) {
     ui.label(title("Confira antes de enviar", 18.));
     ui.label("Você vai compartilhar a pergunta, os títulos, as datas e os trechos abaixo.");
     ui.label(title(p.provider.label(), 14.));
+    if !p.provider.free() {
+        ui.label("Esta pergunta pode gerar cobrança.");
+    }
     ui.label(
         RichText::new(p.provider.detail())
             .size(12.)

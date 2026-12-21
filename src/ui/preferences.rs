@@ -6,6 +6,7 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_F1, V
 const VK_F1: u16 = 0x70;
 
 pub(super) const PRIVACY: usize = 5;
+const ECONOMY: usize = 6;
 
 fn candidate(key: egui::Key, m: egui::Modifiers) -> anyhow::Result<Shortcut> {
     let name = key.name();
@@ -93,7 +94,7 @@ impl Panel {
     pub(super) fn preferences(&mut self, ui: &mut Ui, height: f32) {
         let w = ui.available_width();
         let small = w < 740.;
-        let stacked = w < 545.;
+        let stacked = w < 680.;
         let menu_height = if stacked { 88. } else { 58. };
         let (rect, _) = ui.allocate_exact_size(vec2(w, height), egui::Sense::hover());
         let left = if small {
@@ -127,6 +128,7 @@ impl Panel {
             } else {
                 "Privacidade e dados"
             },
+            if small { "IA" } else { "IA e consumo" },
         ];
         if !small {
             let c = menu.left_top() + vec2(33., 36.);
@@ -152,7 +154,7 @@ impl Panel {
         }
         for (i, name) in labels.iter().enumerate() {
             let b = if small {
-                let columns = if stacked { 3 } else { labels.len() };
+                let columns = if stacked { 4 } else { labels.len() };
                 let width = (w - 62.) / columns as f32;
                 Rect::from_min_size(
                     rect.min
@@ -183,6 +185,7 @@ impl Panel {
                         Icon::Mic,
                         Icon::Cloud,
                         Icon::Folder,
+                        Icon::Stats,
                     ][i],
                     b.left_center() + vec2(16., 0.),
                     if active { BLUE } else { muted(ui) },
@@ -209,6 +212,7 @@ impl Panel {
                     self.finish_binding(None);
                 }
                 self.cloud = Default::default();
+                self.economy = Default::default();
                 self.backup = Default::default();
                 self.catalog.removing = None;
                 self.catalog.disable = false;
@@ -238,9 +242,13 @@ impl Panel {
         inner.set_clip_rect(b);
         egui::ScrollArea::vertical().id_salt(("prefs",self.tab)).show(&mut inner,|ui|{
             ui.set_width(ui.available_width());
-            ui.label(title(if self.tab == PRIVACY {"Privacidade e dados"} else {labels[self.tab]},18.));
-            hint(ui,["Ajuste o tema, a bolinha e a correção do ditado.","Escolha como começar e terminar um ditado.","Controle a inicialização e os dados deste computador.","Escolha o modelo do Whisper para ditar neste dispositivo.","Escolha onde finalizar os ditados e gerencie suas chaves.", "Crie um arquivo protegido ou restaure um backup neste computador."][self.tab]);
+            ui.label(title(match self.tab { PRIVACY=>"Privacidade e dados",ECONOMY=>"IA e consumo",_=>labels[self.tab]},18.));
+            hint(ui,["Ajuste o tema, a bolinha e a correção do ditado.","Escolha como começar e terminar um ditado.","Controle a inicialização e os dados deste computador.","Escolha o modelo do Whisper para ditar neste dispositivo.","Escolha onde finalizar os ditados e gerencie suas chaves.", "Crie um arquivo protegido ou restaure um backup neste computador.","Acompanhe a memória e defina como usar IA de texto neste dispositivo."][self.tab]);
             ui.add_space(16.);
+            if self.tab==ECONOMY {
+                self.economy_panel(ui);
+                return;
+            }
             if self.tab>=2 && !self.live.meeting.can_start(self.live.stage){
                 ui.label("Conclua o ditado ou a reunião antes de alterar estas opções.");
                 return;
@@ -275,7 +283,7 @@ impl Panel {
                             self.send(Action::Correction(!settings.correct));
                         }
                     });
-                    hint(ui,"O Qwen3 4B (Ollama) ajusta a pontuação e remove repetições em ditados de até 1.500 caracteres. Se falhar ou demorar, o ditado segue sem IA.");
+                    hint(ui,"Ativar carrega o Qwen3 4B para corrigir ditados de até 1.500 caracteres e desliga a correção na nuvem. Para economizar memória, deixe desligado. Veja IA e consumo.");
                     if !self.live.correction_available {
                         hint(ui,"A correção local está indisponível neste computador.");
                     }

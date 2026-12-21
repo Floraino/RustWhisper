@@ -1,6 +1,6 @@
 use super::*;
 use crate::controller::Voice;
-use rustwhisper::cloud::Provider;
+use rustwhisper::cloud::{Provider, Route};
 use zeroize::Zeroizing;
 
 #[derive(Default)]
@@ -53,13 +53,13 @@ impl Panel {
         if chat_only {
             preferences::hint(
                 ui,
-                "No chat, cada envio pede confirmação. O OpenRouter encaminha a pergunta e os trechos à OpenAI. O áudio permanece no dispositivo.",
+                "Escolha a opção gratuita ou paga em IA e consumo. O OpenRouter recebe apenas texto autorizado.",
             );
         } else {
             preferences::hint(
                 ui,
                 &format!(
-                    "Ao ativar, cada ditado finalizado envia o áudio completo à {}. O serviço pode cobrar pelo uso. Cancelar depois do envio não desfaz a transferência.",
+                    "Para usar só texto, salve a chave e escolha o destino em IA e consumo. Ativar o áudio sai do modo econômico, desliga a correção externa e envia cada ditado completo à {}. A cobrança de áudio é separada do teto de texto. Cancelar após o envio não desfaz a transferência.",
                     selected.name()
                 ),
             );
@@ -114,13 +114,14 @@ impl Panel {
                 )
                 .clicked()
             {
-                let result = selected.set_key(self.cloud.key.trim());
+                let result = Route::revoke_for(selected)
+                    .and_then(|_| selected.set_key(self.cloud.key.trim()));
                 self.cloud.key = Default::default();
                 self.cloud.removing = false;
                 self.feedback = match result {
                     Ok(()) => {
                         self.cloud.saved = Some(true);
-                        "Chave salva.".into()
+                        "Chave salva. Para autorizar texto, use IA e consumo.".into()
                     }
                     Err(e) => e.to_string(),
                 };
@@ -128,7 +129,7 @@ impl Panel {
             if saved && !typed && !self.cloud.removing {
                 if !chat_only && {
                     let (rect, _) = ui.allocate_exact_size(vec2(138., 34.), egui::Sense::hover());
-                    primary(ui, rect, &format!("Ativar {}", selected.name()))
+                    primary(ui, rect, "Enviar áudio")
                 } {
                     self.feedback.clear();
                     self.send(Action::Voice(Voice::Provider(Some(selected))));
@@ -145,13 +146,14 @@ impl Panel {
                     self.cloud.removing = false;
                 }
                 if ui.button("Apagar").clicked() {
-                    self.feedback = match selected.clear_key() {
-                        Ok(()) => {
-                            self.cloud.saved = Some(false);
-                            "Chave apagada.".into()
-                        }
-                        Err(e) => e.to_string(),
-                    };
+                    self.feedback =
+                        match Route::revoke_for(selected).and_then(|_| selected.clear_key()) {
+                            Ok(()) => {
+                                self.cloud.saved = Some(false);
+                                "Chave apagada.".into()
+                            }
+                            Err(e) => e.to_string(),
+                        };
                     self.cloud.removing = false;
                 }
             });

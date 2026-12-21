@@ -747,6 +747,10 @@ fn run(
                     Action::Correction(on)
                         if session.stage == Stage::Idle && (!on || live.correction_available) =>
                     {
+                        if on && rustwhisper::cloud::Route::disable_automatic().is_err() {
+                            live.error("Não consegui desativar a revisão na nuvem.".into());
+                            continue;
+                        }
                         live.settings.correct = on;
                         if on {
                             worker.get_or_insert_with(Worker::start).warm();

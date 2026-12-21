@@ -112,6 +112,7 @@ impl Voice {
                         p != Provider::OpenRouter && p.has_key()?,
                         "Salve a chave antes de ativar."
                     );
+                    rustwhisper::cloud::Route::disable_automatic()?;
                 }
                 cfg.provider = option;
             }
