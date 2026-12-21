@@ -9,7 +9,7 @@ use processing::{Draft, Worker};
 use rustwhisper::history::vocabulary::{self, Kind, Rule};
 use rustwhisper::recordings;
 use voice::Final;
-pub use voice::Voice;
+pub use voice::{Cancel, Voice};
 
 use rustwhisper::{
     audio::Recorder,
@@ -208,11 +208,13 @@ fn run(
     };
 
     let mut player = recordings::Player::default();
-    let mut cleanup = Instant::now();
+    let mut cleanup = Instant::now() - Duration::from_secs(60);
+    let mut upload: Option<voice::Cancel> = None;
     let mut saved: Option<Vec<u8>> = None;
     send(Request::Configure(live.settings.model, live.settings.idle))?;
     loop {
         if session.stage == Stage::Idle {
+            upload = None;
             saved = None;
         }
         if cleanup.elapsed() >= Duration::from_secs(60) {
@@ -355,7 +357,12 @@ fn run(
                 session.cancel();
                 send(Request::Cancel)?;
                 live.text = "".into();
-                live.notice = "Ditado cancelado.".into();
+                live.notice = if upload.take().is_some() {
+                    "Ditado cancelado. Parte do áudio pode já ter sido enviada."
+                } else {
+                    "Ditado cancelado."
+                }
+                .into();
             }
             Action::Finish(choice) if session.stage == Stage::Recording => {
                 let Some(mic) = recorder.take() else { continue };
@@ -371,8 +378,9 @@ fn run(
                             Ok(Final::Cloud(provider, wav)) => {
                                 let id = session.id;
                                 let reply = results.clone();
+                                let flag = upload.insert(voice::Cancel::default()).0.clone();
                                 std::thread::spawn(move || {
-                                    let response = provider.transcribe(&wav);
+                                    let response = provider.transcribe(&wav, &flag);
                                     let _ = reply.send(Action::Cloud(id, response, wav));
                                 });
                             }
@@ -429,6 +437,9 @@ fn run(
             }
             Action::Refresh if session.stage == Stage::Idle => refresh(&history)?,
             Action::Find(q, offset) if session.stage == Stage::Idle => {
+                if live.playing.take().is_some() {
+                    player.stop();
+                }
                 let page = history.search(q.as_deref().unwrap_or_default(), offset);
                 let _ = updates.send(Update::Matches(q, offset, page));
             }

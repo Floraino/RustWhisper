@@ -166,6 +166,9 @@ impl Panel {
         if self.binding {
             self.finish_binding(None);
         }
+        if self.live.playing.is_some() {
+            self.send(Action::Voice(crate::controller::Voice::Stop));
+        }
         self.reset = false;
         self.confirming = None;
         self.feedback.clear();

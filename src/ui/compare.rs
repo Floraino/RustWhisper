@@ -5,6 +5,7 @@ use std::sync::mpsc::{self, Receiver, TryRecvError};
 
 pub(super) struct Comparison {
     pub id: i64,
+    pub cancel: crate::controller::Cancel,
     pub before: String,
     pub model: Model,
     pub pending: Option<Receiver<anyhow::Result<String>>>,
@@ -66,7 +67,7 @@ impl Panel {
                 {
                     self.feedback.clear();
                     let (tx, rx) = mpsc::channel();
-                    action = Some(Voice::Compare(c.id, c.model, tx));
+                    action = Some(Voice::Compare(c.id, c.model, tx, c.cancel.0.clone()));
                     c.pending = Some(rx);
                     c.after = None;
                 }

@@ -260,7 +260,11 @@ impl Panel {
                                             .button(if playing { "Parar áudio" } else { "Ouvir" })
                                             .clicked()
                                         {
-                                            play = Some(e.id);
+                                            play = Some(if playing {
+                                                crate::controller::Voice::Stop
+                                            } else {
+                                                crate::controller::Voice::Play(e.id)
+                                            });
                                         }
                                         if ui.link("Transcrever novamente").clicked() {
                                             compare = Some((e.id, e.text.clone()));
@@ -275,14 +279,15 @@ impl Panel {
             ui.add_space(12.);
         }
         let has_more = entries.len() == 50;
-        if let Some(id) = play {
-            self.send(Action::Voice(crate::controller::Voice::Play(id)));
+        if let Some(action) = play {
+            self.send(Action::Voice(action));
         }
         if let Some((id, before)) = compare {
             self.open(Dialog::Compare);
             self.comparison = Some(compare::Comparison {
                 id,
                 before,
+                cancel: Default::default(),
                 model: self.live.settings.model,
                 pending: None,
                 after: None,

@@ -240,7 +240,14 @@ impl Panel {
         }
         let mic = center(search.right() + 59., 88.);
         let record = self.live.stage == Stage::Idle;
-        let text = if record { "Ditar" } else { "Ditado" };
+        let playing = self.live.playing.is_some();
+        let text = if playing {
+            "Parar"
+        } else if record {
+            "Ditar"
+        } else {
+            "Ditado"
+        };
         let r = control(ui, mic, "dictate", text);
         ui.painter().rect(
             mic,
@@ -255,7 +262,7 @@ impl Panel {
         );
         glyph(
             ui,
-            Icon::Mic,
+            if playing { Icon::Stop } else { Icon::Mic },
             mic.left_center() + vec2(20., 0.),
             if record {
                 ui.visuals().text_color()
@@ -271,6 +278,10 @@ impl Panel {
             ui.visuals().text_color(),
         );
         if r.clicked() {
+            if playing {
+                self.send(Action::Voice(crate::controller::Voice::Stop));
+                return;
+            }
             if record {
                 self.send(Action::Start(None));
             }

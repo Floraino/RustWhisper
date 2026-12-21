@@ -9,6 +9,10 @@ use std::io::Read;
 use std::path::PathBuf;
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::mpsc::{self, RecvTimeoutError};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
 use std::time::{Duration, Instant};
 
 pub fn data_dir() -> Result<PathBuf> {
@@ -20,6 +24,7 @@ pub struct Engine {
     child: Child,
     input: ChildStdin,
     output: ChildStdout,
+    cancel: Option<Arc<AtomicBool>>,
 }
 
 impl Engine {
@@ -50,6 +55,7 @@ impl Engine {
             .spawn()
             .context("Motor local indisponível. Execute scripts/setup.ps1.")?;
         let mut engine = Self {
+            cancel: None,
             input: child.stdin.take().unwrap(),
             output: child.stdout.take().unwrap(),
             child,
@@ -74,11 +80,23 @@ impl Engine {
             scope.spawn(move || {
                 let _ = tx.send(operation(input, output));
             });
-            match rx.recv_timeout(Duration::from_secs(120)) {
-                Ok(value) => value,
-                Err(_) => {
-                    let _ = self.child.kill();
-                    anyhow::bail!("O motor parou de responder.");
+            let deadline = Instant::now() + Duration::from_secs(120);
+            loop {
+                let wait = match &self.cancel {
+                    Some(flag) if flag.load(Ordering::Relaxed) => {
+                        let _ = self.child.kill();
+                        anyhow::bail!("Comparação cancelada.");
+                    }
+                    Some(_) => Duration::from_millis(80),
+                    None => Duration::from_secs(120),
+                };
+                match rx.recv_timeout(wait) {
+                    Ok(value) => break value,
+                    Err(RecvTimeoutError::Timeout) if Instant::now() < deadline => continue,
+                    _ => {
+                        let _ = self.child.kill();
+                        anyhow::bail!("O motor parou de responder.");
+                    }
                 }
             }
         })
@@ -111,7 +129,13 @@ impl Drop for Engine {
 
 pub enum Request {
     Configure(Model, u32),
-    Compare(Model, Vec<f32>, String, mpsc::Sender<Result<String>>),
+    Compare(
+        Model,
+        Vec<f32>,
+        String,
+        mpsc::Sender<Result<String>>,
+        Arc<AtomicBool>,
+    ),
     Begin(u64),
     BeginWithHints(u64, String),
     BeginPreview(u64, String),
@@ -138,17 +162,21 @@ fn finish(
     start: impl FnOnce() -> Result<Engine>,
     audio: &[f32],
     hints: &str,
+    cancel: Option<Arc<AtomicBool>>,
 ) -> Result<String> {
+    let transcribe = |ready: &mut Engine| {
+        ready.cancel = cancel.clone();
+        let result = ready.transcribe_with_hints(audio, hints);
+        ready.cancel = None;
+        result
+    };
     // Se o processo caiu durante uma prévia, o áudio completo ainda está disponível.
-    let result = match engine
-        .as_mut()
-        .map(|ready| ready.transcribe_with_hints(audio, hints))
-    {
+    let result = match engine.as_mut().map(transcribe) {
         Some(Ok(text)) => Ok(text),
         Some(Err(err)) if !err.is::<std::io::Error>() => Err(err),
         _ => {
             *engine = None;
-            start().and_then(|ready| engine.insert(ready).transcribe_with_hints(audio, hints))
+            start().and_then(|ready| transcribe(engine.insert(ready)))
         }
     };
     if result.is_err() {
@@ -192,7 +220,10 @@ fn run(
                 selected = model;
                 minutes = delay;
             }
-            Ok(Request::Compare(model, audio, hints, reply)) => {
+            Ok(Request::Compare(model, audio, hints, reply, flag)) => {
+                if flag.load(Ordering::Relaxed) {
+                    continue;
+                }
                 if recording.is_some() {
                     let _ = reply.send(Err(anyhow::anyhow!("Conclua o ditado antes de comparar.")));
                     continue;
@@ -200,7 +231,7 @@ fn run(
                 if model != current {
                     engine = None;
                 }
-                let result = finish(&mut engine, || start(model), &audio, &hints);
+                let result = finish(&mut engine, || start(model), &audio, &hints, Some(flag));
                 if model != current {
                     engine = None;
                 }
@@ -261,7 +292,7 @@ fn run(
                 let Some((id, hints)) = recording.take() else {
                     continue;
                 };
-                let result = finish(&mut engine, || start(current), &audio, &hints);
+                let result = finish(&mut engine, || start(current), &audio, &hints, None);
                 idle_since = Instant::now();
                 deliver(id, result);
             }

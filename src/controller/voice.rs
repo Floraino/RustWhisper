@@ -1,6 +1,17 @@
 use super::*;
 use rustwhisper::{cloud::Provider, models::Model, recordings};
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
+#[derive(Default)]
+pub struct Cancel(pub Arc<AtomicBool>);
+
+impl Drop for Cancel {
+    fn drop(&mut self) {
+        self.0.store(true, Ordering::Relaxed);
+    }
+}
+
 pub enum Final {
     Local(Vec<f32>, Option<Vec<u8>>),
     Cloud(Provider, Vec<u8>),
@@ -27,7 +38,8 @@ pub enum Voice {
     Provider(Option<Provider>),
     Retention(u32, bool),
     Play(i64),
-    Compare(i64, Model, Sender<Result<String>>),
+    Stop,
+    Compare(i64, Model, Sender<Result<String>>, Arc<AtomicBool>),
     Replace(i64, String),
 }
 
@@ -42,6 +54,11 @@ impl Voice {
         let mut cfg = live.settings;
         let mut purge = false;
         match self {
+            Self::Stop => {
+                player.stop();
+                live.playing = None;
+                return Ok(false);
+            }
             Self::Play(id) => {
                 player.stop();
                 if live.playing.take() != Some(id) {
@@ -51,7 +68,10 @@ impl Voice {
                 }
                 return Ok(false);
             }
-            Self::Compare(id, model, reply) => {
+            Self::Compare(id, model, reply, flag) => {
+                if flag.load(Ordering::Relaxed) {
+                    return Ok(false);
+                }
                 let result = history
                     .recording(id)
                     .and_then(|wav| recordings::decode(&wav));
@@ -59,7 +79,7 @@ impl Voice {
                     Ok(samples) => {
                         let hints = vocabulary::hints(&history.rules()?);
                         engine
-                            .send(Request::Compare(model, samples, hints, reply))
+                            .send(Request::Compare(model, samples, hints, reply, flag))
                             .map_err(|_| anyhow::anyhow!("Motor indisponível."))?;
                     }
                     Err(_) => {

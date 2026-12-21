@@ -1,5 +1,6 @@
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use std::io::Read;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use ureq::http::HeaderValue;
 use zeroize::Zeroizing;
@@ -66,11 +67,11 @@ impl Provider {
         }
     }
 
-    pub fn transcribe(self, wav: &[u8]) -> Result<String> {
+    pub fn transcribe(self, wav: &[u8], cancelled: &AtomicBool) -> Result<String> {
         let (url, model, language) = self.endpoint()?;
         crate::recordings::validate(wav)?;
         let key = vault::read(self)?.context("Salve a chave do serviço escolhido.")?;
-        upload(agent().post(url), model, language, &key, wav)
+        upload(agent().post(url), model, language, &key, wav, cancelled)
     }
 }
 
@@ -87,12 +88,27 @@ fn agent() -> ureq::Agent {
 const UNAVAILABLE: &str = "Transcrição externa indisponível.";
 const INVALID: &str = "Resposta inválida do serviço de transcrição.";
 
+struct Upload<'a, R> {
+    inner: R,
+    cancelled: &'a AtomicBool,
+}
+
+impl<R: Read> Read for Upload<'_, R> {
+    fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
+        if self.cancelled.load(Ordering::Relaxed) {
+            return Err(std::io::Error::other("Envio cancelado."));
+        }
+        self.inner.read(out)
+    }
+}
+
 fn upload(
     request: ureq::RequestBuilder<ureq::typestate::WithBody>,
     model: &str,
     language: &str,
     key: &str,
     wav: &[u8],
+    cancelled: &AtomicBool,
 ) -> Result<String> {
     const BOUNDARY: &str = "RustWhisper-57c343d0266144868b833a30";
     ensure!(
@@ -108,10 +124,14 @@ fn upload(
     );
     let end = format!("\r\n--{BOUNDARY}--\r\n");
     // Envia o WAV em memória sem outra cópia nem arquivo temporário.
-    let mut body = start.as_bytes().chain(wav).chain(end.as_bytes());
+    let mut body = Upload {
+        inner: start.as_bytes().chain(wav).chain(end.as_bytes()),
+        cancelled,
+    };
     let mut auth = HeaderValue::from_str(&Zeroizing::new(format!("Bearer {key}")))
         .map_err(|_| anyhow!("Chave inválida."))?;
     auth.set_sensitive(true);
+    ensure!(!cancelled.load(Ordering::Relaxed), "Envio cancelado.");
     let mut response = request
         .header("Authorization", auth)
         .header(

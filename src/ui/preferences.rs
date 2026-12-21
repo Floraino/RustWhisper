@@ -150,7 +150,13 @@ impl Panel {
             if !small {
                 glyph(
                     ui,
-                    [Icon::Menu, Icon::Key, Icon::Settings, Icon::Mic, Icon::Key][i],
+                    [
+                        Icon::Menu,
+                        Icon::Key,
+                        Icon::Settings,
+                        Icon::Mic,
+                        Icon::Cloud,
+                    ][i],
                     b.left_center() + vec2(16., 0.),
                     if active { BLUE } else { muted(ui) },
                 );

@@ -11,6 +11,8 @@ pub(super) enum Icon {
     Search,
     Menu,
     Mic,
+    Cloud,
+    Stop,
     Key,
     Clock,
     Flame,
@@ -41,6 +43,26 @@ pub(super) fn glyph(ui: &Ui, icon: Icon, c: Pos2, color: Color32) {
         );
     };
     match icon {
+        Icon::Stop => rect(0., 0., 9., 9.),
+        Icon::Cloud => path(&[
+            (-4, 5),
+            (-6, 4),
+            (-7, 2),
+            (-7, 0),
+            (-6, -2),
+            (-4, -3),
+            (-3, -5),
+            (-1, -6),
+            (1, -6),
+            (3, -5),
+            (4, -3),
+            (4, -2),
+            (6, -1),
+            (7, 1),
+            (7, 3),
+            (5, 5),
+            (-4, 5),
+        ]),
         Icon::Home => path(&[
             (-6, 6),
             (-6, -1),

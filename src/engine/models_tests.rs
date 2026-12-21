@@ -3,6 +3,26 @@ use crate::models::MODELS;
 use std::cell::RefCell;
 
 #[test]
+fn closed_comparison_does_not_start_the_model() -> Result<()> {
+    let (tx, rx) = mpsc::channel();
+    let (reply, _) = mpsc::channel();
+    tx.send(Request::Compare(
+        DEFAULT,
+        vec![0.2; RATE],
+        String::new(),
+        reply,
+        Arc::new(AtomicBool::new(true)),
+    ))?;
+    drop(tx);
+    run(
+        rx,
+        |_, _| panic!(),
+        |_| panic!("Não deve carregar o modelo"),
+    );
+    Ok(())
+}
+
+#[test]
 fn optional_preview_failure_never_consumes_the_final_result() -> Result<()> {
     let (tx, rx) = mpsc::channel();
     tx.send(Request::BeginPreview(10, "fala".into()))?;
@@ -54,6 +74,7 @@ fn comparison_does_not_change_preferences_or_deliver_dictation() -> Result<()> {
         vec![0.2; RATE],
         String::new(),
         reply,
+        Arc::default(),
     ))?;
     tx.send(Request::Begin(7))?;
     drop(tx);
@@ -89,9 +110,16 @@ fn switching_and_comparing_wait_for_the_current_recording() -> Result<()> {
         audio.clone(),
         String::new(),
         reply.clone(),
+        Arc::default(),
     ))?;
     tx.send(Request::Finish(audio.clone()))?;
-    tx.send(Request::Compare(DEFAULT, audio, "equipe".into(), reply))?;
+    tx.send(Request::Compare(
+        DEFAULT,
+        audio,
+        "equipe".into(),
+        reply,
+        Arc::default(),
+    ))?;
     tx.send(Request::Begin(2))?;
     tx.send(Request::Cancel)?;
     drop(tx);

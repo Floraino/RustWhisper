@@ -6,6 +6,19 @@ use std::thread;
 const KEY: &str = "artificial-api-key_123";
 
 #[test]
+fn cancelling_blocks_further_upload_reads() {
+    let cancelled = AtomicBool::new(false);
+    let mut reader = Upload {
+        inner: &b"artificial"[..],
+        cancelled: &cancelled,
+    };
+    let mut part = [0; 2];
+    assert_eq!(reader.read(&mut part).unwrap(), 2);
+    cancelled.store(true, Ordering::Relaxed);
+    assert!(reader.read(&mut part).is_err());
+}
+
+#[test]
 fn provider_pins_endpoint_model_and_portuguese_hint() {
     assert_eq!(
         Provider::Groq.endpoint().unwrap(),
@@ -24,7 +37,11 @@ fn provider_pins_endpoint_model_and_portuguese_hint() {
         )
     );
     assert!(Provider::OpenRouter.endpoint().is_err());
-    assert!(Provider::OpenRouter.transcribe(&wav()).is_err());
+    assert!(
+        Provider::OpenRouter
+            .transcribe(&wav(), &AtomicBool::new(false))
+            .is_err()
+    );
 }
 
 #[cfg(windows)]
@@ -89,7 +106,16 @@ fn exchange(provider: Provider, status: u16, reply: &str) -> Result<String> {
         .timeout_global(Some(Duration::from_secs(3)))
         .build();
     let audio = wav();
-    let worker = thread::spawn(move || upload(request, model, language, KEY, &audio));
+    let worker = thread::spawn(move || {
+        upload(
+            request,
+            model,
+            language,
+            KEY,
+            &audio,
+            &AtomicBool::new(false),
+        )
+    });
     server.set_nonblocking(true)?;
     let stream = loop {
         match server.accept() {
