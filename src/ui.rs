@@ -97,7 +97,6 @@ pub struct Panel {
     tab: usize,
     reset: bool,
     startup: Result<bool, String>,
-    hide_once: bool,
     message: Option<(String, Instant)>,
 }
 
@@ -105,7 +104,14 @@ impl Panel {
     pub fn new(cc: &eframe::CreationContext<'_>, tray: bool) -> Self {
         let ctx = &cc.egui_ctx;
         fonts(ctx);
+        // Uma abertura manual recebida ao criar a bandeja precisa prevalecer.
+        if tray {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+        }
         let controller = Controller::start(cc);
+        if tray && !controller.desktop.can_hide() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+        }
         let live = controller.live.lock().unwrap().clone();
         apply(ctx, live.settings.dark, controller.desktop.motion);
         Self {
@@ -130,7 +136,6 @@ impl Panel {
             tab: 0,
             reset: false,
             startup: startup::enabled().map_err(|e| e.to_string()),
-            hide_once: tray,
             message: None,
         }
     }
@@ -357,9 +362,6 @@ impl eframe::App for Panel {
             && ctx.input(|i| i.events.contains(&egui::Event::WindowFocused(true)))
         {
             self.send(Action::CheckDay(self.stats.today.clone()));
-        }
-        if std::mem::take(&mut self.hide_once) && self.controller.desktop.can_hide() {
-            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
         }
         if ctx.input(|i| i.viewport().close_requested()) {
             self.open(Dialog::None);
