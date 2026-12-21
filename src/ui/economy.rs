@@ -354,6 +354,48 @@ mod tests {
     use super::*;
 
     #[test]
+    fn narrow_panel_keeps_free_routing_and_spending_controls_in_bounds() {
+        for dark in [true, false] {
+            let ctx = egui::Context::default();
+            fonts(&ctx);
+            apply(&ctx, dark, false);
+            let mut form = Form {
+                loaded: true,
+                route: Some(Route::BothFree),
+                saved: Some((Route::BothFree, true)),
+                automatic: true,
+                usage: Some(Summary {
+                    limit_cents: 100,
+                    requests: 20,
+                    free_requests: 17,
+                    reserved_nano: 234_000,
+                    spent_nano: 103_500,
+                }),
+                ..Default::default()
+            };
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(340., 1600.))),
+                ..Default::default()
+            };
+            let _ = ctx.run(input, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    let width = ui.available_width();
+                    form.spending(ui, true);
+                    form.routing(ui, true, false);
+                    assert!(
+                        ui.min_size().x <= width + 1.,
+                        "{:?} > {}",
+                        ui.min_size(),
+                        width
+                    );
+                });
+            });
+            assert!(form.automatic && !form.declared);
+            assert_eq!(form.saved, Some((Route::BothFree, true)));
+        }
+    }
+
+    #[test]
     fn an_ongoing_summary_only_allows_revoking_or_reducing_access() {
         let mut form = Form {
             route: Some(Route::BothFree),
