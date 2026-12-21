@@ -97,7 +97,11 @@ fn portuguese_dictation_to_local_history() -> Result<()> {
     send.send(Request::Cancel)?;
     send.send(Request::Finish(audio.clone()))?;
     for id in 1..=2 {
-        send.send(Request::Begin(id))?;
+        send.send(if id == 1 {
+            Request::Begin(id)
+        } else {
+            Request::BeginWithHints(id, "RustWhisper, Horizonte Sul, Ilhéus".into())
+        })?;
         send.send(Request::Finish(audio.clone()))?;
         let (received, result) = results.recv_timeout(Duration::from_secs(150))?;
         assert_eq!(received, id);

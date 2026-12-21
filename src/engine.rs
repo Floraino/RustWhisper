@@ -1,6 +1,8 @@
+mod hints;
+
 use anyhow::Context;
 use anyhow::{Result, ensure};
-use std::io::{Read, Write};
+use std::io::Read;
 use std::path::PathBuf;
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::mpsc::{self, RecvTimeoutError};
@@ -21,7 +23,7 @@ impl Engine {
     pub fn start() -> Result<Self> {
         let root = data_dir()?;
         let runtime = root.join("b5907/Release");
-        let mut command = Command::new(runtime.join("rw-engine.exe"));
+        let mut command = Command::new(runtime.join("rw-engine-v4.exe"));
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
@@ -71,10 +73,17 @@ impl Engine {
     }
 
     pub fn transcribe(&mut self, samples: &[f32]) -> Result<String> {
+        self.transcribe_with_hints(samples, "")
+    }
+
+    pub fn transcribe_with_hints(&mut self, samples: &[f32], hints: &str) -> Result<String> {
+        hints::decode(hints, false, |prompt| self.recognize(samples, prompt))
+    }
+
+    fn recognize(&mut self, samples: &[f32], hints: &str) -> Result<String> {
         validate(samples)?;
         self.exchange(|input, output| {
-            input.write_all(&(samples.len() as u32).to_le_bytes())?;
-            input.write_all(bytemuck::cast_slice(samples))?;
+            hints::write_audio(input, samples, hints)?;
             read_text(output)
         })
         .context("Não consegui transcrever o ditado.")
@@ -90,6 +99,7 @@ impl Drop for Engine {
 
 pub enum Request {
     Begin(u64),
+    BeginWithHints(u64, String),
     Preview(u64, Vec<f32>, mpsc::Sender<(u64, String)>),
     Finish(Vec<f32>),
     Cancel,
@@ -119,7 +129,8 @@ fn run(
             Err(RecvTimeoutError::Disconnected) => break,
             Err(RecvTimeoutError::Timeout) => engine = None,
             Ok(Request::Cancel) => recording = None,
-            Ok(Request::Begin(id)) => {
+            Ok(Request::Begin(id)) => pending = Some(Request::BeginWithHints(id, String::new())),
+            Ok(Request::BeginWithHints(id, hints)) => {
                 if engine.is_none() {
                     match start() {
                         Ok(ready) => engine = Some(ready),
@@ -130,18 +141,20 @@ fn run(
                         }
                     }
                 }
-                recording = Some(id);
+                recording = Some((id, hints));
             }
             Ok(Request::Preview(id, audio, reply)) => {
                 // Com uma prévia por vez, um novo comando torna o texto pendente obsoleto.
                 let mut text = String::new();
                 pending = commands.try_recv().ok();
                 if pending.is_none()
-                    && recording == Some(id)
+                    && let Some((current, hints)) = &recording
+                    && id == *current
                     && audio.len() <= PREVIEW_SAMPLES
                     && let Some(ready) = engine.as_mut()
                 {
-                    let result = ready.transcribe(&audio);
+                    let result =
+                        hints::decode(hints, true, |prompt| ready.recognize(&audio, prompt));
                     if let Err(err) = &result
                         && (err.is::<std::io::Error>()
                             || !matches!(ready.child.try_wait(), Ok(None)))
@@ -156,16 +169,21 @@ fn run(
                 let _ = reply.send((id, text));
             }
             Ok(Request::Finish(audio)) => {
-                let Some(id) = recording.take() else {
+                let Some((id, hints)) = recording.take() else {
                     continue;
                 };
                 // Se o processo caiu durante uma prévia, o áudio completo ainda está disponível.
-                let result = match engine.as_mut().map(|ready| ready.transcribe(&audio)) {
+                let result = match engine
+                    .as_mut()
+                    .map(|ready| ready.transcribe_with_hints(&audio, &hints))
+                {
                     Some(Ok(text)) => Ok(text),
                     Some(Err(err)) if !err.is::<std::io::Error>() => Err(err),
                     _ => {
                         engine = None;
-                        start().and_then(|ready| engine.insert(ready).transcribe(&audio))
+                        start().and_then(|ready| {
+                            engine.insert(ready).transcribe_with_hints(&audio, &hints)
+                        })
                     }
                 };
                 if result.is_err() {

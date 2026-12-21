@@ -5,7 +5,7 @@ from struct import pack
 from subprocess import run
 
 root = Path(os.environ["LOCALAPPDATA"]) / "RustWhisper"
-command = [root / "b5907/Release/rw-engine.exe", root / "models/ggml-large-v3-turbo-q5_0.bin"]
+command = [root / "b5907/Release/rw-engine-v4.exe", root / "models/ggml-large-v3-turbo-q5_0.bin"]
 ready = pack("<I", 1)
 
 
@@ -24,6 +24,13 @@ for payload in [
     pack("<I", 9_600_001),
     pack("<I", 16_000) + b"\x00",
     pack("<If", 1, float("nan")),
+    pack("<II", 0x80000001, 0),
+    pack("<II", 0x80000001, 1651),
+    pack("<II551sf", 0x80000001, 551, b"a" * 551, 0.5),
+    pack("<II201sf", 0x80000001, 201, b"a," * 100 + b"b", 0.5),
+    pack("<II", 0x80000001, 5) + b"abc",
+    pack("<II3sf", 0x80000001, 3, b"x\x00y", 0.5),
+    pack("<II1sf", 0x80000001, 1, b"\xff", 0.5),
 ]:
     check(payload, False)
 print("OK: entrada vazia, truncada, excessiva ou inválida")

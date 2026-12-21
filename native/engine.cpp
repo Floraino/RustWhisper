@@ -1,5 +1,9 @@
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 #include "whisper.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
@@ -43,7 +47,23 @@ int wmain(int argc, wchar_t **argv) {
         uint32_t count;
         const auto bytes = fread(&count, 1, sizeof count, stdin);
         if (bytes == 0 && feof(stdin)) return 0;
-        if (bytes != sizeof count || count == 0 || count > 9'600'000) return 1;
+        if (bytes != sizeof count) return 1;
+        const bool has_hints = (count & 0x80000000u) != 0;
+        count &= 0x7fffffffu;
+        if (count == 0 || count > 9'600'000) return 1;
+
+        // A fresh copy keeps the next request independent, including a retry without hints.
+        auto options = params;
+        std::string hints;
+        if (has_hints) {
+            uint32_t size;
+            if (fread(&size, sizeof size, 1, stdin) != 1 || size == 0 || size > 550 * 3) return 1;
+            hints.resize(size);
+            if (fread(hints.data(), 1, size, stdin) != size || hints.find('\0') != std::string::npos) return 1;
+            const int units = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, hints.data(), size, nullptr, 0);
+            if (!units || units > 550 || std::count(hints.begin(), hints.end(), ',') >= 100) return 1;
+            options.initial_prompt = hints.c_str();
+        }
 
         std::vector<float> samples(count);
         if (fread(samples.data(), sizeof(float), count, stdin) != count) return 1;
@@ -51,7 +71,7 @@ int wmain(int argc, wchar_t **argv) {
             if (!std::isfinite(sample)) return 1;
         }
         auto *ctx = context.get();
-        if (whisper_full(ctx, params, samples.data(), static_cast<int>(count)) != 0) return 1;
+        if (whisper_full(ctx, options, samples.data(), static_cast<int>(count)) != 0) return 1;
         std::string text;
         for (int i = 0; i < whisper_full_n_segments(ctx); ++i) {
             text += whisper_full_get_segment_text(ctx, i);

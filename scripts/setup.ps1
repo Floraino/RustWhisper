@@ -1,3 +1,4 @@
+param([switch]$BridgeOnly)
 $ErrorActionPreference = 'Stop'
 $root = Join-Path $env:LOCALAPPDATA 'RustWhisper'
 $runtime = Join-Path $root 'b5907'
@@ -36,8 +37,10 @@ Get-VerifiedFile "$base/ggml/include/ggml-backend.h" "$include\ggml-backend.h" '
 Get-VerifiedFile "$base/ggml/include/ggml-alloc.h" "$include\ggml-alloc.h" 'D114067F9099C4A0E2BBC0625C676D4894D9CF0EA27168EE072C7DE0E71BB51D'
 
 # Reextrair do pacote verificado recupera inclusive uma instalacao interrompida.
-tar.exe -xf $zip -C $runtime 'Release/*.dll' 'Release/whisper-cli.exe'
-if ($LASTEXITCODE) { throw 'Falha ao extrair o whisper.cpp.' }
+if (!$BridgeOnly) {
+    tar.exe -xf $zip -C $runtime 'Release/*.dll' 'Release/whisper-cli.exe'
+    if ($LASTEXITCODE) { throw 'Falha ao extrair o whisper.cpp.' }
+}
 
 Import-Module "$vs\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
 Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=amd64 -host_arch=amd64' | Out-Null
@@ -52,7 +55,7 @@ try {
         lib.exe /nologo /machine:x64 "/def:$dll.def" "/out:$dll.lib"
         if ($LASTEXITCODE) { throw "Falha ao preparar $dll.lib." }
     }
-    cl.exe /nologo /O2 /EHsc /std:c++17 /utf-8 "/I$include" $source ggml.lib whisper.lib "/Fe:$release\rw-engine.exe"
+    cl.exe /nologo /O2 /EHsc /std:c++17 /utf-8 "/I$include" $source ggml.lib whisper.lib "/Fe:$release\rw-engine-v4.exe"
     if ($LASTEXITCODE) { throw 'Falha ao compilar a ponte.' }
 } finally {
     Pop-Location
