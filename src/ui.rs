@@ -1,5 +1,6 @@
 mod chrome;
 mod dictation;
+mod dictionary;
 mod history;
 mod icons;
 mod preferences;
@@ -66,6 +67,7 @@ pub fn icon() -> egui::IconData {
 enum Page {
     Home,
     Stats,
+    Dictionary,
 }
 #[derive(PartialEq, Eq, Copy, Clone)]
 enum Dialog {
@@ -86,6 +88,7 @@ pub struct Panel {
     period: usize,
     offset: usize,
     search: history::Search,
+    dictionary: dictionary::Dictionary,
     failure: Option<String>,
     unsaved: Vec<String>,
     confirming: Option<i64>,
@@ -125,6 +128,7 @@ impl Panel {
             period: 3,
             offset: 0,
             search: Default::default(),
+            dictionary: Default::default(),
             failure: None,
             unsaved: vec![],
             confirming: None,
@@ -234,6 +238,19 @@ impl Panel {
                     }
                     _ => {}
                 },
+                Update::Rules(rules, result) => {
+                    self.dictionary.rules = rules;
+                    if let Some(ack) = result {
+                        self.dictionary.saving = false;
+                        match ack {
+                            Ok(msg) => {
+                                self.dictionary.saved();
+                                self.notify(msg);
+                            }
+                            Err(e) => self.dictionary.error = e.to_string(),
+                        }
+                    }
+                }
                 Update::Notice(text) => self.notify(text),
                 Update::Unsaved(text) => self.unsaved.push(text),
                 Update::Failure(msg) => self.failure = Some(msg),
@@ -374,6 +391,8 @@ impl eframe::App for Panel {
                 self.open(Dialog::None);
             } else if self.live.stage != Stage::Idle {
                 self.send(Action::Cancel);
+            } else if self.page == Page::Dictionary {
+                self.dictionary.cancel();
             }
         } else if ctx.input_mut(|i| {
             i.consume_key(

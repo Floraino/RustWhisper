@@ -5,6 +5,7 @@ use egui::Pos2;
 pub(super) enum Icon {
     Home,
     Stats,
+    Book,
     Settings,
     Help,
     Search,
@@ -52,6 +53,22 @@ pub(super) fn glyph(ui: &Ui, icon: Icon, c: Pos2, color: Color32) {
             (-2, 6),
             (-6, 6),
         ]),
+        Icon::Book => {
+            path(&[
+                (-7, 6),
+                (-7, -5),
+                (-4, -6),
+                (0, -5),
+                (4, -6),
+                (7, -5),
+                (7, 6),
+                (4, 5),
+                (0, 6),
+                (-4, 5),
+                (-7, 6),
+            ]);
+            path(&[(0, -5), (0, 6)]);
+        }
         Icon::Stats => {
             for (x, h) in [(-5., 6.), (0., 13.), (5., 9.)] {
                 rect(x, 6. - h / 2., 2.5, h);

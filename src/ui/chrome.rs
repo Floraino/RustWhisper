@@ -40,6 +40,7 @@ impl Panel {
                 match self.page {
                     Page::Home => self.home(ui),
                     Page::Stats => self.statistics(ui),
+                    Page::Dictionary => self.vocabulary(ui),
                 }
                 ui.add_space(32.);
             });
@@ -71,6 +72,12 @@ impl Panel {
             for (i, (top, name, icon, active)) in [
                 (48., "Início", Icon::Home, self.page == Page::Home),
                 (82., "Estatísticas", Icon::Stats, self.page == Page::Stats),
+                (
+                    116.,
+                    "Dicionário",
+                    Icon::Book,
+                    self.page == Page::Dictionary,
+                ),
                 (h - 117., "Configurações", Icon::Settings, false),
                 (h - 83., "Ajuda", Icon::Help, false),
             ]
@@ -117,7 +124,8 @@ impl Panel {
                             self.page = Page::Stats;
                             self.send(Action::Refresh);
                         }
-                        2 => self.open(Dialog::Settings),
+                        2 => self.page = Page::Dictionary,
+                        3 => self.open(Dialog::Settings),
                         _ => self.open(Dialog::Help),
                     }
                 }
@@ -170,10 +178,10 @@ impl Panel {
         ) {
             self.sidebar = Some(!shown);
         }
-        let name = if self.page == Page::Home {
-            "Início"
-        } else {
-            "Estatísticas"
+        let name = match self.page {
+            Page::Home => "Início",
+            Page::Stats => "Estatísticas",
+            Page::Dictionary => "Dicionário",
         };
         ui.painter().text(
             pos2(bar.left() + 55., y),

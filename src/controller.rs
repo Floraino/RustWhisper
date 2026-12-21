@@ -5,7 +5,7 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use processing::{Draft, Worker};
-use rustwhisper::history::vocabulary::{self, Rule};
+use rustwhisper::history::vocabulary::{self, Kind, Rule};
 
 use rustwhisper::{
     audio::Recorder,
@@ -35,7 +35,35 @@ pub struct Live {
     pub id: u64,
 }
 
+pub enum Edit {
+    Words(String),
+    Put(Option<i64>, Kind, String, String),
+    Delete(i64),
+}
+
+impl Edit {
+    fn apply(self, history: &mut History) -> Result<String> {
+        Ok(match self {
+            Edit::Words(text) => match history.add_words(&text)? {
+                0 => anyhow::bail!("Essas palavras já estão cadastradas."),
+                1 => "Palavra adicionada.".into(),
+                n => format!("{n} palavras adicionadas."),
+            },
+            Edit::Put(id, kind, trigger, value) => {
+                history.put_rule(id, kind, &trigger, &value)?;
+                "Alterações salvas.".into()
+            }
+            Edit::Delete(id) => {
+                history.delete_rule(id)?;
+                "Item excluído.".into()
+            }
+        })
+    }
+}
+
 pub enum Action {
+    Edit(Edit),
+
     Correction(bool),
     Poll,
     Key(bool, Option<Target>),
@@ -56,6 +84,7 @@ pub enum Action {
 }
 
 pub enum Update {
+    Rules(Arc<[Rule]>, Option<Result<String>>),
     History(Vec<Entry>, Box<Stats>),
     Matches(Option<String>, usize, Result<Vec<Entry>>),
     Notice(String),
@@ -149,7 +178,8 @@ fn run(
     };
     refresh(&history)?;
     let mut session = Session::default();
-    let rules: Arc<[Rule]> = history.rules()?.into();
+    let mut rules: Arc<[Rule]> = history.rules()?.into();
+    let _ = updates.send(Update::Rules(rules.clone(), None));
     live.correction_available = rustwhisper::correction::available();
     let mut worker: Option<Worker> = None;
     let mut draft: Option<Draft> = None;
@@ -297,6 +327,17 @@ fn run(
                 }
             }
             Action::Finish(choice) => finish = session.accept(choice),
+            Action::Edit(edit) => {
+                let result = if session.stage == Stage::Idle {
+                    edit.apply(&mut history)
+                } else {
+                    Err(anyhow::anyhow!("Conclua o ditado antes de editar."))
+                };
+                if result.is_ok() {
+                    rules = history.rules()?.into();
+                }
+                let _ = updates.send(Update::Rules(rules.clone(), Some(result)));
+            }
             Action::CheckDay(previous)
                 if session.stage == Stage::Idle && previous != history.today()? =>
             {
