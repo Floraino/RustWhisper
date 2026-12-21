@@ -20,7 +20,10 @@ use symphonia::core::{
     meta::MetadataOptions,
 };
 
+mod pause;
+
 const CHUNK: usize = RATE * 20;
+const MAX_CHUNK: usize = CHUNK + pause::SEARCH;
 const MAX_SECONDS: u64 = 2 * 60 * 60;
 const LONG: &str = "Este arquivo ultrapassa o limite de duas horas.";
 const CANCELLED: &str = "Transcrição de arquivo cancelada.";
@@ -247,6 +250,7 @@ struct Converter {
     input_frames: u64,
     expected_seconds: Option<f64>,
     output: Vec<f32>,
+    sent: usize,
 }
 
 impl Converter {
@@ -258,7 +262,8 @@ impl Converter {
             sum: 0.0,
             input_frames: 0,
             expected_seconds: expected_seconds.filter(|&s| s > 0.0),
-            output: Vec::with_capacity(CHUNK),
+            output: Vec::with_capacity(MAX_CHUNK),
+            sent: 0,
         })
     }
 
@@ -300,17 +305,24 @@ impl Converter {
                 self.output.push(self.sum / self.rate as f32);
                 self.remaining = self.rate;
                 self.sum = 0.0;
-                if self.output.len() == CHUNK {
-                    let output = std::mem::replace(&mut self.output, Vec::with_capacity(CHUNK));
-                    let seconds = self.input_frames as f64 / f64::from(self.rate);
-                    emit(
-                        output,
-                        self.expected_seconds
-                            .map(|length| (seconds / length).min(1.0) as f32),
-                    )?;
+                if self.output.len() == MAX_CHUNK {
+                    self.split(emit)?;
                 }
             }
         }
+        Ok(())
+    }
+
+    fn split(&mut self, emit: &mut impl FnMut(Vec<f32>, Option<f32>) -> Result<()>) -> Result<()> {
+        let cut = pause::near_target(&self.output);
+        let rest = self.output.split_off(cut);
+        let audio = std::mem::replace(&mut self.output, rest);
+        self.sent += cut;
+        let progress = self
+            .expected_seconds
+            .map(|length| (self.sent as f64 / RATE as f64 / length).min(1.0) as f32);
+        emit(audio, progress)?;
+        self.output.reserve(MAX_CHUNK - self.output.len());
         Ok(())
     }
 
@@ -318,6 +330,10 @@ impl Converter {
         if self.remaining != self.rate {
             self.output
                 .push(self.sum / (self.rate - self.remaining) as f32);
+        }
+        // At EOF there is no more lookahead, but the original 20 s bound is still a useful fallback.
+        if self.output.len() > CHUNK {
+            self.split(emit)?;
         }
         if !self.output.is_empty() {
             emit(self.output, self.expected_seconds.map(|_| 1.0))?;

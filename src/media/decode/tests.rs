@@ -134,3 +134,46 @@ fn preserves_an_audio_gap_reported_by_the_container() {
     assert!(audio[..4_000].iter().all(|sample| *sample == 0.0));
     assert_eq!(audio[4_000], 0.25);
 }
+
+#[test]
+fn pauses_move_cuts_on_either_side_without_dropping_samples() {
+    for (from_ms, to_ms, cut_ms) in [(18_500, 19_000, 19_000), (21_300, 21_900, 21_300)] {
+        assert_voice_split(from_ms, to_ms, cut_ms);
+    }
+}
+
+#[test]
+fn continuous_speech_and_brief_dips_keep_the_bounded_fallback() {
+    assert_voice_split(0, 0, 20_000);
+    assert_voice_split(18_500, 18_700, 20_000);
+}
+
+fn assert_voice_split(from_ms: usize, to_ms: usize, cut_ms: usize) {
+    let frames = |ms| ms * RATE / 1_000;
+    let input: Vec<_> = (0..frames(26_000))
+        .map(|i| {
+            if (frames(from_ms)..frames(to_ms)).contains(&i) {
+                0.001
+            } else {
+                0.2
+            }
+        })
+        .collect();
+    let mut converted = Converter::new(RATE as u32, Some(26.0)).unwrap();
+    let mut chunks = Vec::new();
+    let mut output = Vec::new();
+    let mut emit = |part: Vec<f32>, progress| {
+        chunks.push((part.len(), progress));
+        output.extend(part);
+        Ok(())
+    };
+    for &sample in &input {
+        converted.push(sample, &mut emit).unwrap();
+    }
+    converted.finish(&mut emit).unwrap();
+    assert_eq!(chunks[0].0, frames(cut_ms));
+    assert!((chunks[0].1.unwrap() - cut_ms as f32 / 26_000.).abs() < 0.000_01);
+    assert_eq!(chunks[1], (frames(26_000 - cut_ms), Some(1.0)));
+    assert_eq!(chunks.len(), 2);
+    assert_eq!(output, input);
+}
