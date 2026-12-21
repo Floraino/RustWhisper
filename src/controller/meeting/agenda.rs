@@ -129,7 +129,7 @@ pub fn watch(state: std::sync::Weak<Mutex<Live>>, actions: Sender<Action>) {
             let command = if active {
                 Command::Monitor(external)
             } else if detected || reminder {
-                Command::Detect
+                Command::Detect(reminder)
             } else {
                 continue;
             };

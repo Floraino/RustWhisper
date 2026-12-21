@@ -303,11 +303,7 @@ fn run(
                 }
             }
         }
-        if live
-            .meeting
-            .prompt
-            .is_some_and(|t| t.elapsed() >= Duration::from_secs(30))
-        {
+        if live.meeting.expired(Instant::now()) {
             live.meeting.prompt = None;
         }
         live.stage = session.stage;
@@ -401,10 +397,10 @@ fn run(
             Action::Meeting(command) => {
                 use meeting::Command;
                 match command {
-                    Command::Detect
+                    Command::Detect(scheduled)
                         if live.settings.detect && live.meeting.can_start(session.stage) =>
                     {
-                        live.meeting.prompt.get_or_insert_with(Instant::now);
+                        live.meeting.invite(Instant::now(), scheduled);
                     }
                     Command::Open => {
                         let title = live

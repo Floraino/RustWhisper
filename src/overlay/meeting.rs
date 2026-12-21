@@ -125,7 +125,12 @@ impl Bubble {
         if v.id.is_none() {
             c.circle(42., 42., 17., fade(blue, 0.15), 0.);
             c.brand(42., 42., 0.94, blue);
-            c.text("Está em uma reunião?", 68., 39., 20., text);
+            let heading = if v.scheduled {
+                "Reunião na agenda"
+            } else {
+                "Está em uma reunião?"
+            };
+            c.text(heading, 68., 39., 20., text);
             c.text(
                 "A captura só começa após sua confirmação.",
                 68.,

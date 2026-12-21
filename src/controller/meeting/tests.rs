@@ -175,3 +175,18 @@ fn simultaneous_speech_and_last_packets_are_written_in_order() -> Result<()> {
     assert!(text.ends_with("Depois") && text.contains("Antes"));
     Ok(())
 }
+
+#[test]
+fn a_calendar_invite_waits_two_minutes_and_a_mic_hint_waits_thirty_seconds() {
+    let mut v = View::default();
+    let now = Instant::now();
+    v.invite(now, false);
+    assert!(!v.expired(now + Duration::from_secs(29)));
+    assert!(v.expired(now + Duration::from_secs(30)));
+    let mut v = View::default();
+    v.invite(now, true);
+    v.invite(now + Duration::from_secs(2), false);
+    assert!(!v.expired(now + Duration::from_secs(119)));
+    assert!(v.expired(now + Duration::from_secs(120)));
+    assert!(v.id.is_none());
+}

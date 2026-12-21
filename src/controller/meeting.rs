@@ -21,10 +21,22 @@ pub struct View {
     pub version: u64,
     pub warning: String,
     pub prompt: Option<Instant>,
+    pub scheduled: bool,
     pub dismissed: Option<Instant>,
 }
 
 impl View {
+    pub fn invite(&mut self, now: Instant, scheduled: bool) {
+        if self.prompt.is_none() || (scheduled && !self.scheduled) {
+            self.prompt = Some(now);
+            self.scheduled = scheduled;
+        }
+    }
+    pub fn expired(&self, now: Instant) -> bool {
+        let limit = Duration::from_secs(if self.scheduled { 120 } else { 30 });
+        self.prompt
+            .is_some_and(|start| now.duration_since(start) >= limit)
+    }
     pub fn can_start(&self, stage: Stage) -> bool {
         stage == Stage::Idle && self.id.is_none()
     }
@@ -45,7 +57,7 @@ pub enum Command {
     Stop,
     Open,
     Dismiss,
-    Detect,
+    Detect(bool),
     Monitor(Option<bool>),
 }
 
