@@ -5,9 +5,9 @@ use std::net::{Ipv4Addr, SocketAddr, TcpListener};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-pub mod notes;
-pub mod minutes;
 pub mod meeting_chat;
+pub mod minutes;
+pub mod notes;
 
 #[cfg(windows)]
 pub(crate) mod windows;
