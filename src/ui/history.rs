@@ -28,6 +28,33 @@ pub(super) fn local_date(iso: &str) -> String {
     }
 }
 
+fn show_original(ui: &mut Ui, text: &str) {
+    egui::CollapsingHeader::new(title("Ver original", 13.5).color(accent(ui))).show(ui, |ui| {
+        ui.horizontal_top(|ui| {
+            let (rect, _) = ui.allocate_exact_size(vec2(28., 28.), egui::Sense::hover());
+            let id = ui.id().with("original-copy");
+            let copied = ui
+                .data(|d| d.get_temp::<Instant>(id))
+                .is_some_and(|t| t.elapsed() < Duration::from_millis(1450));
+            if icon_button(
+                ui,
+                rect,
+                "Copiar original",
+                if copied { Icon::Check } else { Icon::Copy },
+            ) {
+                ui.ctx().copy_text(text.to_owned());
+                ui.data_mut(|d| d.insert_temp(id, Instant::now()));
+                ui.ctx().request_repaint_after(Duration::from_millis(1500));
+            }
+            ui.add(
+                egui::Label::new(RichText::new(text).color(muted(ui)))
+                    .selectable(true)
+                    .wrap(),
+            );
+        });
+    });
+}
+
 impl Panel {
     pub(super) fn search_dialog(&mut self, ui: &mut Ui, height: f32) {
         Frame::new().inner_margin(16).show(ui, |ui| {
@@ -164,6 +191,11 @@ impl Panel {
                                     muted(ui),
                                 );
                                 if self.confirming == Some(e.id) {
+                                    let label = if e.original.is_some() {
+                                        "Excluir as duas versões"
+                                    } else {
+                                        "Excluir texto"
+                                    };
                                     ui.scope_builder(
                                         egui::UiBuilder::new()
                                             .max_rect(head)
@@ -175,7 +207,7 @@ impl Panel {
                                             if ui
                                                 .add_enabled(
                                                     self.live.stage == Stage::Idle,
-                                                    egui::Button::new("Excluir texto"),
+                                                    egui::Button::new(label),
                                                 )
                                                 .clicked()
                                             {
@@ -213,6 +245,9 @@ impl Panel {
                                         .selectable(true)
                                         .wrap(),
                                 );
+                                if let Some(original) = &e.original {
+                                    show_original(ui, original);
+                                }
                             });
                     });
                 }
@@ -251,4 +286,42 @@ impl Panel {
 fn dates_use_brazilian_order() {
     assert_eq!(local_date("2024-02-29"), "29/02/2024");
     assert!(local_date("").is_empty());
+}
+
+#[test]
+fn keyboard_opens_and_copies_the_original() {
+    use egui::{Key, OutputCommand, RawInput};
+
+    let text =
+        "Frase artificial longa para testar a quebra de linha em espaços estreitos.\nOutra linha.";
+    for (dark, width) in [(false, 340.), (true, 580.)] {
+        let ctx = egui::Context::default();
+        fonts(&ctx);
+        apply(&ctx, dark, false);
+        let press = |key| {
+            let mut input = RawInput::default();
+            input.events.push(egui::Event::Key {
+                key,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: egui::Modifiers::NONE,
+            });
+            ctx.run(input, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    ui.vertical(|ui| {
+                        ui.set_width(width);
+                        show_original(ui, text);
+                        assert!(ui.min_rect().width() <= width);
+                    });
+                });
+            })
+            .platform_output
+            .commands
+        };
+        for key in [Key::Tab, Key::Enter, Key::Tab] {
+            assert!(press(key).is_empty());
+        }
+        assert_eq!(press(Key::Enter), [OutputCommand::CopyText(text.into())]);
+    }
 }
