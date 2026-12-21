@@ -4,6 +4,7 @@ use rusqlite::{Connection, params};
 use std::path::Path;
 
 pub mod notes;
+pub mod openwhispr;
 mod recordings;
 mod stats;
 pub mod vocabulary;
