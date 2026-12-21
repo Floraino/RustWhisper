@@ -17,8 +17,11 @@
 | [13 — Backup e restauração](13-backup/REVIEW.md) | Prévia 0.10.0 instalada | Avanço solicitado. Sem retorno do teste manual da [prévia de backup](../../README.md#backup-e-restauração) |
 | [14 — macOS](14-macos/REVIEW.md) | Prévia 0.11.0 em código, teste físico pendente | Checkpoint 13–14. [Montar no Mac e testar ditado, chamada e backup nos dois sentidos](../../MACOS.md) |
 | Memória do Qwen3 4B no Windows | Liberação automática observada | Para evitar carregar o Qwen no ditado, desativar a opção de [correção com IA local](../../README.md#dicionário-e-atalhos-de-voz) |
+| [15 — Modo econômico](15-economia/SPEC.md) | Em desenvolvimento | Validar economia, privacidade e limites |
 
 ## Log
+
+- 2026-12-21 — Pedro autorizou a fase 15 e confirmou as escolhas de migração, autorização, roteamento, teto e testes. Referência GitHub verificada em `34ff0ff1`. [Decisões](../decisions/0015-modo-economico.md) e [execução](15-economia/PLAN.md).
 
 - 2026-12-21 — O Ollama do RustWhisper identificou apenas `qwen3:4b` em `/api/ps`. Com ele carregado, o Windows mediu 1.452, 566 e 432 MiB de RAM privada residente em três leituras do `llama-server`, com 3.164 MiB de memória dedicada da GPU. Após o [prazo de cinco minutos](../../src/correction.rs#L143), a lista ficou vazia e o processo encerrou. O motor de voz também já havia encerrado. Restaram 24,7 MiB de RAM privada no RustWhisper e 13,5 MiB no Ollama. Medições pontuais, sem acesso ao conteúdo, mudança de configuração ou chamada de IA externa.
 

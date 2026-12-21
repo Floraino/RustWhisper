@@ -24,7 +24,7 @@ Ditado pessoal em português que insere texto no aplicativo em uso. Histórico, 
 | Baixar modelo e motor | Hugging Face e GitHub | Nenhuma |
 | IA local | Whisper e Ollama (opcional, correção, notas e chat) | Nenhuma |
 | Transcrição externa opcional | Groq e OpenAI, apenas áudio final | Cofre do Windows ou Chaves do Mac |
-| Chat externo opcional | Groq, OpenAI e OpenRouter, com prévia e confirmação por pergunta | Cofre do Windows ou Chaves do Mac |
+| IA de texto opcional | Groq, OpenAI e OpenRouter conforme ADR 0015 | Cofre do Windows ou Chaves do Mac |
 
 ## Referência de produto
 
@@ -33,7 +33,7 @@ Antes de cada fase, conferir o comportamento no GitHub do OpenWhispr em relaçã
 ## Regras de arquitetura (não negociáveis)
 
 - Separar as partes de Windows e macOS da lógica de ditado. Manter interface em pt-BR, com teclado, acessibilidade e temas claro e escuro.
-- Áudio e texto ficam locais por padrão. A nuvem para o áudio final exige ativação explícita após aviso. A prévia de voz e a comparação são locais. No chat, só transmitir a pergunta e suas fontes após confirmação individual conforme o ADR 0010. Nunca transmitir o áudio da pergunta. Nunca usar a nuvem para recuperar uma falha local.
+- Áudio e texto ficam locais por padrão. A nuvem para o áudio final exige ativação explícita após aviso. A prévia de voz e a comparação são locais. Somente a correção de ditados pode enviar texto automaticamente após autorização específica. Chat, notas e reuniões exigem confirmação individual conforme ADR 0015. Nunca transmitir o áudio da pergunta. Nunca usar a nuvem para recuperar uma falha local nem mudar de gratuito para pago automaticamente.
 - Não registrar fala, texto ditado ou segredos em logs. Dados, modelos e binários ficam fora da árvore sincronizada do OneDrive.
 - A importação explícita cria uma cópia em memória do OpenWhispr fechado, sem alterar o original. Só salvar após a confirmação da prévia. Nunca acessar a base real em testes.
 
