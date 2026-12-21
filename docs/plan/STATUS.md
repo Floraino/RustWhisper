@@ -19,8 +19,11 @@
 | Memória do Qwen3 4B no Windows | Liberação automática observada | Para evitar carregar o Qwen no ditado, desativar a opção de [correção com IA local](../../README.md#dicionário-e-atalhos-de-voz) |
 | [15 — Modo econômico](15-economia/REVIEW.md) | Incluída na prévia 0.13.1 do Windows | [Conferir o ditado e o painel de consumo](../../README.md#modo-econômico-e-ia-de-texto) |
 | [16 — Arquivos em Notas](16-arquivos/REVIEW.md) | Prévia 0.13.1 com cortes por pausa instalada no Windows | Checkpoint 15–16. [Testar escolher, arrastar e cancelar um arquivo](../../README.md#transcrever-arquivos-em-notas) |
+| [17 — Nemotron ao vivo](17-nemotron/SPEC.md) | Em desenvolvimento | Validar o ditado, a alternância e a comparação no Windows |
 
 ## Log
+
+- 2026-12-21 — Pedro confirmou o Nemotron como padrão no ditado do Windows, com Whisper disponível, comparação por gravação já guardada e recuperação com o mesmo motor. [Decisão](../decisions/0017-nemotron-local.md) e [execução](17-nemotron/PLAN.md).
 
 - 2026-12-21 — Cortes por pausa instalados com a versão 0.13.1. Passaram 373 testes Rust e o motor nativo. O download do Tiny ficou fora da repetição por falta de resposta. Conferidos os 195 arquivos do ZIP e a checagem para Apple Silicon. [Ensaio no PC](../research/16-nemotron-vs-turbo.md) com 12 amostras sintéticas de português, tempo, erros de palavras, RAM e VRAM.
 

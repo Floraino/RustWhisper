@@ -1,0 +1,5 @@
+# 0017 — Transcrição incremental com Nemotron
+
+O [Handy 0.10.3](https://github.com/cjpais/Handy/blob/v0.10.3/src-tauri/src/managers/transcription.rs) alimenta o motor `transcribe.cpp` incrementalmente e atualiza a sobreposição com o resultado provisório. O [OpenWhispr de referência](https://github.com/OpenWhispr/openwhispr/blob/34ff0ff1f924b51e448237483fc3c46e6e3b1b23/src/config/inferenceScopes.ts) separa funções de voz e texto. Em 21/12/2026 Pedro escolheu adotar o Nemotron Q5 como padrão de ditado no Windows onde estiver instalado, com alternância manual para Whisper e comparação do mesmo áudio já guardado.
+
+Usar o [runtime nativo 0.6.0](https://github.com/handy-computer/transcribe.cpp/releases/tag/v0.6.0) em processo auxiliar com canais locais e versão fixada. Usar pt-BR e a configuração de contexto do ensaio. Para limitar memória e isolar falhas, o seletor e as outras operações de voz compartilham um motor carregado por vez. A prévia não é um comando de colagem. Se ela falhar, o áudio completo em memória continua disponível para uma tentativa com o mesmo Nemotron. Arquivos e reuniões mantêm o caminho do Whisper.
