@@ -44,7 +44,6 @@ fn only_accepts_published_ics_for_the_selected_provider() {
     );
 }
 
-#[cfg(windows)]
 #[test]
 fn vault_is_isolated_and_failed_validation_preserves_previous_link() -> Result<()> {
     let feed = Feed::Google;

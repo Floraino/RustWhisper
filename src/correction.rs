@@ -20,7 +20,9 @@ const INSTRUCTION: &str = "Você revisa transcrições de áudio em português b
 
 pub fn available() -> bool {
     crate::engine::data_dir().is_ok_and(|root| {
-        root.join("ollama/ollama.exe").is_file()
+        root.join("ollama/ollama")
+            .with_extension(std::env::consts::EXE_EXTENSION)
+            .is_file()
             && root
                 .join("ollama-models/manifests/registry.ollama.ai/library/qwen3/4b")
                 .is_file()
@@ -133,6 +135,29 @@ fn request(text: Option<&str>) -> Value {
     })
 }
 
+#[cfg(windows)]
+use windows::owns_port;
+
+#[cfg(any(test, target_os = "macos"))]
+fn listener_matches(output: &[u8], pid: u32) -> bool {
+    pid > 0 && output == format!("p{pid}\n").as_bytes()
+}
+
+#[cfg(target_os = "macos")]
+fn owns_port(port: u16, pid: u32) -> bool {
+    // Só entregar conteúdo ao servidor privado iniciado por este processo.
+    Command::new("/usr/sbin/lsof")
+        .args([
+            "-nP",
+            "-a",
+            "-sTCP:LISTEN",
+            "-Fp",
+            &format!("-iTCP@127.0.0.1:{port}"),
+        ])
+        .output()
+        .is_ok_and(|o| o.status.success() && listener_matches(&o.stdout, pid))
+}
+
 struct Server {
     child: Child,
     addr: SocketAddr,
@@ -145,7 +170,10 @@ impl Server {
         ensure!(available(), OFFLINE);
         let root = crate::engine::data_dir()?;
         let addr = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?.local_addr()?;
-        let mut command = Command::new(root.join("ollama/ollama.exe"));
+        let mut command = Command::new(
+            root.join("ollama/ollama")
+                .with_extension(std::env::consts::EXE_EXTENSION),
+        );
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
@@ -181,10 +209,7 @@ impl Server {
     }
 
     fn owns_port(&self) -> bool {
-        #[cfg(windows)]
-        return windows::owns_port(self.addr.port(), self.child.id());
-        #[cfg(not(windows))]
-        std::net::TcpStream::connect_timeout(&self.addr, Duration::from_millis(50)).is_ok()
+        owns_port(self.addr.port(), self.child.id())
     }
 }
 

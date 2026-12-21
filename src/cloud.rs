@@ -6,23 +6,7 @@ use std::time::Duration;
 use ureq::http::HeaderValue;
 use zeroize::Zeroizing;
 
-#[cfg(windows)]
 mod vault;
-
-#[cfg(not(windows))]
-mod vault {
-    use super::*;
-    const UNSUPPORTED: &str = "O cofre de chaves requer Windows.";
-    pub(super) fn read(_: Provider) -> Result<Option<Zeroizing<String>>> {
-        bail!(UNSUPPORTED)
-    }
-    pub(super) fn write(_: Provider, _: &str) -> Result<()> {
-        bail!(UNSUPPORTED)
-    }
-    pub(super) fn clear(_: Provider) -> Result<()> {
-        bail!(UNSUPPORTED)
-    }
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Provider {

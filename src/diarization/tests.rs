@@ -51,12 +51,12 @@ fn uses_the_reference_threshold_for_each_duration() {
     assert!((threshold(5400.) - 0.7).abs() < 1e-6);
 }
 
-#[cfg(windows)]
 mod local {
     use super::*;
     use crate::recordings;
     use std::fs;
     use std::io::Write;
+    #[cfg(windows)]
     use std::path::Path;
     use std::process::Command;
     use std::time::Duration;
@@ -107,6 +107,7 @@ mod local {
         assert!(started.elapsed() < Duration::from_secs(5));
     }
 
+    #[cfg(windows)]
     #[test]
     #[ignore = "Requer setup-speakers.ps1 e vozes Maria e Zira do Windows."]
     fn distinguishes_two_alternating_synthetic_voices() -> Result<()> {

@@ -16,6 +16,7 @@ pub mod macos;
 pub mod models;
 pub mod recordings;
 pub mod settings;
+mod vault;
 #[cfg(target_os = "macos")]
 pub use macos as platform;
 #[cfg(windows)]

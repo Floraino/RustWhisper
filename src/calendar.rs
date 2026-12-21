@@ -6,7 +6,6 @@ mod ics;
 mod recurrence;
 #[cfg(test)]
 mod tests;
-#[cfg(windows)]
 mod vault;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -129,19 +128,4 @@ fn download(link: &str) -> Result<Zeroizing<Vec<u8>>> {
         .read_to_vec()
         .map_err(|_| anyhow!("Falha ao ler a agenda. O limite é de 8 MB."))?;
     Ok(Zeroizing::new(data))
-}
-
-#[cfg(not(windows))]
-mod vault {
-    use super::*;
-    const MESSAGE: &str = "O cofre de agendas requer Windows.";
-    pub(super) fn read(_: Feed) -> Result<Option<Zeroizing<String>>> {
-        anyhow::bail!(MESSAGE)
-    }
-    pub(super) fn write(_: Feed, _: &str) -> Result<()> {
-        anyhow::bail!(MESSAGE)
-    }
-    pub(super) fn clear(_: Feed) -> Result<()> {
-        anyhow::bail!(MESSAGE)
-    }
 }

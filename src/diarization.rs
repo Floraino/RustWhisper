@@ -73,20 +73,38 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
+#[cfg(windows)]
 const BINARY: &str = "sherpa-onnx-offline-speaker-diarization.exe";
+#[cfg(target_os = "macos")]
+const BINARY: &str = "sherpa-onnx-offline-speaker-diarization";
 const EMBEDDING: &str = "3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx";
-const OFFLINE: &str = "Separação de vozes indisponível. Execute scripts/setup-speakers.ps1.";
-const FILES: [(&str, u64, &str); 5] = [
+const OFFLINE: &str = "Separação de vozes indisponível. Confira a instalação dos modelos de voz.";
+const FILES: &[(&str, u64, &str)] = &[
+    #[cfg(target_os = "macos")]
+    (
+        BINARY,
+        405_440,
+        "e1170a93308867d8e343ac22a00b46b1d8e786c763c32a17caff07cf934ff66f",
+    ),
+    #[cfg(target_os = "macos")]
+    (
+        "libonnxruntime.dylib",
+        28_775_120,
+        "3567d114f7299d559993e536d605a6f46d7bc9d2542004accc80ee9bf5457f0b",
+    ),
+    #[cfg(windows)]
     (
         BINARY,
         343_040,
         "968fb3e33e293d36d23329f475bdef934925b97ac09f897d3bdc97085e506cf3",
     ),
+    #[cfg(windows)]
     (
         "onnxruntime.dll",
         17_136_128,
         "422d776ab0e3218260f7f628fcb84606aaa5c21116f720c8619a6da5e0b2e0f9",
     ),
+    #[cfg(windows)]
     (
         "onnxruntime_providers_shared.dll",
         10_752,
@@ -105,15 +123,17 @@ const FILES: [(&str, u64, &str); 5] = [
 ];
 
 pub fn available() -> bool {
-    cfg!(all(windows, target_arch = "x86_64"))
-        && engine::data_dir().is_ok_and(|root| {
-            let dir = root.join("speakers");
-            dir.is_absolute()
-                && FILES.iter().all(|(name, size, _)| {
-                    fs::symlink_metadata(dir.join(name))
-                        .is_ok_and(|info| info.is_file() && info.len() == *size)
-                })
-        })
+    cfg!(any(
+        all(windows, target_arch = "x86_64"),
+        all(target_os = "macos", target_arch = "aarch64")
+    )) && engine::data_dir().is_ok_and(|root| {
+        let dir = root.join("speakers");
+        dir.is_absolute()
+            && FILES.iter().all(|(name, size, _)| {
+                fs::symlink_metadata(dir.join(name))
+                    .is_ok_and(|info| info.is_file() && info.len() == *size)
+            })
+    })
 }
 
 fn wav_duration(wav: &Path) -> Result<f32> {
@@ -136,7 +156,7 @@ pub fn identify(wav: &Path, max_speakers: usize) -> Result<Vec<Turn>> {
     let seconds = wav_duration(wav)?;
     ensure!(available(), OFFLINE);
     let dir = engine::data_dir()?.join("speakers");
-    for (name, _, expected) in FILES {
+    for &(name, _, expected) in FILES {
         let mut hash = Sha256::new();
         std::io::copy(&mut fs::File::open(dir.join(name))?, &mut hash)?;
         ensure!(format!("{:x}", hash.finalize()) == expected, OFFLINE);
@@ -160,45 +180,60 @@ pub fn identify(wav: &Path, max_speakers: usize) -> Result<Vec<Turn>> {
     parse_turns(&run(command, timeout)?, seconds, max_speakers)
 }
 
-#[cfg(windows)]
 fn run(mut command: Command, timeout: Duration) -> Result<String> {
-    use std::os::windows::process::CommandExt;
-    use windows_sys::Win32::System::Threading::{BELOW_NORMAL_PRIORITY_CLASS, CREATE_NO_WINDOW};
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        use windows_sys::Win32::System::Threading::{
+            BELOW_NORMAL_PRIORITY_CLASS, CREATE_NO_WINDOW,
+        };
+        command.creation_flags(CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS);
+    }
     let child = command
-        .creation_flags(CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
         .context(OFFLINE)?;
-    let (mut child, job) = crate::correction::windows::attach(child).context(OFFLINE)?;
+    #[cfg(windows)]
+    let (mut child, _job) = crate::correction::windows::attach(child).context(OFFLINE)?;
+    #[cfg(target_os = "macos")]
+    let mut child = child;
+    let deadline = std::time::Instant::now() + timeout;
+    let output = child.stdout.take().context(OFFLINE)?;
     std::thread::scope(|scope| {
         let (send, recv) = std::sync::mpsc::sync_channel(1);
         scope.spawn(move || {
-            let _ = send.send(read_output(&mut child));
+            let _ = send.send(read_output(output));
         });
-        let result = recv.recv_timeout(timeout);
-        // Fechar o job também desbloqueia a leitura se o processo travou.
-        drop(job);
-        result.context("A separação de vozes excedeu o tempo limite.")?
+        // Um processo que fecha stdout e continua vivo também tem limite.
+        let result = (|| {
+            let text = recv
+                .recv_timeout(timeout)
+                .context("A separação de vozes excedeu o tempo limite.")??;
+            while let Some(left) = deadline.checked_duration_since(std::time::Instant::now()) {
+                if let Some(status) = child.try_wait()? {
+                    ensure!(status.success(), OFFLINE);
+                    return Ok(text);
+                }
+                std::thread::sleep(left.min(Duration::from_millis(25)));
+            }
+            anyhow::bail!("A separação de vozes excedeu o tempo limite.")
+        })();
+        #[cfg(windows)]
+        drop(_job);
+        if result.is_err() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+        result
     })
 }
 
-#[cfg(windows)]
-fn read_output(child: &mut std::process::Child) -> Result<String> {
+fn read_output(reader: impl Read) -> Result<String> {
     const LIMIT: u64 = 4 * 1024 * 1024;
     let mut output = String::new();
-    let len = child
-        .stdout
-        .take()
-        .context(OFFLINE)?
-        .take(LIMIT + 1)
-        .read_to_string(&mut output)?;
-    ensure!(len <= LIMIT as usize && child.wait()?.success(), OFFLINE);
+    let len = reader.take(LIMIT + 1).read_to_string(&mut output)?;
+    ensure!(len <= LIMIT as usize, OFFLINE);
     Ok(output)
-}
-
-#[cfg(not(windows))]
-fn run(_: Command, _: Duration) -> Result<String> {
-    anyhow::bail!(OFFLINE)
 }

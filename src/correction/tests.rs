@@ -123,10 +123,17 @@ fn declines_unsafe_inputs_before_starting_any_process() {
 }
 
 #[test]
-#[cfg(windows)]
+fn local_listener_must_belong_only_to_the_private_process() {
+    assert!(super::listener_matches(b"p331\n", 331));
+    for output in [b"p3310\n".as_slice(), b"p331\np22\n", b"", b"p0\n"] {
+        assert!(!super::listener_matches(output, 331));
+    }
+}
+
+#[test]
 fn accepts_only_our_local_listener() {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     let port = listener.local_addr().unwrap().port();
-    assert!(windows::owns_port(port, std::process::id()));
-    assert!(!windows::owns_port(port, 0));
+    assert!(super::owns_port(port, std::process::id()));
+    assert!(!super::owns_port(port, 0));
 }

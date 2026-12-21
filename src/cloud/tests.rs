@@ -44,7 +44,16 @@ fn provider_pins_endpoint_model_and_portuguese_hint() {
     );
 }
 
-#[cfg(windows)]
+#[test]
+fn independent_accounts_have_distinct_names() {
+    assert_ne!(
+        vault::target(Provider::OpenAI),
+        vault::target(Provider::OpenRouter)
+    );
+    assert!(vault::target(Provider::Groq).ends_with("/Groq"));
+    assert!(vault::target(Provider::Groq).starts_with("RustWhisperTest/"));
+}
+
 #[test]
 fn vault_round_trip_is_isolated_per_provider() -> Result<()> {
     let provider = Provider::Groq;

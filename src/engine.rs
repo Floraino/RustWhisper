@@ -15,6 +15,32 @@ use std::sync::{
 };
 use std::time::{Duration, Instant};
 
+#[test]
+fn mac_profile_is_per_user_and_never_relative() {
+    assert_eq!(
+        mac_profile("/Users/synthetic".into()).unwrap(),
+        PathBuf::from("/Users/synthetic/Library/Application Support/RustWhisper")
+    );
+    assert!(mac_profile("".into()).is_err());
+    assert!(mac_profile("dir".into()).is_err());
+}
+
+#[cfg(any(test, target_os = "macos"))]
+fn mac_profile(home: PathBuf) -> Result<PathBuf> {
+    ensure!(home.starts_with("/"), "Pasta de dados indisponível.");
+    Ok(home.join("Library/Application Support/RustWhisper"))
+}
+
+#[cfg(target_os = "macos")]
+pub fn data_dir() -> Result<PathBuf> {
+    mac_profile(
+        std::env::var_os("HOME")
+            .context("Pasta de dados indisponível.")?
+            .into(),
+    )
+}
+
+#[cfg(windows)]
 pub fn data_dir() -> Result<PathBuf> {
     let base = std::env::var_os("LOCALAPPDATA").context("Pasta de dados indisponível.")?;
     Ok(PathBuf::from(base).join("RustWhisper"))
@@ -43,8 +69,23 @@ impl Engine {
             model.name
         );
         let root = data_dir()?;
+        #[cfg(windows)]
         let runtime = root.join("b5907/Release");
-        let mut command = Command::new(runtime.join("rw-engine-v4.exe"));
+        #[cfg(target_os = "macos")]
+        let runtime = {
+            let mut dir = std::env::current_exe()?;
+            dir.pop();
+            if dir.ends_with("Contents/MacOS") {
+                dir
+            } else {
+                root.join("b5907/Release")
+            }
+        };
+        let mut command = Command::new(
+            runtime
+                .join("rw-engine-v4")
+                .with_extension(std::env::consts::EXE_EXTENSION),
+        );
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
@@ -57,7 +98,7 @@ impl Engine {
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()
-            .context("Motor local indisponível. Execute scripts/setup.ps1.")?;
+            .context("Motor local indisponível. Confira a instalação do RustWhisper.")?;
         let mut engine = Self {
             cancel,
             input: child.stdin.take().unwrap(),

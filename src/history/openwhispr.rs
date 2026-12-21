@@ -96,6 +96,17 @@ pub fn read(path: &Path) -> Result<Batch> {
             "Feche o OpenWhispr e faça outra cópia. Esta pode ter alterações pendentes."
         );
     }
+    #[cfg(target_os = "macos")]
+    {
+        use std::os::fd::AsRawFd;
+        let mut fs = std::mem::MaybeUninit::<libc::statfs>::uninit();
+        ensure!(
+            unsafe { libc::fstatfs(file.as_raw_fd(), fs.as_mut_ptr()) } == 0
+                && unsafe { fs.assume_init() }.f_flags & libc::MNT_LOCAL as u32 != 0,
+            "Selecione um arquivo local."
+        );
+        ensure!(!local.contains('\\'), "Escolha uma cópia com outro nome.");
+    }
     let encoded = local
         .replace('\\', "/")
         .replace('%', "%25")
@@ -117,6 +128,18 @@ pub fn read(path: &Path) -> Result<Batch> {
         );
     }
     drop(db);
+    #[cfg(target_os = "macos")]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let after = path.metadata()?;
+        ensure!(
+            after.dev() == metadata.dev()
+                && after.ino() == metadata.ino()
+                && after.len() == metadata.len()
+                && after.modified()? == metadata.modified()?,
+            "O arquivo mudou durante a importação. Escolha uma cópia fechada."
+        );
+    }
     drop(file);
     import_rows(&copy).map_err(|e| {
         if e.is::<rusqlite::Error>() || e.is::<rusqlite::types::FromSqlError>() {
