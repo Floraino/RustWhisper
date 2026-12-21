@@ -1,3 +1,4 @@
+pub mod budget;
 pub mod chat;
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use std::io::Read;
