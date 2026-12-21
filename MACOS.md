@@ -1,4 +1,4 @@
-# RustWhisper 0.11.0 no Mac
+# RustWhisper 0.12.0 no Mac
 
 Esta é a primeira prévia para teste. O pacote inclui o código e o instalador. O próprio Mac cria e assina o aplicativo para uso pessoal. A compilação no Mac ainda precisa de confirmação.
 
@@ -10,7 +10,7 @@ Use um Mac com chip M1 ou posterior, macOS 14.2 ou mais recente e o Terminal nat
 2. Abra o Terminal e execute os comandos abaixo. O primeiro entra na pasta. O segundo prepara o app com o Whisper em português, separação de vozes e chat local. Para instalar só o ditado e as funções que dispensam o Qwen e a identificação de vozes, retire `--completo`.
 
 ```sh
-cd ~/Downloads/RustWhisper-0.11.0
+cd ~/Downloads/RustWhisper-0.12.0
 python3 scripts/setup_macos.py --completo
 ```
 
