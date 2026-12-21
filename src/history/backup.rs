@@ -3,9 +3,8 @@ use zeroize::Zeroizing;
 
 mod archive;
 mod rows;
-#[cfg(all(test, windows))]
+#[cfg(test)]
 mod tests;
-#[cfg(windows)]
 mod transfer;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]

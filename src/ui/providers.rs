@@ -21,11 +21,11 @@ impl Panel {
                     Some(p)=>format!("Transcrição final pela {}",p.name()),
                     None=>"Transcrição local".to_owned()
                 },15.));
-                if active.is_some() && ui.button("Usar só este PC").clicked(){
+                if active.is_some() && ui.button("Usar só este dispositivo").clicked(){
                     self.send(Action::Voice(Voice::Provider(None)));
                 }
             });
-            preferences::hint(ui,"A prévia é sempre local. Se o serviço falhar, o Whisper deste PC termina o ditado.");
+            preferences::hint(ui,"A prévia é sempre local. Se o serviço falhar, o Whisper deste dispositivo termina o ditado.");
         });
         ui.add_space(16.);
         let providers = [Provider::Groq, Provider::OpenAI, Provider::OpenRouter];
@@ -53,7 +53,7 @@ impl Panel {
         if chat_only {
             preferences::hint(
                 ui,
-                "No chat, cada envio pede confirmação. O OpenRouter encaminha a pergunta e os trechos à OpenAI. O áudio permanece no PC.",
+                "No chat, cada envio pede confirmação. O OpenRouter encaminha a pergunta e os trechos à OpenAI. O áudio permanece no dispositivo.",
             );
         } else {
             preferences::hint(
@@ -71,15 +71,15 @@ impl Panel {
             self.cloud.saved = selected.has_key().ok();
         }
         let Some(saved) = self.cloud.saved else {
-            ui.label("Não consegui acessar o cofre do Windows.");
+            ui.label("Não consegui acessar o cofre do sistema.");
             return;
         };
         preferences::hint(
             ui,
             if saved {
-                "Chave salva no cofre do Windows."
+                "Chave salva no cofre do sistema."
             } else {
-                "A chave fica no cofre do Windows. Salvar a chave não ativa o serviço."
+                "A chave fica no cofre do sistema. Salvar a chave não ativa o serviço."
             },
         );
         if active == Some(selected) {

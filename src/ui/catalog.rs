@@ -116,7 +116,7 @@ impl Panel {
         } else {
             preferences::hint(
                 ui,
-                "Ative para ouvir e transcrever de novo neste PC. O prazo inicial é de 7 dias.",
+                "Ative para ouvir e transcrever de novo neste dispositivo. O prazo inicial é de 7 dias.",
             );
         }
         ui.add_space(16.);
@@ -211,7 +211,7 @@ impl Panel {
                         }
                         if self.catalog.removing == Some(model) && !active {
                             ui.horizontal_wrapped(|ui| {
-                                ui.label("Remover este modelo do PC?");
+                                ui.label("Remover este modelo do dispositivo?");
                                 if ui.button("Cancelar").clicked() {
                                     self.catalog.removing = None;
                                 }

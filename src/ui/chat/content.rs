@@ -91,9 +91,9 @@ impl Chat {
                         ui.label(if job.sent {
                             "Aguardando o serviço…"
                         } else if self.service.is_some() {
-                            "Conferindo fontes no PC…"
+                            "Conferindo fontes no dispositivo…"
                         } else {
-                            "Consultando no PC…"
+                            "Consultando no dispositivo…"
                         });
                     });
                 }

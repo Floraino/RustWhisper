@@ -136,19 +136,25 @@ impl Panel {
                 }
             });
         } else {
-            ui.label(title("Traga suas notas e ditados para este PC", 16.));
-            ui.label("Encerre o OpenWhispr pela bandeja. Vamos fazer uma cópia temporária em memória, sem alterar o arquivo original.");
+            ui.label(title(
+                "Traga suas notas e ditados para este dispositivo",
+                16.,
+            ));
+            ui.label("Encerre o OpenWhispr. Vamos fazer uma cópia temporária em memória, sem alterar o arquivo original.");
             ui.add_space(6.);
             ui.label(RichText::new("Só entram itens de uma área pessoal identificável. Você confere a seleção antes de salvar.").color(muted(ui)));
             ui.add_space(12.);
             ui.horizontal_wrapped(|ui| {
                 let (rect, _) = ui.allocate_exact_size(vec2(194., 36.), egui::Sense::hover());
-                if primary(ui, rect, "Conferir neste PC") {
-                    if let Some(folder) = std::env::var_os("APPDATA") {
-                        self.transfer.read(
-                            PathBuf::from(folder).join("open-whispr/transcriptions.db"),
-                            ui.ctx(),
-                        );
+                if primary(ui, rect, "Conferir neste dispositivo") {
+                    #[cfg(windows)]
+                    let folder = std::env::var_os("APPDATA").map(PathBuf::from);
+                    #[cfg(target_os = "macos")]
+                    let folder = std::env::var_os("HOME")
+                        .map(|h| PathBuf::from(h).join("Library/Application Support"));
+                    if let Some(folder) = folder {
+                        self.transfer
+                            .read(folder.join("open-whispr/transcriptions.db"), ui.ctx());
                     } else {
                         self.transfer.error =
                             "Pasta indisponível. Selecione o arquivo manualmente.".into();
@@ -166,9 +172,13 @@ impl Panel {
             });
             ui.add_space(6.);
             ui.label(
-                RichText::new(r"Arquivo padrão em %APPDATA%\open-whispr\transcriptions.db")
-                    .size(12.)
-                    .color(muted(ui)),
+                RichText::new(if cfg!(target_os = "macos") {
+                    "Arquivo padrão em ~/Library/Application Support/open-whispr/transcriptions.db"
+                } else {
+                    r"Arquivo padrão em %APPDATA%\open-whispr\transcriptions.db"
+                })
+                .size(12.)
+                .color(muted(ui)),
             );
         }
     }

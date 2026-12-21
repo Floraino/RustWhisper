@@ -191,9 +191,9 @@ impl Chat {
         egui::ComboBox::from_id_salt("service")
             .width(104.)
             .truncate()
-            .selected_text(self.service.map_or("Neste PC", Provider::name))
+            .selected_text(self.service.map_or("Neste dispositivo", Provider::name))
             .show_ui(ui, |ui| {
-                ui.selectable_value(&mut self.service, None, "Neste PC · Qwen3 4B");
+                ui.selectable_value(&mut self.service, None, "Neste dispositivo · Qwen3 4B");
                 ui.label(
                     RichText::new("Nuvem com confirmação")
                         .size(12.)

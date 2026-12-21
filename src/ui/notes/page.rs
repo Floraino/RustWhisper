@@ -288,7 +288,7 @@ impl Notebook {
             }
             if self.job.is_some() {
                 ui.spinner();
-                ui.label("Processando no PC…");
+                ui.label("Processando no dispositivo…");
             } else {
                 ui.menu_button("IA local", |ui| {
                     ui.label("Qwen3 4B  ·  Até 8 KB");

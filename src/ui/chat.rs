@@ -187,7 +187,7 @@ impl Panel {
             egui::ScrollArea::vertical().show(ui, |ui| {
                 Frame::new().inner_margin(18).show(ui, |ui| {
                     ui.set_width(ui.available_width());
-                    ui.label(title("Ditando uma pergunta neste PC", 18.));
+                    ui.label(title("Ditando uma pergunta neste dispositivo", 18.));
                     self.recorder(ui);
                 });
             });

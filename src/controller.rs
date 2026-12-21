@@ -17,7 +17,7 @@ use rustwhisper::{
     audio::Recorder,
     engine::{self, RATE, Request},
     history::{Entry, History, Stats, backup},
-    windows::{self, Shortcut, Target},
+    platform::{self, Shortcut, Target},
 };
 use std::{
     sync::{
@@ -131,7 +131,7 @@ pub struct Controller {
     pub focused_field: Arc<std::sync::atomic::AtomicI64>,
     pub updates: Receiver<Update>,
     pub calendar: Sender<meeting::agenda::Edit>,
-    pub hotkey: Option<windows::Hotkey>,
+    pub hotkey: Option<platform::Hotkey>,
     pub live: Arc<Mutex<Live>>,
     pub desktop: crate::desktop::Desktop,
 }
@@ -154,7 +154,7 @@ impl Controller {
         let panel = desktop.panel;
         let keys = actions.clone();
         let selected = focused_field.clone();
-        let hotkey = windows::listen(initial.settings.shortcut, move |down, target| {
+        let hotkey = platform::listen(initial.settings.shortcut, move |down, target| {
             let id = note::input_target(
                 target.is_some(),
                 panel.foreground(),

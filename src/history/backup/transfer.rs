@@ -142,7 +142,7 @@ impl History {
             Task::Restore(view) => {
                 ensure!(
                     view.revision == revision(&tx)?,
-                    "Os dados deste PC mudaram. Abra a prévia novamente."
+                    "Os dados deste dispositivo mudaram. Abra a prévia novamente."
                 );
                 let safety = safety_copy(&tx, root, &view.password)
                     .context("Falha ao guardar a cópia de segurança. Confira o espaço livre. Seus dados foram mantidos.")?;

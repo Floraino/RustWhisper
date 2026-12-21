@@ -163,7 +163,7 @@ impl Form {
             compare(ui, &preview.current, &preview.incoming);
             hint(ui, &preview.path.display().to_string());
             ui.add_space(8.);
-            ui.label("O RustWhisper salvará e verificará uma cópia dos dados atuais neste PC, inclusive dos áudios válidos, com a mesma senha do arquivo.");
+            ui.label("O RustWhisper salvará e verificará uma cópia dos dados atuais neste dispositivo, inclusive dos áudios válidos, com a mesma senha do arquivo.");
             hint(
                 ui,
                 "Os áudios vencidos ficam fora da restauração. As cópias guardadas não expiram.",
@@ -175,7 +175,7 @@ impl Form {
             ui.add_space(8.);
             ui.checkbox(
                 &mut self.confirmed,
-                "Quero substituir os dados deste PC pelos do arquivo.",
+                "Quero substituir os dados deste dispositivo pelos do arquivo.",
             );
             return ui
                 .horizontal_wrapped(|ui| {
@@ -210,7 +210,7 @@ impl Form {
         if self.restore {
             hint(
                 ui,
-                "Confira o conteúdo do arquivo .rwb antes de substituir os dados deste PC.",
+                "Confira o conteúdo do arquivo .rwb antes de substituir os dados deste dispositivo.",
             );
             if ui.button("Escolher backup…").clicked() {
                 match choose(false) {
@@ -229,7 +229,7 @@ impl Form {
         } else {
             hint(
                 ui,
-                "Leve ditados, notas, reuniões, chats, estatísticas, dicionário, atalhos e preferências. Chaves, permissões, conexões e motores de IA ficam neste PC.",
+                "Leve ditados, notas, reuniões, chats, estatísticas, dicionário, atalhos e preferências. Chaves, permissões, conexões e motores de IA ficam neste dispositivo.",
             );
             ui.add_space(8.);
             preferences::group(ui, "Incluir gravações", |ui| {
@@ -311,7 +311,7 @@ fn compare(ui: &mut Ui, here: &Counts, file: &Counts) {
         egui::Grid::new("backup-preview")
             .spacing(vec2(16., 6.))
             .show(ui, |ui| {
-                for label in ["Conteúdo", "Neste PC", "No arquivo"] {
+                for label in ["Conteúdo", "Neste dispositivo", "No arquivo"] {
                     ui.label(title(label, 14.));
                 }
                 ui.end_row();

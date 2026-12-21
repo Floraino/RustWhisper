@@ -13,7 +13,7 @@ use ab_glyph::FontArc;
 use layout::{Hit, Rect, hit, layout, place};
 use rustwhisper::{
     float_window::{Area, Event, Frame},
-    windows::Target,
+    platform::Target,
 };
 use std::time::{Duration, Instant};
 

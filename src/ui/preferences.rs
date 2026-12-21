@@ -1,6 +1,9 @@
 use super::*;
-use rustwhisper::windows::Shortcut;
+use rustwhisper::platform::Shortcut;
+#[cfg(windows)]
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_F1, VK_RCONTROL};
+#[cfg(target_os = "macos")]
+const VK_F1: u16 = 0x70;
 
 pub(super) const PRIVACY: usize = 5;
 
@@ -23,7 +26,10 @@ fn candidate(key: egui::Key, m: egui::Modifiers) -> anyhow::Result<Shortcut> {
 impl Panel {
     pub(super) fn finish_binding(&mut self, new: Option<Shortcut>) {
         self.binding = false;
-        self.right_ctrl = false;
+        #[cfg(windows)]
+        {
+            self.right_ctrl = false;
+        }
         let Some(h) = &self.controller.hotkey else {
             return;
         };
@@ -65,12 +71,18 @@ impl Panel {
                 }
             })
         });
-        let right = unsafe { GetAsyncKeyState(VK_RCONTROL.into()) } < 0;
-        let old = old.filter(|shortcut| shortcut.code() >> 16 != u32::from(VK_RCONTROL));
-        let key = pressed.or_else(|| old.map(Ok)).or_else(|| {
-            (self.right_ctrl && !right).then(|| Shortcut::new(false, false, false, VK_RCONTROL))
-        });
-        self.right_ctrl = right && key.is_none();
+        #[cfg(target_os = "macos")]
+        let key = old.map(Ok).or(pressed);
+        #[cfg(windows)]
+        let key = {
+            let right = unsafe { GetAsyncKeyState(VK_RCONTROL.into()) } < 0;
+            let old = old.filter(|shortcut| shortcut.code() >> 16 != u32::from(VK_RCONTROL));
+            let key = pressed.or_else(|| old.map(Ok)).or_else(|| {
+                (self.right_ctrl && !right).then(|| Shortcut::new(false, false, false, VK_RCONTROL))
+            });
+            self.right_ctrl = right && key.is_none();
+            key
+        };
         match key {
             Some(Ok(k)) => self.finish_binding(Some(k)),
             Some(Err(e)) => self.feedback = e.to_string(),
@@ -227,7 +239,7 @@ impl Panel {
         egui::ScrollArea::vertical().id_salt(("prefs",self.tab)).show(&mut inner,|ui|{
             ui.set_width(ui.available_width());
             ui.label(title(if self.tab == PRIVACY {"Privacidade e dados"} else {labels[self.tab]},18.));
-            hint(ui,["Ajuste o tema, a bolinha e a correção do ditado.","Escolha como começar e terminar um ditado.","Controle a inicialização e os dados deste computador.","Escolha o modelo do Whisper para ditar neste PC.","Escolha onde finalizar os ditados e gerencie suas chaves.", "Crie um arquivo protegido ou restaure um backup neste computador."][self.tab]);
+            hint(ui,["Ajuste o tema, a bolinha e a correção do ditado.","Escolha como começar e terminar um ditado.","Controle a inicialização e os dados deste computador.","Escolha o modelo do Whisper para ditar neste dispositivo.","Escolha onde finalizar os ditados e gerencie suas chaves.", "Crie um arquivo protegido ou restaure um backup neste computador."][self.tab]);
             ui.add_space(16.);
             if self.tab>=2 && !self.live.meeting.can_start(self.live.stage){
                 ui.label("Conclua o ditado ou a reunião antes de alterar estas opções.");
@@ -273,15 +285,15 @@ impl Panel {
                 4=>self.providers(ui),
                 PRIVACY => self.backup_panel(ui),
                 _=>{
-                    group(ui,"Iniciar com o Windows",|ui|{
-                        if let Ok(enabled)=self.startup && toggle(ui, "autostart", "início com o Windows", enabled){
+                    group(ui,"Iniciar com o sistema",|ui|{
+                        if let Ok(enabled)=self.startup && toggle(ui, "autostart", "início com o sistema", enabled){
                             match startup::set(!enabled){
                                 Ok(())=>{self.startup=Ok(!enabled);self.feedback.clear();}
                                 Err(e)=>self.feedback=e.to_string(),
                             }
                         }
                     });
-                    hint(ui,"Ao entrar no Windows, abrir só a bolinha e a bandeja, com o microfone desligado.");
+                    hint(ui,"Ao entrar, abrir em segundo plano com a bolinha visível e o microfone desligado.");
                     if let Err(e)=&self.startup{ui.label(e);}
                     ui.add_space(20.);
                     self.retention(ui);
@@ -344,9 +356,13 @@ impl Panel {
         }
         let help = if self.binding {
             "Pressione o novo atalho. Esc cancela."
+        } else if cfg!(target_os = "macos") && !self.registered() {
+            "Libere o RustWhisper em Privacidade e Segurança → Acessibilidade e reabra o app. Você também pode usar a bolinha."
+        } else if cfg!(target_os = "macos") {
+            "Use Globo/Fn, F1 a F20 ou Ctrl ou Option com letra ou número. Se o Globo abrir emojis, selecione Não fazer nada nos ajustes de Teclado."
         } else if !self.registered() {
             "Atalho indisponível. Escolha outro ou use o botão Ditar."
-        } else if settings.shortcut.code() >> 16 == u32::from(VK_RCONTROL) {
+        } else if settings.shortcut.code() >> 16 == 0xa3 {
             "Ctrl direito também grava ao copiar ou colar com essa tecla."
         } else {
             "Use Ctrl direito, F1 a F24 ou combine Ctrl ou Alt com uma letra ou número."
@@ -388,7 +404,7 @@ impl Panel {
             for text in [format!("No seu editor, use {key} ou clique na bolinha para começar."),
                 "O quadrado para a gravação para você revisar. O X da bolinha descarta o ditado.".into(),
                 "Colar insere texto. Enviar também pressiona Enter. Confira o campo ativo antes de enviar.".into(),
-                format!("Use Ctrl+{} para pesquisar. Fechar o painel mantém a bolinha. Clique com o botão direito na bolinha para abrir Reuniões. Para encerrar, escolha Sair na bandeja.",search_key(key).name())]{
+                format!("Use Ctrl+{} para pesquisar. Fechar o painel mantém a bolinha. Clique com o botão direito na bolinha para abrir Reuniões. Para encerrar, escolha Sair no menu do RustWhisper.",search_key(key).name())]{
                 ui.add_space(9.);
                 ui.label(text);
             }
@@ -483,7 +499,7 @@ fn shortcut_keys_include_function_keys_and_digits_but_not_bare_letters() {
     use egui::{Key, Modifiers};
     assert_eq!(
         candidate(Key::F9, Modifiers::CTRL | Modifiers::ALT).unwrap(),
-        Shortcut::default()
+        Shortcut::new(true, true, false, 0x78).unwrap()
     );
     assert_eq!(
         candidate(Key::Num6, Modifiers::CTRL).unwrap().to_string(),

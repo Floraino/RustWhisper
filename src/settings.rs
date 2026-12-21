@@ -2,7 +2,7 @@ use crate::{
     cloud::Provider,
     engine,
     models::{self, Model},
-    windows::Shortcut,
+    platform::Shortcut,
 };
 use anyhow::{Result, ensure};
 use rusqlite::{Connection, params};
@@ -194,6 +194,19 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn phase_13_shortcuts_keep_their_wire_format() -> Result<()> {
+        let here = Settings::default();
+        let special = here.with_portable(b"[10682368,true,[1,1],true,5]")?;
+        assert_eq!(special.shortcut.code(), 0xa3 << 16);
+        #[cfg(target_os = "macos")]
+        assert_eq!(special.shortcut, Shortcut::default());
+        let combo = here.with_portable(b"[7864323,false,[1,1],true,5]")?;
+        assert_eq!(combo.shortcut, Shortcut::new(true, true, false, 0x78)?);
+        assert!(here.with_portable(b"[10682369,true,[1,1],true,5]").is_err());
+        Ok(())
+    }
 
     #[test]
     fn only_portable_choices_cross_devices() -> Result<()> {

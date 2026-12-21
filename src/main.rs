@@ -1,6 +1,7 @@
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod controller;
+#[cfg_attr(target_os = "macos", path = "desktop_macos.rs")]
 mod desktop;
 mod overlay;
 mod session;
@@ -11,7 +12,7 @@ use eframe::egui;
 
 fn main() -> eframe::Result {
     let tray = std::env::args_os().skip(1).any(|arg| arg == "--tray");
-    let Some(_instance) = rustwhisper::windows::instance::acquire(tray)
+    let Some(_instance) = rustwhisper::platform::instance::acquire(tray)
         .map_err(|e| eframe::Error::AppCreation(e.into()))?
     else {
         return Ok(());

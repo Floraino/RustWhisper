@@ -28,13 +28,14 @@ use eframe::egui::{
 use icons::{Icon, glyph, icon_button};
 use rustwhisper::{
     history::{Entry, Stats, backup::Outcome},
-    windows::startup,
+    platform::startup,
 };
 use std::time::{Duration, Instant};
 use theme::*;
 
-fn search_key(shortcut: rustwhisper::windows::Shortcut) -> egui::Key {
-    if shortcut == rustwhisper::windows::Shortcut::new(true, false, false, u16::from(b'K')).unwrap()
+fn search_key(shortcut: rustwhisper::platform::Shortcut) -> egui::Key {
+    if shortcut
+        == rustwhisper::platform::Shortcut::new(true, false, false, u16::from(b'K')).unwrap()
     {
         egui::Key::F
     } else {
@@ -115,6 +116,7 @@ pub struct Panel {
     unsaved: Vec<(String, Option<String>)>,
     confirming: Option<i64>,
     binding: bool,
+    #[cfg(windows)]
     right_ctrl: bool,
     feedback: String,
     changed: Instant,
@@ -127,6 +129,8 @@ pub struct Panel {
 
 impl Panel {
     pub fn new(cc: &eframe::CreationContext<'_>, tray: bool) -> Self {
+        #[cfg(target_os = "macos")]
+        let tray = tray || startup::at_login();
         let ctx = &cc.egui_ctx;
         fonts(ctx);
         // Uma abertura manual recebida ao criar a bandeja precisa prevalecer.
@@ -167,6 +171,7 @@ impl Panel {
             unsaved: vec![],
             confirming: None,
             binding: false,
+            #[cfg(windows)]
             right_ctrl: false,
             feedback: String::new(),
             changed: Instant::now(),

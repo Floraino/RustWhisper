@@ -1,5 +1,5 @@
 use super::*;
-use rustwhisper::windows::Shortcut;
+use rustwhisper::platform::Shortcut;
 
 #[test]
 fn searching_does_not_use_the_dictation_hotkey() {

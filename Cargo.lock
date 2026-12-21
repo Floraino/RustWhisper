@@ -3398,6 +3398,7 @@ dependencies = [
  "anyhow",
  "arboard",
  "bytemuck",
+ "cc",
  "cpal",
  "eframe",
  "hound",

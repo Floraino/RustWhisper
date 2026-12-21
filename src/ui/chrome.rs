@@ -385,7 +385,11 @@ impl Panel {
         }
         let speed = ui.style().animation_time;
         let close = if self.controller.desktop.can_hide() {
-            "Ocultar na bandeja"
+            if cfg!(target_os = "macos") {
+                "Ocultar na barra de menus"
+            } else {
+                "Ocultar na bandeja"
+            }
         } else {
             "Fechar"
         };

@@ -24,7 +24,7 @@ impl Panel {
             ui.label(title("Transcrever novamente", 18.));
             preferences::hint(
                 ui,
-                "Escolha um modelo instalado. A comparação acontece neste PC.",
+                "Escolha um modelo instalado. A comparação acontece neste dispositivo.",
             );
             ui.add_space(8.);
             if let Some(pending) = &c.pending {

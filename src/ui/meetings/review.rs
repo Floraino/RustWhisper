@@ -259,7 +259,7 @@ impl Panel {
             ui.horizontal_wrapped(|ui| {
                 ui.spinner();
                 ui.label(if analyzing {
-                    "Separando vozes neste PC…"
+                    "Separando vozes neste dispositivo…"
                 } else if let Some(j) = &review.job
                     && j.id == id
                 {

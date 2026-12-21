@@ -40,7 +40,7 @@ impl Panel {
         ui.label(title("Calendários", 19.));
         ui.label("Use um link privado iCalendar (.ics) para ver títulos e horários dos próximos sete dias. A agenda é opcional e a leitura é atualizada a cada 15 minutos.");
         ui.add_space(8.);
-        ui.label(RichText::new("Quem tiver o link poderá ler a agenda. Guarde o link em segredo. O RustWhisper o salva no cofre do Windows. Desconectar remove o link deste PC. Para revogar o acesso, use o provedor.").color(muted(ui)));
+        ui.label(RichText::new("Quem tiver o link poderá ler a agenda. Guarde o link em segredo. O RustWhisper o salva no cofre do sistema. Desconectar remove o link deste dispositivo. Para revogar o acesso, use o provedor.").color(muted(ui)));
         ui.add_space(14.);
         let mut edit = None;
         for (i, feed) in agenda::FEEDS.into_iter().enumerate() {

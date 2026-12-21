@@ -25,7 +25,7 @@ impl Review {
             } else if r.stale && has_summary {
                 "Os nomes ou as anotações mudaram. Gere outro resumo para atualizar o texto."
             } else {
-                "Confira os nomes, as decisões e os prazos gerados pelo Qwen neste PC."
+                "Confira os nomes, as decisões e os prazos gerados pelo Qwen neste dispositivo."
             };
             ui.label(RichText::new(message).color(muted(ui)));
             ui.add_space(10.);

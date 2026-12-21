@@ -52,7 +52,7 @@ impl Meetings {
                 self.refresh(ui.ctx());
             }
         });
-        for (i, source) in ["Microfone", "Áudio do PC"].iter().enumerate() {
+        for (i, source) in ["Microfone", "Áudio do sistema"].iter().enumerate() {
             ui.add_space(5.);
             ui.horizontal_wrapped(|ui| {
                 let mut enabled = !self.disabled[i];
@@ -66,13 +66,13 @@ impl Meetings {
                 );
                 self.disabled[i] = !enabled;
                 ui.add_enabled_ui(enabled, |ui| {
-                    let selected = self.selected[i].as_deref().unwrap_or("Padrão do Windows");
+                    let selected = self.selected[i].as_deref().unwrap_or("Padrão do sistema");
                     egui::ComboBox::from_id_salt(("dispositivo", i))
                         .width(ui.available_width().clamp(140., 500.))
                         .selected_text(selected)
                         .truncate()
                         .show_ui(ui, |ui| {
-                            ui.selectable_value(&mut self.selected[i], None, "Padrão do Windows");
+                            ui.selectable_value(&mut self.selected[i], None, "Padrão do sistema");
                             for name in &self.devices[i] {
                                 ui.selectable_value(
                                     &mut self.selected[i],
@@ -90,7 +90,7 @@ impl Meetings {
         ui.horizontal_wrapped(|ui| {
             let mut keep = self.days != 0;
             if ui
-                .checkbox(&mut keep, "Guardar trechos de áudio neste PC")
+                .checkbox(&mut keep, "Guardar trechos de áudio neste dispositivo")
                 .changed()
             {
                 self.days = if keep { 30 } else { 0 };
@@ -301,7 +301,7 @@ impl Panel {
             ui.add_space(10.);
             m.sources(ui);
             let hint=if rustwhisper::diarization::available(){
-                "Para separar até 8 vozes, o app usa uma cópia temporária do áudio neste PC e a apaga após a análise."
+                "Para separar até 8 vozes, o app usa uma cópia temporária do áudio neste dispositivo e a apaga após a análise."
             } else {
                 "Separação automática indisponível. Você poderá identificar as falas manualmente."
             };
@@ -313,7 +313,7 @@ impl Panel {
                 "Avise os participantes e peça autorização antes de iniciar."
             } else {
                 concat!(
-                    "Avise os participantes e peça autorização. O áudio do PC inclui ",
+                    "Avise os participantes e peça autorização. O áudio do sistema inclui ",
                     "outras vozes, músicas e notificações da saída escolhida."
                 )
             };
@@ -359,9 +359,9 @@ impl Panel {
         {
             self.send(Action::Detection(detect));
         }
-        ui.label(RichText::new("O Windows informa quando outro app usa o microfone. Só capturamos áudio ao clicar em Iniciar reunião.").color(muted(ui)));
+        ui.label(RichText::new("O sistema informa quando outro app usa o microfone. Só capturamos áudio ao clicar em Iniciar reunião.").color(muted(ui)));
         if !self.meetings.disabled[1] {
-            ui.label(RichText::new("Com o áudio do PC ativo, a reunião pode terminar ao sair da chamada ou após um minuto de silêncio.").color(muted(ui)));
+            ui.label(RichText::new("Com o áudio do sistema ativo, a reunião pode terminar ao sair da chamada ou após um minuto de silêncio.").color(muted(ui)));
         }
     }
 }

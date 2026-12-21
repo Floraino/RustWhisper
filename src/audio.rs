@@ -12,6 +12,8 @@ pub struct Recorder {
 
 impl Recorder {
     pub fn start() -> Result<Self> {
+        #[cfg(target_os = "macos")]
+        crate::capture::authorize_microphone()?;
         let device = cpal::default_host()
             .default_input_device()
             .context("Nenhum microfone disponível.")?;
@@ -58,7 +60,7 @@ impl Recorder {
                 },
                 None,
             )
-            .context("Não consegui abrir o microfone. Confira a permissão no Windows.")?;
+            .context("Não consegui abrir o microfone. Confira a permissão do sistema.")?;
         // A abertura do dispositivo pode aguardar permissão antes de enviar áudio.
         if let Ok(mut audio) = capture.lock() {
             audio.started = Instant::now();
