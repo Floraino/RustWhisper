@@ -15,9 +15,11 @@
 | [11 — Reuniões](11-reunioes/REVIEW.md) | Prévia 0.8.0 instalada | Sair na bandeja, reabrir e [conferir microfone e áudio do PC em chamada autorizada](../../README.md#reuniões) |
 | [12 — Inteligência de reuniões](12-inteligencia/REVIEW.md) | Prévia 0.9.0 instalada | Avanço solicitado. Sem retorno do teste manual [da chamada](../../README.md#reuniões) e [da revisão da reunião](../../README.md#depois-da-reunião) |
 | [13 — Backup e restauração](13-backup/REVIEW.md) | Prévia 0.10.0 instalada | Avanço solicitado. Sem retorno do teste manual da [prévia de backup](../../README.md#backup-e-restauração) |
-| 14 — macOS | Em alinhamento | Confirmar com Pedro o Mac de destino, o atalho, a restauração entre sistemas, o comportamento das reuniões e o teste da instalação pessoal |
+| [14 — macOS](14-macos/SPEC.md) | Em implementação | Preparar a instalação pessoal e validar no Mac e no Windows |
 
 ## Log
+
+- 2026-12-21 — Pedro confirmou as cinco escolhas da fase 14. [Decisões](../decisions/0014-macos.md) e [execução](14-macos/PLAN.md). GitHub reconferido em `34ff0ff1`.
 
 - 2026-12-21 — Pedro pediu o avanço para macOS. O GitHub e a referência local do OpenWhispr continuam em `34ff0ff1`. Conferi o [atalho Globo/Fn](https://github.com/OpenWhispr/openwhispr/blob/34ff0ff1f924b51e448237483fc3c46e6e3b1b23/src/utils/hotkeys.ts#L197-L205), o [conflito com a função da tecla no sistema](https://github.com/OpenWhispr/openwhispr/blob/34ff0ff1f924b51e448237483fc3c46e6e3b1b23/resources/macos-globe-listener.swift#L57-L64) e o [requisito de macOS 14.2 para capturar o som dos aplicativos](https://github.com/OpenWhispr/openwhispr/blob/34ff0ff1f924b51e448237483fc3c46e6e3b1b23/src/helpers/audioTapManager.js#L39-L42). O [backup atual](../../src/settings.rs#L55-L76) codifica o atalho do Windows. Este ambiente só tem o alvo Rust de Windows instalado. Sem execução no Mac ou alteração do aplicativo nesta rodada.
 

@@ -34,6 +34,8 @@ Na fase 12, Pedro confirmou modelos locais para separar até oito vozes por reun
 
 Na fase 13, Pedro confirmou arquivo protegido por senha, gravações opcionais, prévia e substituição com cópia de segurança. Levar conteúdo, estatísticas, atalhos e preferências portáteis. Manter permissões e integrações no computador de destino. Ver [ADR 0013](decisions/0013-backup-portatil.md).
 
+Na fase 14, levar o mesmo aplicativo ao Mac com Apple Silicon e macOS 14.2 ou mais recente. Instalação pessoal, ditado com Globo/Fn, reuniões confirmadas e troca manual de backup entre os sistemas. Ver [ADR 0014](decisions/0014-macos.md).
+
 ## Dados
 
 SQLite fora do OneDrive. Textos e notas persistem até exclusão. Quando a retenção de áudio estiver ativa, os prazos iniciais serão 7 dias para ditados e 30 para reuniões, configuráveis. Gravar ditados é opcional e começa desligado. Na fase 08 o prazo vai de 1 a 90 dias. É possível ouvir e refazer a transcrição no PC. Backup manual entre dispositivos antes de sincronização automática futura. Não copiar chaves em backups.
