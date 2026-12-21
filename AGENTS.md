@@ -22,14 +22,14 @@ Ditado pessoal em português que insere texto no aplicativo em uso. Histórico, 
 | Função | Provedor | Credencial |
 |---|---|---|
 | Baixar modelo e motor | Hugging Face e GitHub | Nenhuma |
-| IA local | Whisper e Ollama (opcional, correção e notas) | Nenhuma |
+| IA local | Whisper e Ollama (opcional, correção, notas e chat) | Nenhuma |
 | Transcrição externa opcional | Groq e OpenAI, apenas áudio final | Chaves do usuário no cofre do Windows |
-| Chat futuro | OpenRouter, apenas gestão da chave em 08 | Cofre do Windows |
+| Chat externo opcional | Groq, OpenAI e OpenRouter, com prévia e confirmação por pergunta | Cofre do Windows |
 
 ## Regras de arquitetura (não negociáveis)
 
 - Separar as partes de Windows e macOS da lógica de ditado. Manter interface em pt-BR, com teclado, acessibilidade e temas claro e escuro.
-- Áudio e texto ficam locais por padrão. A nuvem para o áudio final exige ativação explícita após aviso. Prévia e comparação são locais. Nunca usar a nuvem para recuperar uma falha local.
+- Áudio e texto ficam locais por padrão. A nuvem para o áudio final exige ativação explícita após aviso. A prévia de voz e a comparação são locais. No chat, só transmitir a pergunta e suas fontes após confirmação individual conforme o ADR 0010. Nunca transmitir o áudio da pergunta. Nunca usar a nuvem para recuperar uma falha local.
 - Não registrar fala, texto ditado ou segredos em logs. Dados, modelos e binários ficam fora da árvore sincronizada do OneDrive.
 - A importação explícita cria uma cópia em memória do OpenWhispr fechado, sem alterar o original. Só salvar após a confirmação da prévia. Nunca acessar a base real em testes.
 
@@ -54,7 +54,7 @@ cargo build --release
 
 ## Testes onde TDD é obrigatório
 
-Transcrição, ciclo de gravação, perda de foco, descarte de áudio, histórico, notas, importação, contagem, dicionário, atalhos de voz, correção, inserção multilinha, exclusão, credenciais, permissões e qualquer custo externo. Usar dados sintéticos. Não ligar o microfone em testes automatizados.
+Transcrição, ciclo de gravação, perda de foco, descarte de áudio, histórico, notas, importação, busca de fontes, autorização do chat e isolamento da pergunta por voz, contagem, dicionário, atalhos de voz, correção, inserção multilinha, exclusão, credenciais, permissões e qualquer custo externo. Usar dados sintéticos. Não ligar o microfone em testes automatizados.
 
 ## Fora de escopo (não implemente sem pedir)
 

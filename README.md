@@ -1,6 +1,6 @@
 # RustWhisper
 
-A prévia 0.6.0 para Windows 11 reúne as fases 01 a 09. Por padrão, o reconhecimento é local e em português. Use a bolinha ou o atalho para iniciar. A fala ambiente sozinha não liga o microfone.
+A prévia 0.7.0 para Windows 11 reúne as fases 01 a 10. Por padrão, o reconhecimento é local e em português. Use a bolinha ou o atalho para iniciar. A fala ambiente sozinha não liga o microfone.
 
 ## Primeiro teste
 
@@ -40,7 +40,7 @@ Alguns editores, campos web da mesma janela, jogos e aplicativos com privilégio
 
 ## Nuvem opcional
 
-O ditado funciona sem chave. Em **Configurações → Nuvem**, você pode salvar uma chave de API no cofre do Windows. Salvar uma chave é uma ação separada de ativar um serviço. OpenRouter fica reservado para o chat futuro.
+O ditado funciona sem chave. Em **Configurações → Nuvem**, você pode salvar uma chave de API no cofre do Windows. Salvar uma chave é uma ação separada de ativar um serviço. O OpenRouter pode ser usado no chat.
 
 Ao ativar [Groq](https://console.groq.com/docs/speech-to-text) ou [OpenAI](https://developers.openai.com/api/docs/guides/speech-to-text), a prévia continua local. Ao parar de falar pelo atalho ou por um controle do ditado, o aplicativo envia o áudio completo ao provedor escolhido, inclusive ao parar para revisar ou atingir o limite da gravação. Isso pode gerar cobrança mesmo que você descarte o texto depois. Cancelar durante a gravação evita o envio. Uma vez iniciado o envio, cancelar interrompe novas leituras, mas os dados já transmitidos podem ter chegado ao serviço.
 
@@ -55,9 +55,19 @@ Se a nuvem falhar, o aplicativo tenta terminar com o modelo local. Para desativa
 5. Para importar, encerre o OpenWhispr pela bandeja. Em **Notas → Importar do OpenWhispr**, clique em **Conferir neste PC** ou escolha o arquivo `transcriptions.db` do OpenWhispr 1.12.7. Se usar um arquivo copiado, faça a cópia depois de encerrar o programa. O RustWhisper cria uma cópia temporária em memória e mostra as quantidades e exemplos. Você pode cancelar. Apenas **Confirmar importação** grava os itens.
 6. A importação considera uma área pessoal identificável. Contas ou áreas ambíguas bloqueiam a leitura. Registros apagados, compartilhados, incompletos ou de autoria incerta podem ficar de fora. Limites de 512 MiB no arquivo, 100 mil registros e 64 MiB de textos. As datas usam o horário local. Áudios, contas, chaves e estatísticas ficam de fora. Repetir traz registros novos, preserva suas edições e não restaura textos já importados e apagados.
 
+## Chat com fontes
+
+1. Em **Chat**, escolha uma sugestão ou escreva uma pergunta. Use **Enter** para consultar e **Shift+Enter** para pular uma linha. Em **Notas → Perguntar**, a consulta começa limitada à nota aberta.
+2. O filtro inicial considera notas e ditados, inclusive os importados. Escolha uma pasta com suas subpastas, uma nota ou um período de criação. Os últimos 7 e 30 dias incluem hoje. No período geral, “hoje” e “ontem” também funcionam na pergunta.
+3. A busca no PC procura palavras mesmo sem acentos, tarefas e trechos relevantes. Cada pergunta aceita até 2 KiB. O chat usa até cinco registros, com um trecho por registro de até 1.000 bytes. A busca pode deixar de fora sinônimos, parte de uma nota longa ou tarefas mais antigas. No filtro geral, perguntas curtas como “E quando?” podem retomar os trechos ainda disponíveis da resposta anterior. Apenas a pergunta atual e as fontes entram no pedido à IA.
+4. Confira a data e o trecho embaixo da resposta. Clique no título para abrir a nota ou ler o ditado. Se a IA não tiver como responder, experimente usar uma palavra do registro ou selecionar a nota. A IA pode interpretar um trecho errado.
+5. Para perguntar por voz, clique no microfone do chat. A prévia usa o Whisper local. Pare, revise e só então envie. O áudio e a pergunta ficam fora do histórico de ditados e das estatísticas. Cancelar a gravação descarta a fala. Uma pergunta enviada fica no histórico de conversas.
+6. Use **Pesquisar chats**, **Arquivar**, **Restaurar** ou **Excluir**. Na janela estreita, abra **Conversas** para ver a lista. Excluir uma nota permite apagar junto as conversas que a citaram, inclusive as arquivadas. Se mantiver as conversas, as respostas ainda podem reproduzir informações da nota. Excluir um ditado também remove seu cartão de fonte e preserva as conversas e os totais.
+7. **Neste PC** usa o Qwen3 4B local. Para usar uma chave própria, guarde-a em **Configurações → Nuvem** e escolha o serviço no chat. Confira a prévia de cada pergunta antes do envio. O serviço pode cobrar. O [OpenRouter](https://openrouter.ai/docs/guides/routing/provider-selection) encaminha a consulta à OpenAI. Os serviços diretos são [Groq](https://console.groq.com/docs/model/openai/gpt-oss-120b) e [OpenAI](https://developers.openai.com/api/docs/models/gpt-5.4-mini). Ao cancelar uma pergunta local, a resposta é descartada e o modelo pode continuar ocupado por algum tempo. Cancelar depois de enviar à nuvem pode não impedir a transmissão ou a cobrança. Uma falha local nunca inicia um envio externo.
+
 ## Onde ficam os dados
 
-O programa guarda as notas, o dicionário, os textos, as preferências e os totais diários em `%LOCALAPPDATA%\RustWhisper\history.sqlite3`. A base é local e não tem senha própria. Excluir um texto mantém os totais. A lista mostra 50 registros por página. Zerar estatísticas em **Configurações → Sistema** pede confirmação, apaga os totais e preserva os textos. Cada ditado dura até dez minutos. Se a gravação estiver ativa, o áudio aceito fica na mesma base, sem senha adicional. Cada minuto usa cerca de 1,92 MB. Após exclusão, o SQLite pode reutilizar o espaço sem reduzir o arquivo.
+O programa guarda conversas, trechos citados, notas, o dicionário, os textos, as preferências e os totais diários em `%LOCALAPPDATA%\RustWhisper\history.sqlite3`. A base é local e não tem senha própria. Excluir um texto mantém os totais. A lista mostra 50 registros por página. Zerar estatísticas em **Configurações → Sistema** pede confirmação, apaga os totais e preserva os textos. Cada ditado dura até dez minutos. Se a gravação estiver ativa, o áudio aceito fica na mesma base, sem senha adicional. Cada minuto usa cerca de 1,92 MB. Após exclusão, o SQLite pode reutilizar o espaço sem reduzir o arquivo.
 
 O teste sintético usa um arquivo independente em `bench\pt.wav`. O OpenWhispr não precisa ser fechado nem ter seus dados importados.
 
@@ -72,7 +82,7 @@ cargo build --release --locked
 Copy-Item -LiteralPath "$env:CARGO_TARGET_DIR\release\rustwhisper.exe" -Destination "$env:LOCALAPPDATA\RustWhisper\RustWhisper.exe"
 ```
 
-Para instalar a revisão opcional pelo PowerShell 7, rode `.\scripts\setup-correction.ps1` com internet. O script verifica o pacote portátil do [Ollama 0.40.25](https://github.com/ollama/ollama/releases/tag/v0.40.25) e a versão de [Qwen3 4B](https://ollama.com/library/qwen3:4b) em `%LOCALAPPDATA%\RustWhisper`. Nenhum serviço de inicialização é criado. O teste `local_corrector` requer essa instalação.
+Para instalar o modelo local de revisão, notas e chat pelo PowerShell 7, rode `.\scripts\setup-correction.ps1` com internet. O script verifica o pacote portátil do [Ollama 0.40.25](https://github.com/ollama/ollama/releases/tag/v0.40.25) e a versão de [Qwen3 4B](https://ollama.com/library/qwen3:4b) em `%LOCALAPPDATA%\RustWhisper`. Nenhum serviço de inicialização é criado. O teste `local_corrector` requer essa instalação.
 
 Use **Sair** na bandeja antes de substituir o executável. O teste de voz artificial requer uma voz pt-BR do Windows e o teste da ponte usa Python 3. O conjunto completo baixa o Tiny em uma pasta temporária. Os testes da nuvem usam um servidor local e uma chave artificial em um registro temporário do cofre.
 

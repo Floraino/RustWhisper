@@ -11,9 +11,12 @@
 | [07 — Dicionário e correção](07-dicionario/REVIEW.md) | Prévia 0.4.0 instalada | Reabrir após Sair na bandeja e [testar os atalhos](../../README.md#dicionário-e-atalhos-de-voz) |
 | [08 — Modelos e retenção](08-modelos/REVIEW.md) | Prévia 0.5.0 instalada | Avanço autorizado por Pedro |
 | [09 — Notas e importação](09-notas/REVIEW.md) | Prévia 0.6.0 instalada | Reabrir após Sair na bandeja e [conferir Notas](../../README.md#notas-e-importação) |
-| [10 — Chat com fontes](10-chat/SPEC.md) | Em desenvolvimento | Validar as cinco escolhas de Pedro e parar para o teste manual |
+| [10 — Chat com fontes](10-chat/REVIEW.md) | Prévia 0.7.0 instalada | Sair pela bandeja, reabrir e [testar o chat](../../README.md#chat-com-fontes) |
+| 11 e 12 — Reuniões | Aguardando o teste manual de 09 e 10 | Alinhar a fase 11 com Pedro após o teste |
 
 ## Log
+
+- 2026-12-20 — Fase 10 entregue em `%LOCALAPPDATA%\RustWhisper\RustWhisper.exe` com cópia 0.6.0 conferida e processo anterior mantido. Chat local sobre notas e ditados, fontes com data, filtros, histórico e pergunta por voz como rascunho. Cada consulta externa exige prévia e confirmação. Duas revisões independentes, 219 testes aprovados, Qwen3 4B no PC e telas em dois temas. Amostra de 41,03 MiB de memória física privada na bandeja antes de carregar modelos. Sem acesso ao histórico pessoal, microfone real ou chamada paga. Parada para o teste manual de Notas e Chat antes de reuniões.
 
 - 2026-12-20 — Pedro confirmou as cinco escolhas de 10. O chat começa local e cada envio à nuvem exige aprovação na prévia.
 
