@@ -214,9 +214,9 @@ impl Art<'_> {
             canvas.text("Colar", x - 17., y + 5.5, 16.5, label);
             let x = w - 104.;
             let fill = if self.hovered == Some(Hit::Send) {
-                [85, 136, 240, 255]
+                [52, 100, 214, 255]
             } else {
-                BLUE
+                [61, 111, 224, 255]
             };
             canvas.rect(
                 [x - 43., y - 16., 86., 32.],

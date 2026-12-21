@@ -185,7 +185,13 @@ impl Panel {
         let w = (bar.width() - 440.).clamp(32., 340.);
         let left = (bar.center().x - w / 2.).min(bar.right() - 236. - w);
         let search = center(left + w / 2., w);
-        let r = control(ui, search, "search", "Pesquisar ditados (Ctrl+K)");
+        let key = search_key(self.live.settings.shortcut).name();
+        let r = control(
+            ui,
+            search,
+            "search",
+            &format!("Pesquisar ditados (Ctrl+{key})"),
+        );
         let k = motion(ui, r.id, r.hovered(), 0.15);
         ui.painter().rect(
             search,
@@ -215,7 +221,7 @@ impl Panel {
                 ui.painter().text(
                     chip.center(),
                     Align2::CENTER_CENTER,
-                    "Ctrl + K",
+                    format!("Ctrl + {key}"),
                     bold(10.),
                     muted(ui),
                 );

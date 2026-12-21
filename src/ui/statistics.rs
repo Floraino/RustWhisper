@@ -211,6 +211,16 @@ fn activity(ui: &mut Ui, stats: &Stats) {
         .unwrap_or(last)
         .min(last);
     if grid.has_focus() {
+        ui.memory_mut(|m| {
+            m.set_focus_lock_filter(
+                grid.id,
+                egui::EventFilter {
+                    horizontal_arrows: true,
+                    vertical_arrows: true,
+                    ..Default::default()
+                },
+            )
+        });
         for (key, delta) in [
             (egui::Key::ArrowLeft, -7),
             (egui::Key::ArrowRight, 7),
@@ -272,7 +282,11 @@ fn activity(ui: &mut Ui, stats: &Stats) {
     if grid.has_focus() {
         ui.data_mut(|d| d.insert_temp(grid.id, index));
     }
-    let day = &days[hover.unwrap_or(index)];
+    let day = &days[if grid.has_focus() {
+        index
+    } else {
+        hover.unwrap_or(index)
+    }];
     let text = format!(
         "{} · {} {}",
         history::local_date(&day.date),

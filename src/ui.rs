@@ -4,6 +4,8 @@ mod history;
 mod icons;
 mod preferences;
 mod statistics;
+#[cfg(test)]
+mod tests;
 mod theme;
 
 use crate::{
@@ -21,6 +23,15 @@ use rustwhisper::{
 };
 use std::time::{Duration, Instant};
 use theme::*;
+
+fn search_key(shortcut: rustwhisper::windows::Shortcut) -> egui::Key {
+    if shortcut == rustwhisper::windows::Shortcut::new(true, false, false, u16::from(b'K')).unwrap()
+    {
+        egui::Key::F
+    } else {
+        egui::Key::K
+    }
+}
 
 pub fn icon() -> egui::IconData {
     let mut rgba = Vec::with_capacity(64 * 64 * 4);
@@ -129,6 +140,10 @@ impl Panel {
         }
     }
     fn open(&mut self, dialog: Dialog) {
+        if dialog == Dialog::Search && self.live.stage != Stage::Idle {
+            self.notify("Conclua o ditado antes de pesquisar.");
+            return;
+        }
         if self.binding {
             self.finish_binding(None);
         }
@@ -189,6 +204,8 @@ impl Panel {
                     self.offset = 0;
                     if self.dialog == Dialog::Search {
                         self.search.offset = 0;
+                        self.search.entries.clear();
+                        self.search.waiting = true;
                         self.send(Action::Find(Some(self.search.query.clone()), 0));
                     }
                 }
@@ -336,6 +353,11 @@ impl Panel {
 impl eframe::App for Panel {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.receive(ctx);
+        if self.live.stage == Stage::Idle
+            && ctx.input(|i| i.events.contains(&egui::Event::WindowFocused(true)))
+        {
+            self.send(Action::CheckDay(self.stats.today.clone()));
+        }
         if std::mem::take(&mut self.hide_once) && self.controller.desktop.can_hide() {
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
         }
@@ -351,7 +373,12 @@ impl eframe::App for Panel {
             } else if self.live.stage != Stage::Idle {
                 self.send(Action::Cancel);
             }
-        } else if ctx.input_mut(|i| i.consume_key(egui::Modifiers::CTRL, egui::Key::K)) {
+        } else if ctx.input_mut(|i| {
+            i.consume_key(
+                egui::Modifiers::CTRL,
+                search_key(self.live.settings.shortcut),
+            )
+        }) {
             self.open(Dialog::Search);
         }
         let base = if self.live.settings.dark {

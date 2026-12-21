@@ -100,12 +100,15 @@ impl Bubble {
             self.wave.update(&live.levels, dt, self.motion);
         }
         let duration = toast::duration(&live.notice);
+        let new_notice = self.stage == Stage::Idle
+            && !live.notice.is_empty()
+            && (self.previous.notice != live.notice
+                || self.previous.id != live.id
+                || self.previous.alert != live.alert);
+        let folding = new_notice && self.motion && self.expanded > 0.;
         if self.stage != Stage::Idle || live.notice.is_empty() {
             self.alert_until = now;
-        } else if self.previous.notice != live.notice
-            || self.previous.id != live.id
-            || self.previous.alert != live.alert
-        {
+        } else if new_notice && !folding {
             self.alert_until = now + duration;
             self.folded = false;
             self.press = None;
@@ -176,7 +179,7 @@ impl Bubble {
             0.
         };
         // A saída apaga o conteúdo anterior antes de trocar o painel pelo disco.
-        if expand || open == 0. || toast {
+        if !folding && (expand || open == 0. || toast) {
             self.previous = live.clone();
         }
         let art = art::Art {
@@ -209,7 +212,8 @@ impl Bubble {
         } else {
             art.paint(&mut canvas, r.w as f32 / scale, r.h as f32 / scale);
         }
-        let animate = (hovered.is_some() && open == 1. && !hint)
+        let animate = folding
+            || (hovered.is_some() && open == 1. && !hint)
             || self.expanded != f32::from(expand)
             || self.light != f32::from(glow)
             || self.reveal < 1.

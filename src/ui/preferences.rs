@@ -336,7 +336,7 @@ impl Panel {
             for text in [format!("No seu editor, use {key} ou clique na bolinha para começar."),
                 "O quadrado para a gravação para você revisar. O X da bolinha descarta o ditado.".into(),
                 "Colar insere texto. Enviar também pressiona Enter. Confira o campo ativo antes de enviar.".into(),
-                "Use Ctrl+K para pesquisar. Fechar o painel mantém a bolinha. Clique com o botão direito na bolinha para voltar. Para encerrar, escolha Sair na bandeja.".into()]{
+                format!("Use Ctrl+{} para pesquisar. Fechar o painel mantém a bolinha. Clique com o botão direito na bolinha para voltar. Para encerrar, escolha Sair na bandeja.",search_key(key).name())]{
                 ui.add_space(9.);
                 ui.label(text);
             }

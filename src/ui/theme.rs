@@ -171,8 +171,8 @@ pub(super) fn primary(ui: &mut Ui, rect: Rect, text: &str) -> bool {
         rect
     };
     let p = ui.painter();
-    let extra = (k * 14.) as u8;
-    p.rect_filled(b, 20., Color32::from_rgb(52 + extra, 102 + extra, 226));
+    let extra = (k * 6.) as u8;
+    p.rect_filled(b, 20., Color32::from_rgb(52 - extra, 100 - extra, 214));
     for i in 0..10 {
         let step = i as f32 / 10.;
         let shape = Rect::from_min_max(
@@ -183,7 +183,7 @@ pub(super) fn primary(ui: &mut Ui, rect: Rect, text: &str) -> bool {
         stroke.rect_filled(
             b,
             20.,
-            Color32::from_rgba_unmultiplied(85 + extra, 136 + extra, 240, 45),
+            Color32::from_rgba_unmultiplied(61 - extra, 111 - extra, 224, 45),
         );
     }
     p.rect_stroke(

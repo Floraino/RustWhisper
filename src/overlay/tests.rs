@@ -233,6 +233,38 @@ fn toast_animation_is_anchored_and_expires_in_both_modes() {
     }
 }
 
+#[test]
+fn a_real_confirmation_waits_for_the_panel_to_fold() {
+    let mut bubble = Bubble::new(true).unwrap();
+    let mut live = Live {
+        stage: Stage::Recording,
+        ..Default::default()
+    };
+    let start = bubble.born;
+    for i in 0..=30 {
+        if i == 20 {
+            live = Live {
+                notice: "Ditado cancelado.".into(),
+                ..Default::default()
+            };
+        }
+        let (frame, _) = bubble.at(
+            Event::Draw,
+            area(),
+            &live,
+            start + Duration::from_millis(i * 40),
+        );
+        if i == 20 {
+            assert!(bubble.expanded > 0.);
+        }
+        if i == 30 {
+            assert_eq!(frame.width, 440);
+            assert_eq!(bubble.expanded, 0.);
+        }
+        capture(frame, &format!("finish-{i:02}.png"));
+    }
+}
+
 fn capture(frame: Frame, name: &str) {
     if let Some(dir) = std::env::var_os("RW_ART") {
         let file = std::fs::File::create(std::path::PathBuf::from(dir).join(name)).unwrap();

@@ -43,11 +43,14 @@ impl History {
         Ok(())
     }
 
-    pub fn stats(&self) -> Result<Stats> {
-        let today: String = self
+    pub fn today(&self) -> Result<String> {
+        Ok(self
             .0
-            .query_row("SELECT date('now','localtime')", [], |row| row.get(0))?;
-        self.stats_on(&today)
+            .query_row("SELECT date('now','localtime')", [], |row| row.get(0))?)
+    }
+
+    pub fn stats(&self) -> Result<Stats> {
+        self.stats_on(&self.today()?)
     }
 
     fn stats_on(&self, today: &str) -> Result<Stats> {

@@ -38,6 +38,7 @@ pub enum Action {
     Cancel,
     Delete(i64),
     Refresh,
+    CheckDay(String),
     Find(Option<String>, usize),
     ResetStats,
     Position([f32; 2]),
@@ -272,8 +273,13 @@ fn run(
                 }
             }
             Action::Finish(choice) => finish = session.accept(choice),
-            Action::Refresh => refresh(&history)?,
-            Action::Find(q, offset) => {
+            Action::CheckDay(previous)
+                if session.stage == Stage::Idle && previous != history.today()? =>
+            {
+                refresh(&history)?
+            }
+            Action::Refresh if session.stage == Stage::Idle => refresh(&history)?,
+            Action::Find(q, offset) if session.stage == Stage::Idle => {
                 let page = history.search(q.as_deref().unwrap_or_default(), offset);
                 let _ = updates.send(Update::Matches(q, offset, page));
             }
