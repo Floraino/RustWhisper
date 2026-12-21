@@ -93,6 +93,8 @@ pub enum Action {
     Correction(bool),
     Poll,
     Key(bool, Option<Target>, Option<i64>),
+    #[cfg(target_os = "macos")]
+    InterruptedGlobe,
     Start(Option<Target>),
     StartField(i64),
     Import(Box<rustwhisper::history::openwhispr::Batch>),
@@ -154,14 +156,25 @@ impl Controller {
         let panel = desktop.panel;
         let keys = actions.clone();
         let selected = focused_field.clone();
-        let hotkey = platform::listen(initial.settings.shortcut, move |down, target| {
-            let id = note::input_target(
-                target.is_some(),
-                panel.foreground(),
-                selected.load(std::sync::atomic::Ordering::Acquire),
-            );
-            let _ = keys.send(Action::Key(down, target, id));
-        })
+        #[cfg(target_os = "macos")]
+        let (mode, interrupted) = (live.clone(), actions.clone());
+        let hotkey = platform::listen(
+            initial.settings.shortcut,
+            move |down, target| {
+                let id = note::input_target(
+                    target.is_some(),
+                    panel.foreground(),
+                    selected.load(std::sync::atomic::Ordering::Acquire),
+                );
+                let _ = keys.send(Action::Key(down, target, id));
+            },
+            #[cfg(target_os = "macos")]
+            move || mode.lock().unwrap().settings.hold,
+            #[cfg(target_os = "macos")]
+            move || {
+                let _ = interrupted.send(Action::InterruptedGlobe);
+            },
+        )
         .ok();
         let overlay = desktop.window.as_ref().map(Arc::downgrade);
         let (engine_tx, engine_rx) = mpsc::channel();
@@ -402,6 +415,13 @@ fn run(
             Ok(Action::StartField(id)) => {
                 requested_field = Some(id);
                 Action::Start(None)
+            }
+            #[cfg(target_os = "macos")]
+            Ok(Action::InterruptedGlobe) => {
+                if !live.settings.hold || !session.key_stops(false, true) {
+                    continue;
+                }
+                Action::Cancel
             }
             Ok(Action::Key(true, destination, id)) if session.stage == Stage::Idle => {
                 requested_field = id;

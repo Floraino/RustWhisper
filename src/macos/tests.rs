@@ -37,18 +37,55 @@ fn portable_shortcuts_validate_before_adapting() {
 }
 
 #[test]
+fn globe_toggle_needs_a_clean_release_even_if_already_recording() {
+    let mut state = State::default();
+    let globe = Shortcut::default();
+    for _ in 0..2 {
+        assert_eq!(state.edge(globe, true, false), None);
+        assert!(!state.interrupt());
+        assert_eq!(state.edge(globe, false, false), None);
+        assert_eq!(state.edge(globe, true, false), None);
+        assert_eq!(state.edge(globe, false, false), Some(true));
+        assert_eq!(state.edge(globe, false, false), None);
+    }
+}
+
+#[test]
+fn interrupted_hold_cancels_once_and_never_finishes_on_release() {
+    let mut state = State::default();
+    let globe = Shortcut::default();
+    assert_eq!(state.edge(globe, true, true), Some(true));
+    assert!(state.interrupt());
+    assert!(!state.interrupt());
+    assert_eq!(state.edge(globe, true, true), None);
+    assert_eq!(state.edge(globe, false, true), None);
+    assert_eq!(state.edge(globe, true, true), Some(true));
+    assert_eq!(state.edge(globe, false, true), Some(false));
+}
+
+#[test]
+fn other_shortcuts_are_unaffected_by_globe_combinations() {
+    let mut state = State::default();
+    let key = Shortcut::from_code(0x780003).unwrap();
+    state.bind(key, |_| true).unwrap();
+    assert_eq!(state.edge(key, true, false), Some(true));
+    assert!(!state.interrupt());
+    assert_eq!(state.edge(key, false, false), Some(false));
+}
+
+#[test]
 fn changing_or_repeating_a_held_key_never_starts_a_second_recording() {
     let mut state = State::default();
     let globe = Shortcut::default();
     let other = Shortcut::from_code(0x780003).unwrap();
-    assert_eq!(state.edge(other, true), None);
-    assert_eq!(state.edge(globe, true), Some(true));
-    assert_eq!(state.edge(globe, true), None);
-    assert_eq!(state.edge(other, false), None);
+    assert_eq!(state.edge(other, true, true), None);
+    assert_eq!(state.edge(globe, true, true), Some(true));
+    assert_eq!(state.edge(globe, true, true), None);
+    assert_eq!(state.edge(other, false, true), None);
     assert!(state.pause(true).is_err());
     assert!(state.bind(other, |_| true).is_err());
-    assert_eq!(state.edge(globe, false), Some(false));
-    assert_eq!(state.edge(globe, false), None);
+    assert_eq!(state.edge(globe, false, true), Some(false));
+    assert_eq!(state.edge(globe, false, true), None);
     assert!(state.bind(other, |_| false).is_err());
     assert_eq!(state.active, globe);
 }
@@ -60,13 +97,13 @@ fn paused_key_records_only_a_binding_and_waits_for_release() {
     let other = Shortcut::from_code(0x780003).unwrap();
     state.bind(other, |_| true).unwrap();
     state.pause(true).unwrap();
-    assert_eq!(state.edge(globe, true), None);
+    assert_eq!(state.edge(globe, true, true), None);
     assert_eq!(state.recorded.take(), Some(globe));
     state.bind(globe, |_| true).unwrap();
     state.pause(false).unwrap();
-    assert_eq!(state.edge(globe, true), None);
-    assert_eq!(state.edge(globe, false), None);
-    assert_eq!(state.edge(globe, true), Some(true));
+    assert_eq!(state.edge(globe, true, true), None);
+    assert_eq!(state.edge(globe, false, true), None);
+    assert_eq!(state.edge(globe, true, true), Some(true));
 }
 
 #[test]

@@ -205,6 +205,7 @@ bool rw_input_enter(uint64_t token) {
 
 static id localFlags, globalFlags;
 static NSTimer *releaseTimer;
+static bool globeInterrupted;
 static EventHandlerRef handler;
 static EventHotKeyRef hotkey;
 static uint32_t registered;
@@ -221,25 +222,52 @@ static OSStatus onShortcut(EventHandlerCallRef next, EventRef event, void *conte
     return noErr;
 }
 
-static void onFlags(NSEvent *event) {
-    // As setas também podem trazer o sinal Fn. Apenas a tecla física inicia o ditado.
-    if (!notifyKey || event.keyCode != kVK_Function) return;
-    bool down = (event.modifierFlags & NSEventModifierFlagFunction) != 0;
-    if (down && (!AXIsProcessTrusted() || (event.modifierFlags & (NSEventModifierFlagControl |
-        NSEventModifierFlagCommand | NSEventModifierFlagOption | NSEventModifierFlagShift)))) return;
+static void interruptGlobe(void) {
+    if (!releaseTimer || globeInterrupted) return;
+    globeInterrupted = true;
+    notifyKey(0, false);
+}
+
+static void releaseGlobe(void) {
     [releaseTimer invalidate];
     releaseTimer = nil;
-    // Se o sistema suspender o monitor durante uma pressão, ainda precisamos parar ao soltar.
-    if (down) {
-        releaseTimer = [NSTimer scheduledTimerWithTimeInterval:0.12 repeats:YES block:^(NSTimer *timer) {
-            if (!(CGEventSourceFlagsState(kCGEventSourceStateCombinedSessionState) & kCGEventFlagMaskSecondaryFn)) {
-                [timer invalidate];
-                releaseTimer = nil;
-                if (notifyKey) notifyKey(globe, false);
-            }
-        }];
+    notifyKey(globe, false);
+}
+
+static void onGlobeEvent(NSEvent *event) {
+    if (!notifyKey) return;
+    // Só precisamos saber que outra tecla foi pressionada. Não consultar o código nem o texto dela.
+    if (event.type == NSEventTypeKeyDown) {
+        interruptGlobe();
+        return;
     }
-    notifyKey(globe, down);
+    bool chord = (event.modifierFlags & (NSEventModifierFlagControl | NSEventModifierFlagCommand |
+        NSEventModifierFlagOption | NSEventModifierFlagShift)) != 0;
+    if (chord) interruptGlobe();
+    // As setas também podem trazer o sinal Fn. Apenas a tecla física inicia o ditado.
+    if (event.keyCode != kVK_Function) return;
+    bool down = (event.modifierFlags & NSEventModifierFlagFunction) != 0;
+    if (down == (releaseTimer != nil)) return;
+    bool blocked = !AXIsProcessTrusted() || IsSecureEventInputEnabled();
+    if (!down) {
+        if (blocked) interruptGlobe();
+        releaseGlobe();
+        return;
+    }
+    if (chord || blocked) return;
+    globeInterrupted = false;
+    // Uma soltura perdida cancela em vez de confirmar. Dê tempo para o evento assíncrono chegar.
+    __block bool missed = false;
+    releaseTimer = [NSTimer timerWithTimeInterval:0.12 repeats:YES block:^(NSTimer *timer) {
+        bool up = !(CGEventSourceFlagsState(kCGEventSourceStateCombinedSessionState) & kCGEventFlagMaskSecondaryFn);
+        if ((up && missed) || !AXIsProcessTrusted() || IsSecureEventInputEnabled()) {
+            interruptGlobe();
+            releaseGlobe();
+        }
+        missed = up;
+    }];
+    [NSRunLoop.mainRunLoop addTimer:releaseTimer forMode:NSRunLoopCommonModes];
+    notifyKey(globe, true);
 }
 
 bool rw_keys_open(void (*callback)(uint32_t, bool)) {
@@ -250,10 +278,11 @@ bool rw_keys_open(void (*callback)(uint32_t, bool)) {
     deactivated = [NSWorkspace.sharedWorkspace.notificationCenter
         addObserverForName:NSWorkspaceDidDeactivateApplicationNotification object:nil
         queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) { forget(); }];
-    globalFlags = [NSEvent addGlobalMonitorForEventsMatchingMask:NSEventMaskFlagsChanged
-        handler:^(NSEvent *event) { onFlags(event); }];
-    localFlags = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskFlagsChanged
-        handler:^NSEvent *(NSEvent *event) { onFlags(event); return event; }];
+    NSEventMask mask = NSEventMaskFlagsChanged | NSEventMaskKeyDown;
+    globalFlags = [NSEvent addGlobalMonitorForEventsMatchingMask:mask
+        handler:^(NSEvent *event) { onGlobeEvent(event); }];
+    localFlags = [NSEvent addLocalMonitorForEventsMatchingMask:mask
+        handler:^NSEvent *(NSEvent *event) { onGlobeEvent(event); return event; }];
     EventTypeSpec events[] = {{kEventClassKeyboard, kEventHotKeyPressed}, {kEventClassKeyboard, kEventHotKeyReleased}};
     InstallApplicationEventHandler(onShortcut, 2, events, NULL, &handler);
     return true;

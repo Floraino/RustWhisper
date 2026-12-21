@@ -94,16 +94,21 @@ impl Target {
     }
 }
 
-type Callback = Rc<dyn Fn(Shortcut, bool)>;
+type Callback = Rc<dyn Fn(Option<Shortcut>, bool)>;
 thread_local! {
     // O AppKit entrega os eventos na thread principal. A ponte não guarda ponteiros para objetos Rust.
     static LISTENER: RefCell<Option<Callback>> = const { RefCell::new(None) };
 }
 
 extern "C" fn event(code: u32, down: bool) {
-    if let Ok(key) = Shortcut::from_code(code)
-        && let Some(callback) = LISTENER.with(|s| s.borrow().clone())
-    {
+    let key = match code {
+        0 => None,
+        code => match Shortcut::from_code(code) {
+            Ok(key) => Some(key),
+            Err(_) => return,
+        },
+    };
+    if let Some(callback) = LISTENER.with(|s| s.borrow().clone()) {
         callback(key, down);
     }
 }
@@ -141,6 +146,8 @@ impl Drop for Hotkey {
 pub fn listen(
     shortcut: Shortcut,
     on_press: impl Fn(bool, Option<Target>) + Send + 'static,
+    hold: impl Fn() -> bool + 'static,
+    interrupted: impl Fn() + 'static,
 ) -> Result<Hotkey> {
     ensure!(
         unsafe { rw_keys_open(event) },
@@ -151,7 +158,13 @@ pub fn listen(
     let listener = Hotkey(state.clone());
     LISTENER.with(|slot| {
         slot.replace(Some(Rc::new(move |key, down| {
-            let edge = state.borrow_mut().edge(key, down);
+            let Some(key) = key else {
+                if state.borrow_mut().interrupt() {
+                    interrupted();
+                }
+                return;
+            };
+            let edge = state.borrow_mut().edge(key, down, hold());
             if let Some(pressed) = edge {
                 on_press(pressed, if pressed { Target::capture() } else { None });
             }

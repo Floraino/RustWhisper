@@ -83,18 +83,25 @@ impl fmt::Display for Shortcut {
     }
 }
 
+#[derive(Clone, Copy)]
+enum Release {
+    Finish,
+    Toggle,
+    Ignore,
+}
+
 #[derive(Default)]
 pub(super) struct State {
     pub(super) active: Shortcut,
     pub(super) recorded: Option<Shortcut>,
-    pressed: Option<(Shortcut, bool)>,
+    pressed: Option<(Shortcut, Release)>,
     paused: bool,
 }
 
 impl State {
     fn rearm(&self) -> Result<()> {
         ensure!(
-            !matches!(self.pressed, Some((_, true))),
+            matches!(self.pressed, None | Some((_, Release::Ignore))),
             "Solte o atalho antes de configurá-lo."
         );
         Ok(())
@@ -122,25 +129,45 @@ impl State {
         Ok(())
     }
 
-    pub(super) fn edge(&mut self, key: Shortcut, down: bool) -> Option<bool> {
+    pub(super) fn interrupt(&mut self) -> bool {
+        let Some((key, release)) = self.pressed else {
+            return false;
+        };
+        if key != Shortcut::default() {
+            return false;
+        }
+        // Só uma pressão já enviada ao controlador pode cancelar um ditado em andamento.
+        self.pressed = Some((key, Release::Ignore));
+        matches!(release, Release::Finish)
+    }
+
+    pub(super) fn edge(&mut self, key: Shortcut, down: bool, hold: bool) -> Option<bool> {
         if !down {
-            let (held, notified) = self.pressed?;
+            let (held, release) = self.pressed?;
             if held != key {
                 return None;
             }
             self.pressed = None;
-            return notified.then_some(false);
+            return match release {
+                Release::Finish => Some(false),
+                Release::Toggle => (!hold).then_some(true),
+                Release::Ignore => None,
+            };
         }
         if self.pressed.is_some()
             || (key != self.active && !(self.paused && key == Shortcut::default()))
         {
             return None;
         }
-        self.pressed = Some((key, !self.paused));
         if self.paused {
+            self.pressed = Some((key, Release::Ignore));
             self.recorded = Some(key);
             None
+        } else if !hold && key == Shortcut::default() {
+            self.pressed = Some((key, Release::Toggle));
+            None
         } else {
+            self.pressed = Some((key, Release::Finish));
             Some(true)
         }
     }
