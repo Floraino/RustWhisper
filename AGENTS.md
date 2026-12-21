@@ -22,7 +22,7 @@ Ditado pessoal em português que insere texto no aplicativo em uso. Histórico, 
 | Função | Provedor | Credencial |
 |---|---|---|
 | Baixar modelo e motor | Hugging Face e GitHub | Nenhuma |
-| IA local | Whisper e Ollama (opcional) | Nenhuma |
+| IA local | Whisper e Ollama (opcional, correção e notas) | Nenhuma |
 | Transcrição externa opcional | Groq e OpenAI, apenas áudio final | Chaves do usuário no cofre do Windows |
 | Chat futuro | OpenRouter, apenas gestão da chave em 08 | Cofre do Windows |
 
@@ -31,7 +31,7 @@ Ditado pessoal em português que insere texto no aplicativo em uso. Histórico, 
 - Separar as partes de Windows e macOS da lógica de ditado. Manter interface em pt-BR, com teclado, acessibilidade e temas claro e escuro.
 - Áudio e texto ficam locais por padrão. A nuvem para o áudio final exige ativação explícita após aviso. Prévia e comparação são locais. Nunca usar a nuvem para recuperar uma falha local.
 - Não registrar fala, texto ditado ou segredos em logs. Dados, modelos e binários ficam fora da árvore sincronizada do OneDrive.
-- A importação futura lê uma cópia do OpenWhispr sem alterar o original. Nunca acessar a base real em testes.
+- A importação explícita cria uma cópia em memória do OpenWhispr fechado, sem alterar o original. Só salvar após a confirmação da prévia. Nunca acessar a base real em testes.
 
 ## Estrutura de pastas
 
@@ -54,7 +54,7 @@ cargo build --release
 
 ## Testes onde TDD é obrigatório
 
-Transcrição, ciclo de gravação, perda de foco, descarte de áudio, histórico, contagem, dicionário, atalhos de voz, correção, inserção multilinha, exclusão, credenciais, permissões e qualquer custo externo. Usar dados sintéticos. Não ligar o microfone em testes automatizados.
+Transcrição, ciclo de gravação, perda de foco, descarte de áudio, histórico, notas, importação, contagem, dicionário, atalhos de voz, correção, inserção multilinha, exclusão, credenciais, permissões e qualquer custo externo. Usar dados sintéticos. Não ligar o microfone em testes automatizados.
 
 ## Fora de escopo (não implemente sem pedir)
 

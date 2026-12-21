@@ -1,6 +1,6 @@
 # RustWhisper
 
-A prévia 0.5.0 para Windows 11 reúne as fases 01 a 08. Por padrão, o reconhecimento é local e em português. Use a bolinha ou o atalho para iniciar. A fala ambiente sozinha não liga o microfone.
+A prévia 0.6.0 para Windows 11 reúne as fases 01 a 09. Por padrão, o reconhecimento é local e em português. Use a bolinha ou o atalho para iniciar. A fala ambiente sozinha não liga o microfone.
 
 ## Primeiro teste
 
@@ -46,9 +46,18 @@ Ao ativar [Groq](https://console.groq.com/docs/speech-to-text) ou [OpenAI](https
 
 Se a nuvem falhar, o aplicativo tenta terminar com o modelo local. Para desativar, escolha **Usar só este PC**. Volte à aba do provedor para trocar ou excluir a chave. As gravações salvas e a transcrição de comparação permanecem no PC.
 
+## Notas e importação
+
+1. Clique em **Nova nota** e escreva um título. O corpo aceita títulos, negrito, itálico, listas e tarefas. Ao editar, você vê os sinais do Markdown, como `**texto**`. Em **Prévia**, veja o texto formatado e marque tarefas. O app salva depois de uma pausa de 0,8 segundo e ao trocar de nota ou fechar. O corpo aceita até 2 MiB. Se aparecer um erro, preserve seu texto e tente salvar outra vez.
+2. Em **Notas**, use **+ Pasta**, selecione uma pasta e use **+ Subpasta** para criar o segundo nível. O menu acima do título move a nota. Apenas pastas vazias podem ser excluídas. Em janelas estreitas, alterne entre **Biblioteca** e **Editor**.
+3. Posicione o cursor no corpo e use o atalho ou **Ditar na nota**. Finalize pelo atalho ou em **Inserir na nota**. **Copiar** apenas copia e salva no histórico. Se o editor já estiver em outra nota, recupere o ditado pelo histórico. Para criar uma nota de um ditado anterior, use o ícone de folha ao lado de **Copiar ditado**. O ditado original permanece no histórico e conta apenas uma vez.
+4. **Ctrl+K** pesquisa notas, transcrições e ditados, mesmo sem acentos. Use **Ctrl+F** se Ctrl+K estiver reservado para ditado. Em **IA local**, escolha **Resumir**, **Organizar em tópicos** ou **Melhorar o texto**. O Qwen3 4B aceita até 8 KiB por pedido, incluindo espaços e acentos, e espera até dois minutos. Revise o resultado na aba **Sugestão da IA**. A próxima sugestão substitui apenas a anterior.
+5. Para importar, encerre o OpenWhispr pela bandeja. Em **Notas → Importar do OpenWhispr**, clique em **Conferir neste PC** ou escolha o arquivo `transcriptions.db` do OpenWhispr 1.12.7. Se usar um arquivo copiado, faça a cópia depois de encerrar o programa. O RustWhisper cria uma cópia temporária em memória e mostra as quantidades e exemplos. Você pode cancelar. Apenas **Confirmar importação** grava os itens.
+6. A importação considera uma área pessoal identificável. Contas ou áreas ambíguas bloqueiam a leitura. Registros apagados, compartilhados, incompletos ou de autoria incerta podem ficar de fora. Limites de 512 MiB no arquivo, 100 mil registros e 64 MiB de textos. As datas usam o horário local. Áudios, contas, chaves e estatísticas ficam de fora. Repetir traz registros novos, preserva suas edições e não restaura textos já importados e apagados.
+
 ## Onde ficam os dados
 
-O programa guarda o dicionário, os textos, as preferências e os totais diários em `%LOCALAPPDATA%\RustWhisper\history.sqlite3`. A base é local e não tem senha própria. Excluir um texto mantém os totais. A lista mostra 50 registros por página. Zerar estatísticas em **Configurações → Sistema** pede confirmação, apaga os totais e preserva os textos. Cada ditado dura até dez minutos. Se a gravação estiver ativa, o áudio aceito fica na mesma base, sem senha adicional. Cada minuto usa cerca de 1,92 MB. Após exclusão, o SQLite pode reutilizar o espaço sem reduzir o arquivo.
+O programa guarda as notas, o dicionário, os textos, as preferências e os totais diários em `%LOCALAPPDATA%\RustWhisper\history.sqlite3`. A base é local e não tem senha própria. Excluir um texto mantém os totais. A lista mostra 50 registros por página. Zerar estatísticas em **Configurações → Sistema** pede confirmação, apaga os totais e preserva os textos. Cada ditado dura até dez minutos. Se a gravação estiver ativa, o áudio aceito fica na mesma base, sem senha adicional. Cada minuto usa cerca de 1,92 MB. Após exclusão, o SQLite pode reutilizar o espaço sem reduzir o arquivo.
 
 O teste sintético usa um arquivo independente em `bench\pt.wav`. O OpenWhispr não precisa ser fechado nem ter seus dados importados.
 
@@ -76,4 +85,4 @@ python -X utf8 native/test_engine.py
 cargo test --release --locked -- --include-ignored --test-threads=1
 ```
 
-Consulte [escopo](docs/ESCOPO.md), [resultados do motor](docs/plan/01-motor/REVIEW.md), [resultados do ditado](docs/plan/02-ditado/REVIEW.md), [prévia ao vivo](docs/plan/03-ao-vivo/REVIEW.md), [novo painel](docs/plan/04-painel/REVIEW.md), [interface e busca](docs/plan/05-interface/REVIEW.md), [estatísticas](docs/plan/06-estatisticas/REVIEW.md), [dicionário](docs/plan/07-dicionario/REVIEW.md), [modelos e gravações](docs/plan/08-modelos/REVIEW.md) e [estado do projeto](docs/plan/STATUS.md).
+Consulte [escopo](docs/ESCOPO.md), [resultados do motor](docs/plan/01-motor/REVIEW.md), [resultados do ditado](docs/plan/02-ditado/REVIEW.md), [prévia ao vivo](docs/plan/03-ao-vivo/REVIEW.md), [novo painel](docs/plan/04-painel/REVIEW.md), [interface e busca](docs/plan/05-interface/REVIEW.md), [estatísticas](docs/plan/06-estatisticas/REVIEW.md), [dicionário](docs/plan/07-dicionario/REVIEW.md), [modelos e gravações](docs/plan/08-modelos/REVIEW.md), [notas](docs/plan/09-notas/REVIEW.md) e [estado do projeto](docs/plan/STATUS.md).

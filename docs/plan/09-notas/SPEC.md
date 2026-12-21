@@ -8,4 +8,4 @@ Em 20/12/2026 Pedro confirmou as cinco escolhas para escrever por voz ou teclado
 4. Importar opcionalmente de uma cópia local do OpenWhispr 1.12.7. Mostrar prévia antes de gravar. Preservar notas, pastas, textos dos ditados, datas, resumos e transcrições. Excluir apagados, áreas de terceiros, áudios, contas e chaves. Não alterar a origem. Repetir a operação não duplica nem sobrescreve edições. Uma falha de gravação desfaz o lote.
 5. Manter os totais do RustWhisper separados do histórico importado. Preservar a ordem por data e os textos já existentes.
 
-Testes apenas com dados sintéticos, sem microfone pessoal, sem uso de serviços externos ou acesso à base real. A fase não inclui o chat de 10, gravação de reuniões, sincronização nem macOS.
+Testes apenas com dados sintéticos, sem microfone pessoal, IA externa ou acesso à base real. A suíte herdada verifica o download do modelo público Tiny separadamente. A fase não inclui o chat de 10, gravação de reuniões, sincronização nem macOS.
