@@ -26,6 +26,8 @@ O quadro define a ordem inicial. Há teste manual de Pedro após cada par de fas
 
 Na fase 09, notas têm pastas e subpastas, formatação, tarefas, busca e salvamento automático. É possível ditar no editor, transformar um ditado em nota e pedir ao Qwen3 4B local para resumir, organizar ou melhorar preservando o original. A importação opcional usa prévia e confirmação, preserva textos e datas, evita duplicatas e mantém as estatísticas separadas. Não traz áudio, contas nem chaves.
 
+Na fase 10, o chat inclui os importados, permite filtrar por período, pasta ou nota e abre as fontes. Conversas locais podem ser pesquisadas, arquivadas e excluídas. Perguntas ditadas são rascunhos fora do histórico de ditados. Ver ADR 0010 para a autorização de cada envio à nuvem.
+
 ## Dados
 
 SQLite fora do OneDrive. Textos e notas persistem até exclusão. Quando a retenção de áudio estiver ativa, os prazos iniciais serão 7 dias para ditados e 30 para reuniões, configuráveis. Gravar ditados é opcional e começa desligado. Na fase 08 o prazo vai de 1 a 90 dias. É possível ouvir e refazer a transcrição no PC. Backup manual entre dispositivos antes de sincronização automática futura. Não copiar chaves em backups.

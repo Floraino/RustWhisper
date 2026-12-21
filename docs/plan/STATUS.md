@@ -11,9 +11,11 @@
 | [07 — Dicionário e correção](07-dicionario/REVIEW.md) | Prévia 0.4.0 instalada | Reabrir após Sair na bandeja e [testar os atalhos](../../README.md#dicionário-e-atalhos-de-voz) |
 | [08 — Modelos e retenção](08-modelos/REVIEW.md) | Prévia 0.5.0 instalada | Avanço autorizado por Pedro |
 | [09 — Notas e importação](09-notas/REVIEW.md) | Prévia 0.6.0 instalada | Reabrir após Sair na bandeja e [conferir Notas](../../README.md#notas-e-importação) |
-| 10 — Chat com fontes | Em alinhamento | Confirmar quais textos consultar, como guardar conversas e quando permitir envio externo |
+| [10 — Chat com fontes](10-chat/SPEC.md) | Em desenvolvimento | Validar as cinco escolhas de Pedro e parar para o teste manual |
 
 ## Log
+
+- 2026-12-20 — Pedro confirmou as cinco escolhas de 10. O chat começa local e cada envio à nuvem exige aprovação na prévia.
 
 - 2026-12-20 — Pedro autorizou avançar para a fase 10. Conferidos o chat do OpenWhispr 1.12.7 e os limites de privacidade das fases 08 e 09. Nenhum dado pessoal foi consultado. O pedido de avanço não confirma o teste manual da versão 0.6.0.
 
