@@ -66,15 +66,15 @@ fn speech(line: &str) -> Option<(&str, &str)> {
         && stamp.as_bytes()[7] <= b'5'
         && valid_text(speaker, 320)
         && valid_text(text, 16384))
-    .then_some((label, text))
+    .then_some((speaker, text))
 }
 
-pub(super) fn select(
+pub(super) fn select<'a>(
     question: &str,
-    transcript: &str,
+    transcript: &'a str,
     notes: &str,
     summary: &str,
-) -> Vec<(usize, String)> {
+) -> Vec<(usize, &'a str, &'a str)> {
     let query = fold(question);
     let query = terms(&query);
     let needs_topic = query.iter().any(topic);
@@ -88,7 +88,7 @@ pub(super) fn select(
     let mut choices = Vec::new();
     let mut previous = 0;
     for (i, line) in transcript.lines().enumerate() {
-        let Some((label, text)) = speech(line) else {
+        let Some((speaker, text)) = speech(line) else {
             previous = 0;
             continue;
         };
@@ -97,7 +97,6 @@ pub(super) fn select(
         for at in (0..text.len()).step_by(384) {
             let end = text.floor_char_boundary(at + 512);
             let excerpt = &text[text.ceil_char_boundary(at)..end];
-            let speaker = &label[11..];
             let normalized = fold(&format!("{speaker} {excerpt}"));
             let words = terms(&normalized);
             let matched = query.intersection(&words).filter(|w| topic(w)).count();
@@ -119,7 +118,7 @@ pub(super) fn select(
         }
         previous = 0;
         if let Some((rank, weight, excerpt)) = best {
-            choices.push((rank, i, label, excerpt));
+            choices.push((rank, i, speaker, excerpt));
             previous = weight;
         }
     }
@@ -137,11 +136,11 @@ pub(super) fn select(
             let (_, i, label, excerpt) = group[(group.len() - 1) * slot / (n - 1).max(1)];
             let cost = 2 * (label.len() + excerpt.len()) + 40;
             if cost <= budget {
-                kept.push((i, format!("{label} · {excerpt}")));
+                kept.push((i, label, excerpt));
                 budget -= cost;
             }
         }
     }
-    kept.sort_by_key(|(i, _)| *i);
+    kept.sort_by_key(|(i, ..)| *i);
     kept
 }
