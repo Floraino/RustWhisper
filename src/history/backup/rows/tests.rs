@@ -147,8 +147,11 @@ fn malformed_data_never_replaces_the_destination() -> Result<()> {
     }
     for sql in [
         "UPDATE daily_totals SET words=-1",
+        "UPDATE vocabulary SET id=9223372036854775806",
+        "UPDATE notes SET transcript=replace(hex(zeroblob(135000)), '0', char(10)) WHERE id=2; UPDATE meeting_details SET labels='[]'",
         "UPDATE daily_totals SET words=9223372036854775807,dictations=9223372036854775807,duration_ms=9223372036854775807",
         "UPDATE daily_totals SET day='2026-02-29'",
+        "UPDATE dictations SET created_at='2026-01-01 00:00:60'",
         "UPDATE daily_totals SET duration_ms='item'",
         "UPDATE note_folders SET parent=id",
         "UPDATE meeting_details SET labels='[1]'",

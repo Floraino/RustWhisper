@@ -6,14 +6,18 @@ use std::collections::{HashMap, HashSet};
 use unicode_normalization::UnicodeNormalization;
 
 fn id(n: &i64) -> bool {
-    (1..i64::MAX).contains(n)
+    // Reservar espaço para novos registros nas tabelas AUTOINCREMENT.
+    (1..(1_i64 << 53)).contains(n)
 }
 fn optional_id(v: &Value) -> bool {
     matches!(v, Null) || matches!(v,Integer(i) if id(i))
 }
 
 fn stamp(s: &str) -> bool {
-    s.len() == 19 && s.as_bytes()[10] == b' ' && s.parse::<jiff::civil::DateTime>().is_ok()
+    // O SQLite não lê segundos intercalares que o Jiff normaliza para 59.
+    s.len() == 19
+        && s.parse::<jiff::civil::DateTime>()
+            .is_ok_and(|time| time.strftime("%F %T").to_string() == s)
 }
 
 fn labels(s: &str, lines: usize) -> bool {
@@ -192,7 +196,10 @@ pub(super) fn row(
                 && excerpt.len() <= 1000
                 && !excerpt.trim().is_empty()
         }
-        ("meetings", [Integer(n), Integer(1..=2), Integer(0..), Integer(0..=90)]) => id(n),
+        ("meetings", [Integer(n), Integer(1..=2), Integer(0..), Integer(0..=90)]) => {
+            // O editor aloca um rótulo por fala ao abrir a reunião.
+            id(n) && lines.get(n).copied().unwrap_or_default() <= 250_000
+        }
         (
             "meeting_details",
             [
