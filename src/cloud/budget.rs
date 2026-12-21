@@ -83,6 +83,17 @@ pub struct Reservation {
 }
 
 impl Reservation {
+    // Só antes de abrir a conexão. Depois do envio o custo pode ser incerto.
+    pub(super) fn abort_unsent(self) -> Result<()> {
+        let changed = db()?.execute(
+            "UPDATE monthly SET reserved=reserved-?1, requests=requests-1,
+             free_requests=free_requests-?2 WHERE month=?3",
+            params![self.amount, self.amount == 0, self.month],
+        )?;
+        ensure!(changed == 1, INVALID);
+        Ok(())
+    }
+
     pub fn settle(self, input: u64, output: u64) -> Result<()> {
         if self.amount == 0 {
             return Ok(());
@@ -109,17 +120,19 @@ fn cost(provider: Provider, input: u64, output: u64) -> Result<u64> {
     u64::try_from(u128::from(input) * prompt + u128::from(output) * completion).context(INVALID)
 }
 
-pub fn reserve(
+pub(super) fn reserve<T>(
     provider: Provider,
     free: bool,
     bytes: usize,
     max_output: u64,
-) -> Result<Reservation> {
+    authorize: impl FnOnce() -> Result<T>,
+) -> Result<(Reservation, T)> {
     ensure!(bytes > 0 && max_output > 0, INVALID);
     // Um token por byte do pedido e margem para a formatação do provedor.
     let max_input = (bytes as u64).checked_add(512).context(INVALID)?;
     let mut db = db()?;
-    let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    // Esperar também pelos leitores antes de validar a autorização para este envio.
+    let tx = db.transaction_with_behavior(TransactionBehavior::Exclusive)?;
     let month = month();
     let amount = if free {
         0
@@ -140,15 +153,19 @@ pub fn reserve(
          requests=requests+1, free_requests=free_requests+?2, reserved=reserved+?3",
         params![month, free, amount],
     )?;
+    let authorized = authorize()?;
     tx.commit()?;
-    Ok(Reservation {
-        month,
-        provider,
-        amount,
-        max_input,
-        max_output,
-    })
+    Ok((
+        Reservation {
+            month,
+            provider,
+            amount,
+            max_input,
+            max_output,
+        },
+        authorized,
+    ))
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

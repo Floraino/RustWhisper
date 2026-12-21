@@ -1,6 +1,16 @@
 use super::*;
 use std::{cell::RefCell, sync::Arc};
 
+pub(in crate::cloud) fn block_writes() -> Result<Connection> {
+    let lock = db()?;
+    lock.execute_batch("BEGIN IMMEDIATE")?;
+    Ok(lock)
+}
+
+fn reserve(provider: Provider, free: bool, bytes: usize, output: u64) -> Result<Reservation> {
+    Ok(super::reserve(provider, free, bytes, output, || Ok(()))?.0)
+}
+
 thread_local! {
     pub(super) static ROOT: RefCell<Arc<tempfile::TempDir>> =
         RefCell::new(Arc::new(tempfile::tempdir().unwrap()));
@@ -32,6 +42,18 @@ fn zero_limit_counts_only_free_attempts() -> Result<()> {
             ..Summary::default()
         }
     );
+    Ok(())
+}
+
+#[test]
+fn abort_before_sending_restores_only_the_unsent_attempt() -> Result<()> {
+    set_limit(100)?;
+    reserve(Provider::Groq, false, 100, 10)?;
+    let before = summary()?;
+    for free in [false, true] {
+        reserve(Provider::OpenRouter, free, 200, 20)?.abort_unsent()?;
+        assert_eq!(summary()?, before);
+    }
     Ok(())
 }
 

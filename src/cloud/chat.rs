@@ -2,6 +2,7 @@ use super::{Provider, Route, Upload, agent, budget};
 use anyhow::{Context, Result, anyhow, ensure};
 use serde_json::{Value, json};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 use ureq::http::HeaderValue;
 use zeroize::Zeroizing;
 
@@ -53,16 +54,22 @@ pub(crate) fn request(
     cancelled: &AtomicBool,
     automatic: bool,
 ) -> Result<String> {
+    let deadline = Instant::now()
+        + if automatic {
+            Duration::from_millis(2600)
+        } else {
+            Duration::from_secs(45)
+        };
     dispatch(route, cancelled, |provider| {
-        let key = route.key(provider, automatic)?;
-        let mut req = agent().post(endpoint(provider));
-        if automatic {
-            req = req
-                .config()
-                .timeout_global(Some(std::time::Duration::from_millis(2600)))
-                .build();
-        }
-        post(req, provider, route.free(), &messages, &key, cancelled)
+        post(
+            agent().post(endpoint(provider)),
+            provider,
+            route.free(),
+            &messages,
+            || route.key(provider, automatic),
+            cancelled,
+            deadline,
+        )
     })
 }
 
@@ -73,29 +80,43 @@ fn post(
     provider: Provider,
     free: bool,
     messages: &Value,
-    key: &str,
+    authorize: impl FnOnce() -> Result<Zeroizing<String>>,
     cancelled: &AtomicBool,
+    deadline: Instant,
 ) -> Result<Option<String>> {
     let bytes = payload(provider, free, messages)?;
     let mut body = Upload {
         inner: bytes.as_bytes(),
         cancelled,
     };
-    let mut auth = HeaderValue::from_str(&Zeroizing::new(format!("Bearer {key}")))
-        .map_err(|_| anyhow!("Chave inválida."))?;
-    auth.set_sensitive(true);
-    ensure!(!cancelled.load(Ordering::Relaxed), CANCELLED);
-    let hold = budget::reserve(provider, free, bytes.len(), OUTPUT)?;
-    let response = request
+    let active = || !cancelled.load(Ordering::Relaxed) && Instant::now() < deadline;
+    ensure!(active(), CANCELLED);
+    let (hold, (key, auth)) = budget::reserve(provider, free, bytes.len(), OUTPUT, || {
+        ensure!(active(), CANCELLED);
+        let key = authorize()?;
+        let mut auth = HeaderValue::from_str(&Zeroizing::new(format!("Bearer {}", key.as_str())))
+            .map_err(|_| anyhow!("Chave inválida."))?;
+        auth.set_sensitive(true);
+        ensure!(active(), CANCELLED);
+        Ok((key, auth))
+    })?;
+    let request = request
         .header("Authorization", auth)
         .header("Content-Type", "application/json")
         .header("Content-Length", bytes.len())
-        .send(ureq::SendBody::from_reader(&mut body));
+        .config()
+        .timeout_global(Some(deadline.saturating_duration_since(Instant::now())))
+        .build();
+    if !active() {
+        hold.abort_unsent()?;
+        anyhow::bail!(CANCELLED);
+    }
+    let response = request.send(ureq::SendBody::from_reader(&mut body));
     ensure!(!cancelled.load(Ordering::Relaxed), CANCELLED);
     if matches!(response, Err(ureq::Error::StatusCode(429))) {
         return Ok(None);
     }
-    parse(response, key, cancelled, hold).map(Some)
+    parse(response, &key, cancelled, hold).map(Some)
 }
 
 fn payload(provider: Provider, free: bool, messages: &Value) -> Result<String> {
@@ -185,10 +206,15 @@ fn parse(
         INVALID
     );
     // Sem contagem confiável, a reserva integral continua no teto mensal.
+    let usage = &reply["usage"];
     if let (Some(input), Some(output)) = (
-        reply["usage"]["prompt_tokens"].as_u64(),
-        reply["usage"]["completion_tokens"].as_u64(),
-    ) {
+        usage["prompt_tokens"].as_u64(),
+        usage["completion_tokens"].as_u64(),
+    ) && let Some(sum) = input.checked_add(output)
+        && usage
+            .get("total_tokens")
+            .is_none_or(|v| v.as_u64() == Some(sum))
+    {
         hold.settle(input, output)?;
     }
     Ok(text.to_owned())

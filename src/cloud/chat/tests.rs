@@ -42,6 +42,50 @@ fn reply() -> Value {
     json!({"choices":[{"finish_reason":"stop", "message":{"role":"assistant", "content":ANSWER}}]})
 }
 
+#[test]
+fn inconsistent_token_totals_keep_the_entire_reservation() -> Result<()> {
+    budget::set_limit(100)?;
+    for usage in [
+        json!({"prompt_tokens":50,"completion_tokens":10,"total_tokens":59}),
+        json!({"prompt_tokens":50,"completion_tokens":10,"total_tokens":"60"}),
+        json!({"prompt_tokens":50,"completion_tokens":10,"total_tokens":null}),
+        json!({"prompt_tokens":u64::MAX,"completion_tokens":1,"total_tokens":0}),
+    ] {
+        let (hold, _) = budget::reserve(Provider::Groq, false, 500, 100, || Ok(()))?;
+        let before = budget::summary()?;
+        let mut body = reply();
+        body["usage"] = usage;
+        let response = ureq::http::Response::new(ureq::Body::builder().data(body.to_string()));
+        assert_eq!(
+            parse(Ok(response), KEY, &AtomicBool::new(false), hold)?,
+            ANSWER
+        );
+        assert_eq!(budget::summary()?, before);
+    }
+    Ok(())
+}
+
+#[test]
+fn a_matching_or_omitted_token_total_settles_the_charge() -> Result<()> {
+    budget::set_limit(100)?;
+    for usage in [
+        json!({"prompt_tokens":50,"completion_tokens":10,"total_tokens":60}),
+        json!({"prompt_tokens":50,"completion_tokens":10}),
+    ] {
+        let (hold, _) = budget::reserve(Provider::Groq, false, 500, 100, || Ok(()))?;
+        let mut body = reply();
+        body["usage"] = usage;
+        let response = ureq::http::Response::new(ureq::Body::builder().data(body.to_string()));
+        assert_eq!(
+            parse(Ok(response), KEY, &AtomicBool::new(false), hold)?,
+            ANSWER
+        );
+    }
+    assert_eq!(budget::summary()?.reserved_nano, 0);
+    assert_eq!(budget::summary()?.spent_nano, 47_200);
+    Ok(())
+}
+
 fn send(
     request: ureq::RequestBuilder<ureq::typestate::WithBody>,
     provider: Provider,
@@ -50,7 +94,16 @@ fn send(
     cancelled: &AtomicBool,
 ) -> Result<String> {
     budget::set_limit(100)?;
-    post(request, provider, false, &messages, key, cancelled)?.context(UNAVAILABLE)
+    post(
+        request,
+        provider,
+        false,
+        &messages,
+        || Ok(Zeroizing::new(key.to_owned())),
+        cancelled,
+        Instant::now() + Duration::from_secs(3),
+    )?
+    .context(UNAVAILABLE)
 }
 
 fn exchange(
@@ -321,13 +374,82 @@ fn paid_transmission_is_blocked_before_the_network_when_the_limit_is_zero() -> R
         Provider::Groq,
         false,
         &messages(),
-        KEY,
+        || Ok(Zeroizing::new(KEY.to_owned())),
         &AtomicBool::new(false),
+        Instant::now() + Duration::from_secs(1),
     );
     assert!(result.unwrap_err().to_string().contains("limite mensal"));
     assert_eq!(
         server.accept().unwrap_err().kind(),
         std::io::ErrorKind::WouldBlock
     );
+    Ok(())
+}
+
+#[test]
+fn waiting_for_the_budget_cannot_bypass_revocation_cancellation_or_expiry() -> Result<()> {
+    #[derive(Clone, Copy)]
+    enum Stop {
+        Cancel,
+        Revoke,
+        Expire,
+    }
+    let server = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
+    server.set_nonblocking(true)?;
+    budget::set_limit(100)?;
+    let before = budget::summary()?;
+    for stop in [Stop::Cancel, Stop::Revoke, Stop::Expire] {
+        let timeout = match stop {
+            Stop::Expire => Duration::from_millis(20),
+            _ => Duration::from_secs(1),
+        };
+        let req = agent()
+            .post(format!("http://{}/chat", server.local_addr()?))
+            .config()
+            .https_only(false)
+            .timeout_global(Some(timeout))
+            .build();
+        let cancelled = AtomicBool::new(false);
+        let revoked = AtomicBool::new(false);
+        let lock = budget::tests::block_writes()?;
+        let deadline = Instant::now() + timeout;
+        let result = thread::scope(|scope| {
+            let changed = if matches!(stop, Stop::Cancel) {
+                &cancelled
+            } else {
+                &revoked
+            };
+            scope.spawn(move || {
+                thread::sleep(Duration::from_millis(60));
+                if !matches!(stop, Stop::Expire) {
+                    changed.store(true, Ordering::Relaxed);
+                }
+                drop(lock);
+            });
+            post(
+                req,
+                Provider::Groq,
+                false,
+                &messages(),
+                || {
+                    ensure!(!revoked.load(Ordering::Relaxed), "Revogado");
+                    Ok(Zeroizing::new(KEY.to_owned()))
+                },
+                &cancelled,
+                deadline,
+            )
+        });
+        let error = if matches!(stop, Stop::Revoke) {
+            "Revogado"
+        } else {
+            CANCELLED
+        };
+        assert_eq!(result.unwrap_err().to_string(), error);
+        assert_eq!(budget::summary()?, before);
+        assert_eq!(
+            server.accept().unwrap_err().kind(),
+            std::io::ErrorKind::WouldBlock
+        );
+    }
     Ok(())
 }
