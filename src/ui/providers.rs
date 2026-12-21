@@ -89,6 +89,7 @@ impl Panel {
         ui.add_space(5.);
         let mut field = egui::TextEdit::singleline(&mut *self.cloud.key)
             .password(true)
+            .margin(Margin::symmetric(12, 8))
             .hint_text(if saved {
                 "Nova chave de API"
             } else {
@@ -125,7 +126,10 @@ impl Panel {
                 };
             }
             if saved && !typed && !self.cloud.removing {
-                if !future && ui.button(format!("Ativar {}", selected.name())).clicked() {
+                if !future && {
+                    let (rect, _) = ui.allocate_exact_size(vec2(138., 34.), egui::Sense::hover());
+                    primary(ui, rect, &format!("Ativar {}", selected.name()))
+                } {
                     self.feedback.clear();
                     self.send(Action::Voice(Voice::Provider(Some(selected))));
                 }

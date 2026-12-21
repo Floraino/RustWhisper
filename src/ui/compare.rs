@@ -98,7 +98,11 @@ impl Panel {
             ui.horizontal_wrapped(|ui| {
                 close = ui.button("Cancelar").clicked();
                 if let Some(new) = &c.after
-                    && ui.button("Substituir texto").clicked()
+                    && {
+                        let (rect, _) =
+                            ui.allocate_exact_size(vec2(151., 34.), egui::Sense::hover());
+                        primary(ui, rect, "Substituir texto")
+                    }
                 {
                     action = Some(Voice::Replace(c.id, new.clone()));
                     close = true;

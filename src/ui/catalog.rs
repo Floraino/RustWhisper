@@ -121,11 +121,11 @@ impl Panel {
     pub(super) fn models(&mut self, ui: &mut Ui) {
         let cfg = self.live.settings;
         ui.horizontal_wrapped(|ui| {
-            ui.label(title("Liberar memória após", 14.));
+            ui.label(title("Liberar memória por inatividade", 14.));
             let mut minutes = cfg.idle;
             let label = |n| {
                 if n == 0 {
-                    "Manter carregado".to_owned()
+                    "Nunca".to_owned()
                 } else {
                     format!("{n} min")
                 }
