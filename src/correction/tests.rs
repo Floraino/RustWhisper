@@ -165,3 +165,20 @@ fn mac_interrupted_request_releases_its_private_process() -> Result<()> {
     assert_eq!(status.signal(), Some(libc::SIGKILL));
     Ok(())
 }
+
+#[test]
+fn remote_revision_only_sends_final_text_and_rejects_changed_meaning() -> Result<()> {
+    let input = "hoje não vou gastar 25";
+    let messages = remote_messages(input)?;
+    assert_eq!(messages[1], json!({"role":"user","content":input}));
+    assert_eq!(messages.as_array().unwrap().len(), 2);
+    assert!(remote_messages(&"a".repeat(1501)).is_err());
+    assert!(remote_messages("uma\nlinha").is_err());
+    assert!(remote_result(input, r#"{"texto":"Hoje vou gastar 25."}"#).is_err());
+    assert!(remote_result(input, r#"{"texto":"Hoje não vou gastar 35."}"#).is_err());
+    assert_eq!(
+        remote_result(input, r#"{"texto":"Hoje não vou gastar 25."}"#)?,
+        "Hoje não vou gastar 25."
+    );
+    Ok(())
+}

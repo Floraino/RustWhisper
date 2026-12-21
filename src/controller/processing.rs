@@ -1,5 +1,6 @@
 use super::*;
 use rustwhisper::{
+    cloud::Route,
     correction::Corrector,
     history::vocabulary::{self, Rule},
 };
@@ -9,6 +10,18 @@ pub(super) struct Draft {
     pub original: String,
     response: Option<Receiver<Result<String>>>,
     deadline: Instant,
+    cancel: Option<Cancel>,
+}
+
+impl Live {
+    pub(super) fn remote_review(&self, policy: Option<(Route, bool)>) -> Option<Route> {
+        if self.question.is_some() || self.settings.correct || self.settings.provider.is_some() {
+            return None;
+        }
+        policy
+            .filter(|(_, enabled)| *enabled)
+            .map(|(route, _)| route)
+    }
 }
 
 enum Job {
@@ -46,6 +59,28 @@ impl Worker {
 }
 
 impl Draft {
+    pub fn remote(original: String, route: Route) -> Self {
+        let (reply, response) = mpsc::channel();
+        let cancel = Cancel::default();
+        let flag = cancel.0.clone();
+        let text = original.clone();
+        let deadline = Instant::now() + Duration::from_secs(3);
+        std::thread::spawn(move || {
+            let result = rustwhisper::correction::correct_remote(route, &text, &flag);
+            let _ = reply.send(result);
+        });
+        Self {
+            original,
+            response: Some(response),
+            deadline,
+            cancel: Some(cancel),
+        }
+    }
+
+    pub fn external(&self) -> bool {
+        self.cancel.is_some()
+    }
+
     pub fn new(original: String, worker: Option<&Worker>) -> Self {
         let deadline = Instant::now() + Duration::from_secs(3);
         let response = worker.map(|worker| {
@@ -60,6 +95,7 @@ impl Draft {
             original,
             response,
             deadline,
+            cancel: None,
         }
     }
 
@@ -99,6 +135,7 @@ mod tests {
             reply,
             Draft {
                 original: "bom dia minha assinatura".into(),
+                cancel: None,
                 response: Some(rx),
                 deadline: Instant::now() + Duration::from_secs(3),
             },
@@ -154,5 +191,22 @@ mod tests {
     fn no_model_needed_for_snippets() {
         let draft = Draft::new("minha assinatura".into(), None);
         assert_eq!(poll(&draft), Some(("Equipe\n02/03/2026 16:05".into(), "")));
+    }
+    #[test]
+    fn external_review_requires_a_local_final_dictation_and_its_own_permission() {
+        use rustwhisper::cloud::{Provider, Route};
+        let mut live = Live::default();
+        let enabled = Some((Route::RouterFree, true));
+        assert_eq!(live.remote_review(None), None);
+        assert_eq!(live.remote_review(Some((Route::RouterFree, false))), None);
+        assert_eq!(live.remote_review(enabled), Some(Route::RouterFree));
+        live.question = Some(-1);
+        assert_eq!(live.remote_review(enabled), None);
+        live.question = None;
+        live.settings.correct = true;
+        assert_eq!(live.remote_review(enabled), None);
+        live.settings.correct = false;
+        live.settings.provider = Some(Provider::Groq);
+        assert_eq!(live.remote_review(enabled), None);
     }
 }

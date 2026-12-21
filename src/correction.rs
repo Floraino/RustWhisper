@@ -44,12 +44,7 @@ impl Corrector {
     }
 
     pub fn correct(&mut self, text: &str) -> Result<String> {
-        ensure!(
-            !text.trim().is_empty()
-                && text.chars().count() <= 1500
-                && !text.contains(invalid_character),
-            "Ditado fora dos limites da correção local."
-        );
+        check_dictation(text)?;
         let reply = self.chat(request(Some(text)), Duration::from_millis(2600))?;
         validate(text, &reply)
     }
@@ -251,7 +246,41 @@ fn assistant_content(reply: &Value) -> Result<&str> {
 }
 
 fn validate(original: &str, reply: &Value) -> Result<String> {
-    let output = assistant_content(reply)?;
+    validate_output(original, assistant_content(reply)?)
+}
+
+fn check_dictation(text: &str) -> Result<()> {
+    ensure!(
+        !text.trim().is_empty()
+            && text.chars().count() <= 1500
+            && !text.contains(invalid_character),
+        "Ditado fora dos limites da correção."
+    );
+    Ok(())
+}
+
+pub fn correct_remote(
+    route: crate::cloud::Route,
+    text: &str,
+    cancelled: &std::sync::atomic::AtomicBool,
+) -> Result<String> {
+    let answer = crate::cloud::chat::request(route, remote_messages(text)?, cancelled, true)?;
+    remote_result(text, &answer)
+}
+
+fn remote_messages(text: &str) -> Result<Value> {
+    check_dictation(text)?;
+    let system = format!("{INSTRUCTION} Entregue a revisão em JSON com apenas o campo texto.");
+    Ok(json!([{"role":"system","content":system},{"role":"user","content":text}]))
+}
+
+fn remote_result(text: &str, reply: &str) -> Result<String> {
+    let value: Value = serde_json::from_str(reply).map_err(|_| anyhow::anyhow!(INVALID))?;
+    ensure!(value.as_object().is_some_and(|m| m.len() == 1), INVALID);
+    validate_output(text, value["texto"].as_str().context(INVALID)?)
+}
+
+fn validate_output(original: &str, output: &str) -> Result<String> {
     ensure!(!output.contains(invalid_character), INVALID);
     let source: Vec<_> = original.split_whitespace().collect();
     let mut result = output.split_whitespace().peekable();

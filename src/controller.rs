@@ -256,6 +256,7 @@ fn run(
     let _ = updates.send(Update::Rules(rules.clone(), None));
     live.correction_available = rustwhisper::correction::available();
     let mut worker: Option<Worker> = None;
+    let mut review_route = None;
     let mut draft: Option<Draft> = None;
     let mut clock = (String::new(), String::new());
     let mut original = String::new();
@@ -551,6 +552,8 @@ fn run(
                     ..Default::default()
                 };
                 session.begin(destination.is_some(), from_key);
+                review_route =
+                    live.remote_review(rustwhisper::cloud::Route::configuration().ok().flatten());
                 match Recorder::start() {
                     Ok(mic) => {
                         target = destination;
@@ -575,6 +578,7 @@ fn run(
             }
             Action::Cancel if session.stage != Stage::Idle => {
                 recorder = None;
+                let external_review = draft.as_ref().is_some_and(Draft::external);
                 draft = None;
                 original.clear();
                 session.cancel();
@@ -582,6 +586,8 @@ fn run(
                 live.text = "".into();
                 live.notice = if upload.take().is_some() {
                     "Ditado cancelado. Parte do áudio pode já ter sido enviada."
+                } else if external_review {
+                    "Ditado cancelado. O serviço pode já ter recebido o texto."
                 } else {
                     "Ditado cancelado."
                 }
@@ -637,7 +643,12 @@ fn run(
                         if !rules.is_empty() {
                             clock = history.local_clock()?;
                         }
-                        draft = Some(Draft::new(text, worker.as_ref()));
+                        draft = Some(match review_route.take() {
+                            Some(route) => Draft::remote(text, route),
+                            None => {
+                                Draft::new(text, worker.as_ref().filter(|_| live.settings.correct))
+                            }
+                        });
                     }
                     Err(err) => {
                         draft = None;
