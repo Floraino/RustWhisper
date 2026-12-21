@@ -4,5 +4,6 @@ pub mod engine;
 #[cfg(windows)]
 pub mod float_window;
 pub mod history;
+pub mod recordings;
 #[cfg(windows)]
 pub mod windows;
