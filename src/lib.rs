@@ -1,4 +1,5 @@
 pub mod audio;
+pub mod cloud;
 pub mod correction;
 pub mod engine;
 #[cfg(windows)]
