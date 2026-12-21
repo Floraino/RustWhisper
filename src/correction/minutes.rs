@@ -64,7 +64,7 @@ fn summarize(
     instructions: &str,
     mut chat: impl FnMut(Value, Duration) -> Result<Value>,
 ) -> Result<String> {
-    let parts = messages(notes, transcript, template, instructions)?;
+    let parts = parts(notes, transcript, template, instructions)?;
     let deadline = Instant::now() + Duration::from_secs(300);
     summarize_parts(parts, |pair| {
         let left = deadline
@@ -84,6 +84,19 @@ pub fn messages(
     template: &str,
     instructions: &str,
 ) -> Result<Vec<Value>> {
+    // A API externa recebe JSON sem o esquema nativo que acompanha o pedido do Qwen.
+    let mut messages = parts(notes, transcript, template, instructions)?;
+    for pair in &mut messages {
+        let system = pair[0]["content"].as_str().context(INVALID)?;
+        let shape = r#"{"sintese":["..."],"assuntos":["..."],"decisoes":["..."],"tarefas":[{"acao":"...","responsavel":"","prazo":""}],"questoes":["..."]}"#;
+        pair[0]["content"] = json!(format!(
+            "{system}\nUse exatamente o formato {shape}. Use listas vazias quando não houver evidências."
+        ));
+    }
+    Ok(messages)
+}
+
+fn parts(notes: &str, transcript: &str, template: &str, instructions: &str) -> Result<Vec<Value>> {
     ensure!(
         notes.len().saturating_add(transcript.len()) <= 256 * 1024,
         "A reunião excede o limite de 256 KiB para o resumo."

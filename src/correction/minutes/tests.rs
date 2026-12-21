@@ -340,3 +340,13 @@ fn a_recording_offset_is_not_a_deadline() {
         assert_eq!(result.is_ok(), valid);
     }
 }
+
+#[test]
+fn remote_summary_explains_the_object_even_without_local_schema() -> Result<()> {
+    let parts = messages("", "Uma pauta simples.", "Geral", "")?;
+    let system = parts[0][0]["content"].as_str().unwrap();
+    for key in ["sintese", "assuntos", "decisoes", "tarefas", "questoes"] {
+        assert!(system.contains(&format!("\"{key}\":[")), "{key}");
+    }
+    Ok(())
+}
