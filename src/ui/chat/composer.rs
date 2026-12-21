@@ -74,9 +74,10 @@ impl Chat {
                         ui.horizontal(|ui| {
                             ui.set_height(32.);
                             ui.allocate_ui_with_layout(
-                                vec2(ui.available_width() - 41., 0.),
+                                vec2(ui.available_width() - 41., 32.),
                                 Layout::top_down(Align::Min),
                                 |ui| {
+                                    ui.add_space(4.);
                                     submit = self.editor(ui);
                                 },
                             );
