@@ -2,6 +2,8 @@
 
 A prévia 0.10.0 para Windows 11 reúne as fases 01 a 13. Por padrão, o reconhecimento é local e em português. Use a bolinha ou o atalho para iniciar. A fala ambiente sozinha não liga o microfone.
 
+A [prévia 0.11.0 para Mac](MACOS.md) inclui o código e o instalador local. A compilação no aparelho e o teste de microfone, janela, Globo/Fn, colagem e reuniões ainda estão pendentes.
+
 ## Primeiro teste
 
 1. Abra `%LOCALAPPDATA%\RustWhisper\RustWhisper.exe`. O **X** do painel deixa a bolinha ativa. Um clique direito na bolinha abre **Reuniões**. Para encerrar, clique com o botão direito no ícone da bandeja e escolha **Sair**.

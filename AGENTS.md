@@ -14,7 +14,7 @@ Ditado pessoal em português que insere texto no aplicativo em uso. Histórico, 
 | Camada | Escolha | Observação |
 |---|---|---|
 | Aplicativo e interface | Rust, egui/eframe | Compilado para desktop |
-| Fala | whisper.cpp, Large V3 Turbo Q5 | Aceleração NVIDIA no PC |
+| Fala | whisper.cpp, Large V3 Turbo Q5 | Aceleração NVIDIA no PC e Metal no Mac |
 | Persistência | SQLite | Somente no perfil local |
 
 ### Integrações externas
@@ -23,8 +23,8 @@ Ditado pessoal em português que insere texto no aplicativo em uso. Histórico, 
 |---|---|---|
 | Baixar modelo e motor | Hugging Face e GitHub | Nenhuma |
 | IA local | Whisper e Ollama (opcional, correção, notas e chat) | Nenhuma |
-| Transcrição externa opcional | Groq e OpenAI, apenas áudio final | Chaves do usuário no cofre do Windows |
-| Chat externo opcional | Groq, OpenAI e OpenRouter, com prévia e confirmação por pergunta | Cofre do Windows |
+| Transcrição externa opcional | Groq e OpenAI, apenas áudio final | Cofre do Windows ou Chaves do Mac |
+| Chat externo opcional | Groq, OpenAI e OpenRouter, com prévia e confirmação por pergunta | Cofre do Windows ou Chaves do Mac |
 
 ## Referência de produto
 
@@ -55,6 +55,8 @@ cargo test
 cargo clippy --all-targets -- -D warnings
 cargo build --release
 ```
+
+No Mac, seguir [MACOS.md](MACOS.md). A checagem cruzada de tipos Rust não valida o SDK da Apple, o pacote assinado, o foco nem as permissões físicas.
 
 ## Testes onde TDD é obrigatório
 
