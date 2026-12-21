@@ -9,6 +9,8 @@ pub mod meeting_chat;
 pub mod minutes;
 pub mod notes;
 
+#[cfg(any(test, target_os = "macos"))]
+mod macos;
 #[cfg(windows)]
 pub(crate) mod windows;
 
@@ -53,9 +55,19 @@ impl Corrector {
     }
 
     fn chat(&mut self, body: Value, timeout: Duration) -> Result<Value> {
+        let result = self.request_chat(body, timeout);
+        #[cfg(target_os = "macos")]
+        if result.is_err() {
+            // O worker de ditado sobrevive ao prazo da requisição.
+            self.server = None;
+        }
+        result
+    }
+
+    fn request_chat(&mut self, body: Value, timeout: Duration) -> Result<Value> {
         let deadline = Instant::now() + timeout;
         if let Some(server) = &mut self.server
-            && server.child.try_wait()?.is_some()
+            && !server.running()?
         {
             self.server = None;
         }
@@ -65,13 +77,10 @@ impl Corrector {
         let server = self.server.as_mut().context(OFFLINE)?;
         // A porta escolhida pode ter sido ocupada entre a reserva e o início do servidor.
         while !server.owns_port() {
-            ensure!(
-                Instant::now() < deadline && server.child.try_wait()?.is_none(),
-                OFFLINE
-            );
+            ensure!(Instant::now() < deadline && server.running()?, OFFLINE);
             std::thread::sleep(Duration::from_millis(40));
         }
-        ensure!(server.child.try_wait()?.is_none(), OFFLINE);
+        ensure!(server.running()?, OFFLINE);
         let remaining = || {
             deadline
                 .checked_duration_since(Instant::now())
@@ -85,7 +94,7 @@ impl Corrector {
             .into();
         let tags = read_reply(agent.get(format!("http://{}/api/tags", server.addr)).call())?;
         ensure!(
-            verified_model(&tags) && server.owns_port() && server.child.try_wait()?.is_none(),
+            verified_model(&tags) && server.owns_port() && server.running()?,
             OFFLINE
         );
         let response = agent
@@ -179,7 +188,7 @@ impl Server {
             use std::os::windows::process::CommandExt;
             command.creation_flags(windows_sys::Win32::System::Threading::CREATE_NO_WINDOW);
         }
-        let child = command
+        command
             .arg("serve")
             .current_dir(root.join("ollama"))
             .env("USERPROFILE", root.join("ollama"))
@@ -195,11 +204,11 @@ impl Server {
             .env("NO_PROXY", "*")
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .context(OFFLINE)?;
+            .stderr(Stdio::null());
+        #[cfg(target_os = "macos")]
+        let child = macos::spawn(&mut command)?;
         #[cfg(windows)]
-        let (child, job) = windows::attach(child)?;
+        let (child, job) = windows::attach(command.spawn().context(OFFLINE)?)?;
         Ok(Self {
             child,
             addr,
@@ -211,10 +220,19 @@ impl Server {
     fn owns_port(&self) -> bool {
         owns_port(self.addr.port(), self.child.id())
     }
+
+    fn running(&mut self) -> Result<bool> {
+        #[cfg(windows)]
+        return Ok(self.child.try_wait()?.is_none());
+        #[cfg(target_os = "macos")]
+        macos::running(self.child.id())
+    }
 }
 
 impl Drop for Server {
     fn drop(&mut self) {
+        #[cfg(target_os = "macos")]
+        macos::terminate(self.child.id());
         let _ = self.child.kill();
         let _ = self.child.wait();
     }
