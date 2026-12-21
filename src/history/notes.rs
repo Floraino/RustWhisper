@@ -1,4 +1,5 @@
 use super::*;
+mod import;
 
 pub struct Folder {
     pub id: i64,
@@ -196,5 +197,7 @@ impl History {
     }
 }
 
+#[cfg(test)]
+mod import_tests;
 #[cfg(test)]
 mod tests;
