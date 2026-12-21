@@ -264,7 +264,8 @@ int wmain(int argc, wchar_t **argv) try {
 
     std::unique_ptr<struct transcribe_session, decltype(api.transcribe_session_free)>
         session(raw, api.transcribe_session_free);
-    if (status != TRANSCRIBE_OK || !session || !send(1)) return 1;
+    if (status != TRANSCRIBE_OK || !session) return fail();
+    if (!send(1)) return 1;
     return commands(api, session.get()) ? 0 : fail();
 } catch (...) {
     return fail();
