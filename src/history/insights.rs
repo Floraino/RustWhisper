@@ -64,6 +64,7 @@ impl History {
             template TEXT NOT NULL DEFAULT '',
             stale INTEGER NOT NULL DEFAULT 0
         );
+        CREATE TABLE IF NOT EXISTS meeting_templates(name TEXT PRIMARY KEY,instructions TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS meeting_questions(
             note INTEGER NOT NULL REFERENCES meetings(note) ON DELETE CASCADE,
             question TEXT NOT NULL, answer TEXT NOT NULL, sources TEXT NOT NULL
@@ -204,5 +205,44 @@ impl History {
         self.0
             .execute("DELETE FROM meeting_questions WHERE note=?1", [id])?;
         Ok(())
+    }
+}
+
+impl History {
+    pub fn templates(&self) -> Result<Vec<(String, String)>> {
+        let mut q = self.0.prepare(
+            "SELECT name,instructions FROM meeting_templates ORDER BY name COLLATE NOCASE",
+        )?;
+        Ok(q.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?)
+    }
+
+    pub fn put_template(&self, name: &str, instructions: &str) -> Result<()> {
+        use crate::correction::minutes;
+        minutes::validate_template(name, instructions)?;
+        ensure!(
+            !minutes::TEMPLATES.iter().any(|t| fold(t) == fold(name)),
+            "Esse nome já é de um modelo padrão."
+        );
+        self.0.execute(
+            "INSERT INTO meeting_templates(name,instructions) VALUES(?1,?2)
+            ON CONFLICT(name) DO UPDATE SET instructions=excluded.instructions",
+            params![name, instructions],
+        )?;
+        Ok(())
+    }
+
+    pub fn delete_template(&self, name: &str) -> Result<()> {
+        self.0
+            .execute("DELETE FROM meeting_templates WHERE name=?1", [name])?;
+        Ok(())
+    }
+
+    pub fn is_meeting(&self, id: i64) -> Result<bool> {
+        Ok(self.0.query_row(
+            "SELECT EXISTS(SELECT 1 FROM meetings WHERE note=?1)",
+            [id],
+            |r| r.get(0),
+        )?)
     }
 }

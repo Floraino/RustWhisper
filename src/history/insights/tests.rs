@@ -61,3 +61,22 @@ fn summary_tasks_and_chat_belong_to_one_meeting() -> Result<()> {
     assert!(db.questions(id)?.is_empty());
     Ok(())
 }
+
+#[test]
+fn custom_templates_are_local_and_cannot_replace_a_builtin() -> Result<()> {
+    let db = History::open(Path::new(":memory:"))?;
+    for bad in ["Geral", "geral", "Diaria", "\n", ""] {
+        assert!(db.put_template(bad, "Prazos").is_err());
+    }
+    assert!(db.put_template("Roteiro", "").is_err());
+    assert!(db.put_template("Roteiro", &"a".repeat(2049)).is_err());
+    db.put_template("Roteiro", "Cenas")?;
+    db.put_template("Roteiro", "Cenas e prazos")?;
+    assert_eq!(
+        db.templates()?,
+        vec![("Roteiro".to_owned(), "Cenas e prazos".to_owned())]
+    );
+    db.delete_template("Roteiro")?;
+    assert!(db.templates()?.is_empty());
+    Ok(())
+}
