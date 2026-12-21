@@ -16,7 +16,7 @@ pub use voice::{Cancel, Voice};
 use rustwhisper::{
     audio::Recorder,
     engine::{self, RATE, Request},
-    history::{Entry, History, Stats},
+    history::{Entry, History, Stats, backup},
     windows::{self, Shortcut, Target},
 };
 use std::{
@@ -47,6 +47,12 @@ pub struct Live {
     pub id: u64,
 }
 
+impl Live {
+    pub fn backup_ready(&self) -> bool {
+        self.meeting.can_start(self.stage) && self.analyzing.is_empty()
+    }
+}
+
 pub enum Edit {
     Words(String),
     Put(Option<i64>, Kind, String, String),
@@ -74,6 +80,8 @@ impl Edit {
 }
 
 pub enum Action {
+    Backup(backup::Task),
+    BackupShown,
     Meeting(meeting::Command),
     Speakers(i64, Result<Vec<String>>),
     Agenda(Arc<meeting::agenda::Agenda>),
@@ -104,6 +112,7 @@ pub enum Action {
 }
 
 pub enum Update {
+    Backup(Result<backup::Outcome, String>),
     OpenMeeting(Option<String>),
     Question(i64, String),
     IntoNote(i64, String),
@@ -254,6 +263,7 @@ fn run(
     let mut cleanup = Instant::now() - Duration::from_secs(60);
     let mut upload: Option<voice::Cancel> = None;
     let mut saved: Option<Vec<u8>> = None;
+    let mut transferring = false;
     send(Request::Configure(live.settings.model, live.settings.idle))?;
     loop {
         if session.stage == Stage::Idle {
@@ -352,6 +362,18 @@ fn run(
         let mut requested_field = None;
         let action = match event {
             Ok(Action::Quit) | Err(RecvTimeoutError::Disconnected) => return Ok(()),
+            Ok(Action::BackupShown) => {
+                transferring = false;
+                continue;
+            }
+            // Não iniciar uma captura atrasada por um clique ou atalho recebido durante a cópia.
+            Ok(
+                Action::Key(..)
+                | Action::Start(_)
+                | Action::StartField(_)
+                | Action::Meeting(_)
+                | Action::Position(_),
+            ) if transferring => continue,
             Err(RecvTimeoutError::Timeout) if draft.is_some() => Action::Poll,
             Err(RecvTimeoutError::Timeout) => {
                 let Some(mic) = &recorder else { continue };
@@ -411,6 +433,25 @@ fn run(
         };
         let mut finish = None;
         match action {
+            Action::Backup(task) => {
+                if !live.backup_ready() {
+                    let _ = updates.send(Update::Backup(Err(
+                        "Aguarde o fim do ditado, da reunião ou da análise de vozes.".into(),
+                    )));
+                    continue;
+                }
+                player.stop();
+                live.playing = None;
+                transferring = true;
+                let result = history.backup(task, &root).map_err(|e| e.to_string());
+                let restored = matches!(result, Ok(backup::Outcome::Restored(_)));
+                let _ = updates.send(Update::Backup(result));
+                if restored {
+                    // IDs e atalhos da sessão antiga não podem ser aplicados ao novo histórico.
+                    publish(live);
+                    return Ok(());
+                }
+            }
             Action::Speakers(id, result) => {
                 live.analyzing.retain(|i| *i != id);
                 if result
@@ -792,6 +833,20 @@ fn deliver(choice: Choice, target: Option<Target>, text: &str) -> Result<&'stati
         }
         _ => Ok("Ditado salvo no histórico."),
     }
+}
+
+#[test]
+fn backups_wait_for_dictation_meeting_and_speaker_analysis() {
+    let mut live = Live::default();
+    assert!(live.backup_ready());
+    live.stage = Stage::Recording;
+    assert!(!live.backup_ready());
+    live.stage = Stage::Idle;
+    live.meeting.id = Some(1);
+    assert!(!live.backup_ready());
+    live.meeting.id = None;
+    live.analyzing.push(1);
+    assert!(!live.backup_ready());
 }
 
 #[test]

@@ -27,7 +27,7 @@ use eframe::egui::{
 };
 use icons::{Icon, glyph, icon_button};
 use rustwhisper::{
-    history::{Entry, Stats},
+    history::{Entry, Stats, backup::Outcome},
     windows::startup,
 };
 use std::time::{Duration, Instant};
@@ -106,6 +106,8 @@ pub struct Panel {
     meetings: meetings::Meetings,
     chat: chat::Chat,
     transfer: notes::Transfer,
+    backup: backup::Form,
+    restored: Option<std::path::PathBuf>,
     catalog: catalog::Catalog,
     comparison: Option<compare::Comparison>,
     cloud: providers::Cloud,
@@ -156,6 +158,8 @@ impl Panel {
             meetings: Default::default(),
             chat: chat::Chat::default(),
             transfer: Default::default(),
+            backup: Default::default(),
+            restored: None,
             catalog: Default::default(),
             comparison: None,
             cloud: Default::default(),
@@ -176,10 +180,15 @@ impl Panel {
     fn send(&mut self, action: Action) {
         if self.controller.actions.send(action).is_err() {
             self.transfer.writing = false;
+            self.backup = Default::default();
             self.failure = Some("O ditado parou. Reabra o aplicativo.".into());
         }
     }
     fn open(&mut self, dialog: Dialog) {
+        if self.backup.busy() {
+            return;
+        }
+        self.backup = Default::default();
         if self.dialog == Dialog::Import && !self.transfer.writing {
             self.transfer = Default::default();
         }
@@ -264,6 +273,18 @@ impl Panel {
         }
         while let Ok(event) = self.controller.updates.try_recv() {
             match event {
+                Update::Backup(Ok(Outcome::Restored(safety))) => {
+                    self.restored = Some(safety);
+                    self.backup = Default::default();
+                    return;
+                }
+                Update::Backup(result) => {
+                    self.send(Action::BackupShown);
+                    self.backup.complete(result);
+                    if self.dialog != Dialog::Settings {
+                        self.backup = Default::default();
+                    }
+                }
                 Update::OpenMeeting(title) => self.open_meeting(title),
                 Update::Imported(ok) => {
                     self.transfer.writing = false;
@@ -347,6 +368,7 @@ impl Panel {
                 Update::Unsaved(text, raw) => self.unsaved.push((text, raw)),
                 Update::Failure(msg) => {
                     self.transfer.writing = false;
+                    self.backup = Default::default();
                     self.failure = Some(msg)
                 }
             }
@@ -507,7 +529,17 @@ impl Panel {
 
 impl eframe::App for Panel {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
-        self.receive(ctx);
+        if self.restored.is_none() {
+            self.receive(ctx);
+        }
+        if let Some(path) = &self.restored {
+            backup::finished(ctx, path);
+            return;
+        }
+        if self.backup.busy() && ctx.input(|i| i.viewport().close_requested()) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            return;
+        }
         if self.live.stage == Stage::Idle
             && ctx.input(|i| i.events.contains(&egui::Event::WindowFocused(true)))
         {
@@ -562,7 +594,9 @@ impl eframe::App for Panel {
                 .id()
                 .is_some_and(|id| ctx.memory(|m| m.has_focus(egui::Id::new(("note-body", id)))));
         self.controller.focused_field.store(
-            if self.page == Page::Chat {
+            if self.dialog == Dialog::Settings && self.tab == preferences::PRIVACY {
+                i64::MIN
+            } else if self.page == Page::Chat {
                 if self.dialog == Dialog::None {
                     self.chat.voice_target()
                 } else {

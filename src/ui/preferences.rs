@@ -2,6 +2,8 @@ use super::*;
 use rustwhisper::windows::Shortcut;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_F1, VK_RCONTROL};
 
+pub(super) const PRIVACY: usize = 5;
+
 fn candidate(key: egui::Key, m: egui::Modifiers) -> anyhow::Result<Shortcut> {
     let name = key.name();
     let vk = if let Some(n) = name
@@ -79,16 +81,18 @@ impl Panel {
     pub(super) fn preferences(&mut self, ui: &mut Ui, height: f32) {
         let w = ui.available_width();
         let small = w < 740.;
+        let stacked = w < 545.;
+        let menu_height = if stacked { 88. } else { 58. };
         let (rect, _) = ui.allocate_exact_size(vec2(w, height), egui::Sense::hover());
         let left = if small {
             0.
         } else {
-            (w * 0.23).clamp(184., 224.)
+            (w * 0.23).clamp(202., 224.)
         };
         let menu = Rect::from_min_size(
             rect.min,
             if small {
-                vec2(w, 58.)
+                vec2(w, menu_height)
             } else {
                 vec2(left, height)
             },
@@ -106,6 +110,11 @@ impl Panel {
             "Sistema",
             "Voz",
             "Nuvem",
+            if small {
+                "Dados"
+            } else {
+                "Privacidade e dados"
+            },
         ];
         if !small {
             let c = menu.left_top() + vec2(33., 36.);
@@ -131,9 +140,14 @@ impl Panel {
         }
         for (i, name) in labels.iter().enumerate() {
             let b = if small {
-                let width = (w - 62.) / labels.len() as f32;
+                let columns = if stacked { 3 } else { labels.len() };
+                let width = (w - 62.) / columns as f32;
                 Rect::from_min_size(
-                    rect.min + vec2(10. + i as f32 * width, 12.),
+                    rect.min
+                        + vec2(
+                            10. + (i % columns) as f32 * width,
+                            12. + (i / columns) as f32 * 34.,
+                        ),
                     vec2(width, 32.),
                 )
             } else {
@@ -156,6 +170,7 @@ impl Panel {
                         Icon::Settings,
                         Icon::Mic,
                         Icon::Cloud,
+                        Icon::Folder,
                     ][i],
                     b.left_center() + vec2(16., 0.),
                     if active { BLUE } else { muted(ui) },
@@ -177,11 +192,12 @@ impl Panel {
                     neutral(ui, 192, 70)
                 },
             );
-            if r.clicked() && self.tab != i {
+            if r.clicked() && self.tab != i && !self.backup.busy() {
                 if self.binding {
                     self.finish_binding(None);
                 }
                 self.cloud = Default::default();
+                self.backup = Default::default();
                 self.catalog.removing = None;
                 self.catalog.disable = false;
                 self.tab = i;
@@ -202,7 +218,7 @@ impl Panel {
             rect.min
                 + vec2(
                     left + if small { 16. } else { 44. },
-                    if small { 73. } else { 27. },
+                    if small { menu_height + 12. } else { 27. },
                 ),
             rect.max - vec2(if small { 16. } else { 48. }, 16.),
         );
@@ -210,8 +226,8 @@ impl Panel {
         inner.set_clip_rect(b);
         egui::ScrollArea::vertical().id_salt(("prefs",self.tab)).show(&mut inner,|ui|{
             ui.set_width(ui.available_width());
-            ui.label(title(labels[self.tab],18.));
-            hint(ui,["Ajuste o tema, a bolinha e a correção do ditado.","Escolha como começar e terminar um ditado.","Controle a inicialização e os dados deste computador.","Escolha o modelo do Whisper para ditar neste PC.","Escolha onde finalizar os ditados e gerencie suas chaves."][self.tab]);
+            ui.label(title(if self.tab == PRIVACY {"Privacidade e dados"} else {labels[self.tab]},18.));
+            hint(ui,["Ajuste o tema, a bolinha e a correção do ditado.","Escolha como começar e terminar um ditado.","Controle a inicialização e os dados deste computador.","Escolha o modelo do Whisper para ditar neste PC.","Escolha onde finalizar os ditados e gerencie suas chaves.", "Crie um arquivo protegido ou restaure um backup neste computador."][self.tab]);
             ui.add_space(16.);
             if self.tab>=2 && !self.live.meeting.can_start(self.live.stage){
                 ui.label("Conclua o ditado ou a reunião antes de alterar estas opções.");
@@ -255,6 +271,7 @@ impl Panel {
                 1=>self.shortcuts(ui),
                 3=>self.models(ui),
                 4=>self.providers(ui),
+                PRIVACY => self.backup_panel(ui),
                 _=>{
                     group(ui,"Iniciar com o Windows",|ui|{
                         if let Ok(enabled)=self.startup && toggle(ui, "autostart", "início com o Windows", enabled){

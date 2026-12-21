@@ -3,6 +3,66 @@ use rustwhisper::history::backup::{Counts, Outcome, Preview, Task};
 use std::path::PathBuf;
 use zeroize::Zeroizing;
 
+impl Panel {
+    pub(super) fn backup_panel(&mut self, ui: &mut Ui) {
+        if !self.live.backup_ready()
+            || self.transfer.writing
+            || self.notes.processing()
+            || self.meetings.review.busy()
+            || self.chat.busy()
+            || self.dictionary.saving
+        {
+            ui.label("Conclua as operações em andamento antes de fazer ou restaurar um backup.");
+            return;
+        }
+        if self.failure.is_some() || !self.unsaved.is_empty() {
+            ui.label("Confira os avisos no painel e copie os textos não salvos antes de reabrir o aplicativo.");
+            return;
+        }
+        let panel = self.controller.desktop.panel;
+        if let Some(task) = self
+            .backup
+            .show(ui, |save| crate::desktop::choose_backup(panel, save))
+        {
+            if !self.notes.save() {
+                self.backup.complete(Err(
+                    "Não consegui salvar a nota. Volte a Notas e confira o texto.".into(),
+                ));
+                return;
+            }
+            self.meetings.leave();
+            self.send(Action::Backup(task));
+        }
+    }
+}
+
+pub(super) fn finished(ctx: &egui::Context, path: &std::path::Path) {
+    egui::CentralPanel::default().show(ctx, |ui| {
+        ui.add_space((ui.available_height() * 0.25).min(170.));
+        ui.vertical_centered(|ui| {
+            ui.set_max_width(ui.available_width().min(520.));
+            ui.label(title("Backup restaurado", 22.));
+            ui.add_space(12.);
+            ui.label("Saia e abra o RustWhisper de novo para usar seus dados e atalhos.");
+            ui.add_space(20.);
+            card(ui).inner_margin(16).show(ui, |ui| {
+                ui.label(title("Cópia de segurança deste computador", 14.));
+                ui.label(
+                    "Para voltar aos dados anteriores, restaure este arquivo com a mesma senha.",
+                );
+                ui.label(egui::RichText::new(path.display().to_string()).color(accent(ui)));
+                if ui.button("Copiar caminho").clicked() {
+                    ctx.copy_text(path.display().to_string());
+                }
+            });
+            ui.add_space(16.);
+            if action(ui, true, "Sair do RustWhisper") {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+        });
+    });
+}
+
 #[derive(Default)]
 pub(super) struct Form {
     restore: bool,
@@ -89,6 +149,10 @@ impl Form {
             hint(
                 ui,
                 "Os áudios vencidos ficam fora da restauração. As cópias guardadas não expiram.",
+            );
+            hint(
+                ui,
+                "Ao terminar, será preciso reabrir o aplicativo. Salve seus rascunhos antes de continuar.",
             );
             ui.add_space(8.);
             ui.checkbox(
@@ -252,83 +316,4 @@ fn compare(ui: &mut Ui, here: &Counts, file: &Counts) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn create_requires_a_matching_password_and_opt_in_for_audio() {
-        let mut form = Form::default();
-        let file = PathBuf::from("exemplo.rwb");
-        for invalid in ["", "   1234567", "ááááááá", &"x".repeat(257)] {
-            *form.password = invalid.into();
-            *form.repeat = invalid.into();
-            assert!(form.submit(file.clone()).is_none());
-        }
-        *form.password = "  arquivo de teste ".into();
-        *form.repeat = "arquivo de teste".into();
-        assert!(form.submit(file.clone()).is_none());
-        form.repeat = form.password.clone();
-        let Some(Task::Create {
-            password, audio, ..
-        }) = form.submit(file.clone())
-        else {
-            panic!("Esperava a criação do backup");
-        };
-        assert!(!audio && *password == "  arquivo de teste ");
-        assert!(form.busy() && form.password.is_empty() && form.repeat.is_empty());
-        assert!(form.submit(file.clone()).is_none());
-        form.complete(Ok(Outcome::Created(file)));
-        assert!(!form.busy() && form.message.contains("exemplo.rwb"));
-    }
-
-    #[test]
-    fn opening_only_requests_preview_and_clears_password_on_failure() {
-        let mut form = Form {
-            restore: true,
-            ..Default::default()
-        };
-        *form.password = "arquivo de teste".into();
-        assert!(matches!(
-            form.submit("exemplo.rwb".into()),
-            Some(Task::Preview { .. })
-        ));
-        assert!(form.busy());
-        form.complete(Err("Arquivo inválido.".into()));
-        assert!(!form.busy() && form.password.is_empty() && form.preview.is_none());
-        assert_eq!(form.message, "Arquivo inválido.");
-    }
-
-    #[test]
-    fn keyboard_switch_clears_secrets_and_audio_opt_in() {
-        let mut form = Form {
-            password: Zeroizing::new("senha fictícia".to_owned()),
-            repeat: Zeroizing::new("senha fictícia".to_owned()),
-            audio: true,
-            ..Default::default()
-        };
-        let ctx = egui::Context::default();
-        fonts(&ctx);
-        apply(&ctx, false, false);
-        for press in [false, true] {
-            let mut input = egui::RawInput::default();
-            if press {
-                input.events.push(egui::Event::Key {
-                    key: egui::Key::Enter,
-                    physical_key: None,
-                    pressed: true,
-                    repeat: false,
-                    modifiers: egui::Modifiers::NONE,
-                });
-            }
-            let _ = ctx.run(input, |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    ui.set_width(392.);
-                    let target = ui.id().with(("backup", 1usize));
-                    ui.memory_mut(|m| m.request_focus(target));
-                    assert!(form.show(ui, |_| panic!("Seletor indevido")).is_none());
-                });
-            });
-        }
-        assert!(form.restore && !form.audio && form.password.is_empty() && form.repeat.is_empty());
-    }
-}
+mod tests;

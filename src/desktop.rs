@@ -19,15 +19,55 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 pub struct PanelWindow(isize);
 
 pub fn choose_database(panel: PanelWindow) -> anyhow::Result<Option<std::path::PathBuf>> {
-    use std::os::windows::ffi::OsStringExt;
+    choose_file(
+        panel,
+        "Escolha uma cópia de transcriptions.db",
+        "Banco do OpenWhispr\0*.db;*.sqlite;*.sqlite3\0\0",
+        None,
+        false,
+    )
+}
+
+pub fn choose_backup(panel: PanelWindow, save: bool) -> anyhow::Result<Option<std::path::PathBuf>> {
+    let dir = rustwhisper::engine::data_dir()?.join("backups");
+    if save {
+        std::fs::create_dir_all(&dir)?;
+    }
+    choose_file(
+        panel,
+        if save {
+            "Salvar backup em um novo arquivo"
+        } else {
+            "Abrir backup do RustWhisper"
+        },
+        "Backup do RustWhisper (*.rwb)\0*.rwb\0\0",
+        Some(&dir),
+        save,
+    )
+}
+
+fn choose_file(
+    panel: PanelWindow,
+    title: &str,
+    filter: &str,
+    folder: Option<&std::path::Path>,
+    save: bool,
+) -> anyhow::Result<Option<std::path::PathBuf>> {
+    use std::os::windows::ffi::{OsStrExt, OsStringExt};
     use windows_sys::Win32::UI::Controls::Dialogs::*;
     let mut path = vec![0u16; 32768];
-    let filter: Vec<_> = "Banco do OpenWhispr\0*.db;*.sqlite;*.sqlite3\0\0"
-        .encode_utf16()
-        .collect();
-    let title: Vec<_> = "Escolha uma cópia de transcriptions.db\0"
-        .encode_utf16()
-        .collect();
+    let filter: Vec<_> = filter.encode_utf16().collect();
+    let title: Vec<_> = title.encode_utf16().chain([0]).collect();
+    let dir = folder.map(|p| p.as_os_str().encode_wide().chain([0]).collect::<Vec<_>>());
+    let extension = [b'r' as u16, b'w' as u16, b'b' as u16, 0];
+    if save {
+        let name = jiff::Zoned::now()
+            .strftime("RustWhisper-%Y-%m-%d_%H-%M-%S.rwb")
+            .to_string();
+        for (dst, c) in path.iter_mut().zip(name.encode_utf16()) {
+            *dst = c;
+        }
+    }
     let mut params = OPENFILENAMEW {
         lStructSize: std::mem::size_of::<OPENFILENAMEW>() as u32,
         hwndOwner: panel.0 as _,
@@ -35,14 +75,31 @@ pub fn choose_database(panel: PanelWindow) -> anyhow::Result<Option<std::path::P
         nMaxFile: path.len() as u32,
         lpstrFilter: filter.as_ptr(),
         lpstrTitle: title.as_ptr(),
+        lpstrInitialDir: dir.as_ref().map_or(std::ptr::null(), |d| d.as_ptr()),
+        lpstrDefExt: if save {
+            extension.as_ptr()
+        } else {
+            std::ptr::null()
+        },
         Flags: OFN_DONTADDTORECENT
             | OFN_NOCHANGEDIR
-            | OFN_FILEMUSTEXIST
+            | if save {
+                OFN_NOTESTFILECREATE | OFN_HIDEREADONLY
+            } else {
+                OFN_FILEMUSTEXIST
+            }
             | OFN_PATHMUSTEXIST
             | OFN_EXPLORER,
         ..Default::default()
     };
-    if unsafe { GetOpenFileNameW(&mut params) } == 0 {
+    let selected = unsafe {
+        if save {
+            GetSaveFileNameW(&mut params)
+        } else {
+            GetOpenFileNameW(&mut params)
+        }
+    };
+    if selected == 0 {
         anyhow::ensure!(
             unsafe { CommDlgExtendedError() } == 0,
             "Falha ao abrir arquivo."
@@ -50,7 +107,15 @@ pub fn choose_database(panel: PanelWindow) -> anyhow::Result<Option<std::path::P
         return Ok(None);
     }
     let end = path.iter().position(|&c| c == 0).unwrap_or(path.len());
-    Ok(Some(std::ffi::OsString::from_wide(&path[..end]).into()))
+    let mut choice = std::path::PathBuf::from(std::ffi::OsString::from_wide(&path[..end]));
+    if save
+        && !choice
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("rwb"))
+    {
+        choice.as_mut_os_string().push(".rwb");
+    }
+    Ok(Some(choice))
 }
 
 impl PanelWindow {

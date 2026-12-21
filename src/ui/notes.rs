@@ -55,6 +55,10 @@ pub(super) fn display(name: &str) -> &str {
 }
 
 impl Notebook {
+    pub(super) fn processing(&self) -> bool {
+        self.job.is_some()
+    }
+
     pub(super) fn sync_transcript(&mut self, id: i64) {
         if let Some(current) = &mut self.current
             && current.id == id
