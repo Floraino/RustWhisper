@@ -13,6 +13,7 @@ pub mod float_window;
 pub mod history;
 #[cfg(target_os = "macos")]
 pub mod macos;
+pub mod media;
 pub mod memory;
 pub mod models;
 pub mod recordings;

@@ -355,6 +355,10 @@ pub const RATE: usize = 16_000;
 pub const MAX_SAMPLES: usize = RATE * 600;
 pub(crate) const PREVIEW_SAMPLES: usize = RATE * 9;
 
+pub(crate) fn has_audio(samples: &[f32]) -> bool {
+    samples.iter().any(|s| s.abs() > 0.001)
+}
+
 pub fn validate(samples: &[f32]) -> Result<()> {
     ensure!(
         samples.len() <= MAX_SAMPLES,
@@ -365,7 +369,7 @@ pub fn validate(samples: &[f32]) -> Result<()> {
         "O áudio contém amostras inválidas."
     );
     ensure!(
-        samples.iter().any(|s| s.abs() > 0.001),
+        has_audio(samples),
         "Não detectei áudio. Confira o microfone."
     );
     Ok(())
