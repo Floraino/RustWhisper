@@ -18,8 +18,11 @@
 | [14 — macOS](14-macos/REVIEW.md) | Prévia 0.11.0 em código, teste físico pendente | Checkpoint 13–14. [Montar no Mac e testar ditado, chamada e backup nos dois sentidos](../../MACOS.md) |
 | Memória do Qwen3 4B no Windows | Liberação automática observada | Para evitar carregar o Qwen no ditado, desativar a opção de [correção com IA local](../../README.md#dicionário-e-atalhos-de-voz) |
 | [15 — Modo econômico](15-economia/REVIEW.md) | Prévia 0.12.0 instalada no Windows | Sair na bandeja, reabrir e [conferir o ditado e o painel de consumo](../../README.md#modo-econômico-e-ia-de-texto) |
+| [16 — Arquivos em Notas](16-arquivos/SPEC.md) | Em desenvolvimento | Validar áudio e vídeo em arquivos sintéticos no Windows e preparar o Mac |
 
 ## Log
+
+- 2026-12-21 — Pedro confirmou os formatos, a nota automática com horários, o limite de duas horas, o cancelamento e a validação primeiro no Windows. Conferidos o código do Handy em `v0.10.3` e o OpenWhispr na revisão `34ff0ff1`. [Decisão](../decisions/0016-arquivos-locais.md) e [execução](16-arquivos/PLAN.md).
 
 - 2026-12-21 — Fase 15 instalada. Mantidas a sessão aberta e a cópia 0.10.0. Na próxima abertura, áudio local e ditado sem Qwen automático. Autorização por destino, opção para texto final, limite pago inicial de US$ 0 e painel de consumo. Passaram 352 testes Rust distintos, três verificações do motor e três testes do instalador. ZIP de código para o Mac conferido. Pendentes microfone físico, provedores reais, cobrança e execução no Mac. [Resultados e limites](15-economia/REVIEW.md).
 

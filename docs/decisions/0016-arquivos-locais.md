@@ -1,0 +1,5 @@
+# 0016 — Arquivos locais entram em Notas
+
+O [Handy 0.10.3](https://github.com/cjpais/Handy/releases/tag/v0.10.3) abre [áudio e vídeo pela interface](https://github.com/cjpais/Handy/blob/v0.10.3/src/components/settings/history/transcribeFiles.ts) e [lê a faixa de áudio como mono de 16 kHz](https://github.com/cjpais/Handy/blob/v0.10.3/src-tauri/src/audio_toolkit/audio/decode.rs). Sua transcrição entra no histórico. A [revisão aprovada do OpenWhispr](https://github.com/OpenWhispr/openwhispr/blob/34ff0ff1f924b51e448237483fc3c46e6e3b1b23/src/components/notes/UploadAudioView.tsx) também oferece escolher ou arrastar mídia.
+
+Em 21/12/2026 Pedro confirmou escolha ou arraste em Notas, arquivos locais em formatos comuns, uma nota por arquivo com horários, até duas horas por vez, progresso e cancelamento. Usar decodificação local com Symphonia, seguindo a abordagem do Handy, e enviar os trechos ao Whisper que já está instalado. Manter a nota como texto editável e salvar apenas depois de concluir o arquivo. A gravação original continua na pasta de onde veio. Validar no Windows e preparar o Mac.

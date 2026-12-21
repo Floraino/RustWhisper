@@ -22,6 +22,7 @@ Pedro quer substituir o OpenWhispr no uso pessoal. Ele dita em outro aplicativo,
 | 11 e 12 | Detecção de reuniões, início confirmado, agenda opcional, microfone e som do PC, indicador, transcrição durante a chamada, separação por voz, resumo, decisões, tarefas e chat com fontes |
 | 13 e 14 | Backup completo e restauração entre computadores, versão macOS com integrações e testes próprios |
 | 15 | [Modo econômico](decisions/0015-modo-economico.md), IA de texto por escolha, roteamento gratuito e controle local de consumo |
+| 16 | [Arquivos locais em Notas](decisions/0016-arquivos-locais.md), transcrição de áudio e vídeo com horários, progresso e cancelamento |
 
 O quadro define a ordem inicial. Há teste manual de Pedro após cada par de fases. Cada fase maior passa por novo alinhamento antes da implementação. Sem prazo fixo ou servidor pago obrigatório.
 
