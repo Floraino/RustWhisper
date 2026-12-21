@@ -4,6 +4,8 @@ use std::net::{Ipv4Addr, SocketAddr, TcpListener};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
+pub mod notes;
+
 #[cfg(windows)]
 mod windows;
 
@@ -29,7 +31,7 @@ pub struct Corrector {
 
 impl Corrector {
     pub fn warm(&mut self) -> Result<()> {
-        let reply = self.chat(None, Duration::from_secs(75))?;
+        let reply = self.chat(request(None), Duration::from_secs(75))?;
         ensure!(reply["done"] == true && reply["model"] == MODEL, OFFLINE);
         Ok(())
     }
@@ -41,11 +43,11 @@ impl Corrector {
                 && !text.contains(invalid_character),
             "Ditado fora dos limites da correção local."
         );
-        let reply = self.chat(Some(text), Duration::from_millis(2600))?;
+        let reply = self.chat(request(Some(text)), Duration::from_millis(2600))?;
         validate(text, &reply)
     }
 
-    fn chat(&mut self, text: Option<&str>, timeout: Duration) -> Result<Value> {
+    fn chat(&mut self, body: Value, timeout: Duration) -> Result<Value> {
         let deadline = Instant::now() + timeout;
         if let Some(server) = &mut self.server
             && server.child.try_wait()?.is_some()
@@ -87,7 +89,7 @@ impl Corrector {
             .timeout_global(Some(remaining()?))
             .build()
             .header("Content-Type", "application/json")
-            .send(request(text).to_string());
+            .send(body.to_string());
         read_reply(response)
     }
 }
@@ -190,7 +192,7 @@ impl Drop for Server {
     }
 }
 
-fn validate(original: &str, reply: &Value) -> Result<String> {
+fn assistant_content(reply: &Value) -> Result<&str> {
     ensure!(
         reply["done"] == true
             && reply["done_reason"] == "stop"
@@ -199,7 +201,11 @@ fn validate(original: &str, reply: &Value) -> Result<String> {
             && reply["message"]["role"] == "assistant",
         INVALID
     );
-    let output = reply["message"]["content"].as_str().context(INVALID)?;
+    reply["message"]["content"].as_str().context(INVALID)
+}
+
+fn validate(original: &str, reply: &Value) -> Result<String> {
+    let output = assistant_content(reply)?;
     ensure!(!output.contains(invalid_character), INVALID);
     let source: Vec<_> = original.split_whitespace().collect();
     let mut result = output.split_whitespace().peekable();
