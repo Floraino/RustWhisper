@@ -181,6 +181,10 @@ fn summarizes_selected_note_and_declines_unrelated_questions() -> Result<()> {
     assert_eq!(result[0].origin, Origin::Note(note.id));
     assert_eq!(result[0].title, "Sem título");
     assert_eq!(result[0].excerpt, note.body);
+    assert_eq!(
+        h.chat_sources("Resuma a nota selecionada, por favor.", selected)?,
+        result
+    );
     assert!(
         h.chat_sources("Qual é a data da partida do foguete?", selected)?
             .is_empty()
@@ -206,14 +210,21 @@ fn targets_open_tasks_even_without_the_word_task() -> Result<()> {
     let h = History::open(Path::new(":memory:"))?;
     let open = h.create_note(
         None,
-        &format!("{}\n- [ ] Regar a horta", "Folhas ".repeat(230)),
+        &format!("Tarefas\n{}\n- [ ] Regar a horta", "Folhas ".repeat(230)),
     )?;
     h.create_note(None, "- [x] Lavar o piso")?;
     h.create_note(None, "Preciso confirmar o evento.")?;
     h.create_note(None, "Todas as tarefas foram concluídas.")?;
     let all = Filter::default();
     let tasks = h.chat_sources("Quais são as minhas tarefas pendentes?", all)?;
-    assert!(tasks.iter().any(|s|s.origin == Origin::Note(open.id) && s.excerpt.contains("- [ ] Regar a horta")));
+    let matches_open =
+        |s: &Source| s.origin == Origin::Note(open.id) && s.excerpt.contains("- [ ] Regar a horta");
+    assert!(tasks.iter().any(matches_open));
+    assert!(
+        h.chat_sources("Quais são as minhas tarefas recentes?", all)?
+            .iter()
+            .any(matches_open)
+    );
     assert!(
         tasks
             .iter()

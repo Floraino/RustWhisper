@@ -87,8 +87,11 @@ fn passage<'a>(
             if needs_topic && !hits.iter().any(|w| specific(w)) {
                 continue;
             }
-            let score = 2 * title_hits.union(&hits).count()
-                + usize::from(!hits.is_empty() || terms.is_empty());
+            let score = if terms.is_empty() {
+                1 + usize::from(normalized.contains("[ ]") || normalized.contains("[x]"))
+            } else {
+                2 * title_hits.union(&hits).count() + usize::from(!hits.is_empty())
+            };
             if score > best.map_or(0, |(score, _)| score) {
                 best = Some((score, excerpt));
             }
@@ -128,14 +131,16 @@ impl History {
             "a as ao aos o os da das de do dos e em com na nas no nos por para um uma
             eu me minha minhas meu meus esta essa este esse dessa desta isso sobre que qual quais
             quando onde quem quanto como sao foi tem fazer faca liste mostre diga recente recentes
-            ultima ultimas ultimo ultimos",
+            ultima ultimas ultimo ultimos selecionada selecionadas favor",
         );
         if terms.is_empty() && tasks.is_none() && !overview && !notes && !dictations {
             return Ok(Vec::new());
         }
         let only_notes = (filter.scope == Scope::All && notes != dictations).then_some(notes);
         let (min_days, max_days) = match filter.period {
-            Period::All if today || yesterday => (Some(i64::from(!today)), i64::from(yesterday)),
+            Period::All if today && yesterday => (Some(0), 1),
+            Period::All if today => (Some(0), 0),
+            Period::All if yesterday => (Some(1), 1),
             Period::All => (None, 0),
             Period::Today => (Some(0), 0),
             Period::Yesterday => (Some(1), 1),
@@ -186,29 +191,22 @@ impl History {
                 continue;
             }
             let (origin, title) = if row.get(0)? {
-                (
-                    Origin::Note(id),
-                    if title.trim().is_empty() {
-                        "Sem título"
-                    } else {
-                        title
-                    },
-                )
+                let title = if title.trim().is_empty() {
+                    "Sem título"
+                } else {
+                    title
+                };
+                (Origin::Note(id), title)
             } else {
                 (Origin::Dictation(id), "Ditado")
             };
-            sources.insert(
-                at,
-                (
-                    rank,
-                    Source {
-                        origin,
-                        title: title.into(),
-                        stamp: row.get(6)?,
-                        excerpt: excerpt.to_owned(),
-                    },
-                ),
-            );
+            let source = Source {
+                origin,
+                title: title.into(),
+                stamp: row.get(6)?,
+                excerpt: excerpt.to_owned(),
+            };
+            sources.insert(at, (rank, source));
             sources.truncate(5);
         }
         Ok(sources.into_iter().map(|(_, source)| source).collect())
