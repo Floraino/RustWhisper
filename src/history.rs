@@ -1,3 +1,4 @@
+pub mod sources;
 use crate::engine::{MAX_SAMPLES, RATE};
 use anyhow::{Result, ensure};
 use rusqlite::{Connection, params};
