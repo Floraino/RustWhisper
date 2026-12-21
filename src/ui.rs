@@ -218,6 +218,10 @@ impl Panel {
         self.catalog.disable = false;
         self.cloud = Default::default();
         self.comparison = None;
+        #[cfg(target_os = "macos")]
+        if dialog == Dialog::Settings {
+            self.startup = startup::enabled().map_err(|e| e.to_string());
+        }
         self.dialog = dialog;
         self.changed = Instant::now();
         self.tab = 0;
@@ -552,10 +556,14 @@ impl eframe::App for Panel {
             self.backup.progress(ctx);
             return;
         }
-        if self.live.stage == Stage::Idle
-            && ctx.input(|i| i.events.contains(&egui::Event::WindowFocused(true)))
-        {
-            self.send(Action::CheckDay(self.stats.today.clone()));
+        if ctx.input(|i| i.events.contains(&egui::Event::WindowFocused(true))) {
+            if self.live.stage == Stage::Idle {
+                self.send(Action::CheckDay(self.stats.today.clone()));
+            }
+            #[cfg(target_os = "macos")]
+            if self.dialog == Dialog::Settings {
+                self.startup = startup::enabled().map_err(|e| e.to_string());
+            }
         }
         if ctx.input(|i| i.viewport().close_requested()) {
             self.open(Dialog::None);

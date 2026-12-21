@@ -289,7 +289,10 @@ impl Panel {
                         if let Ok(enabled)=self.startup && toggle(ui, "autostart", "início com o sistema", enabled){
                             match startup::set(!enabled){
                                 Ok(())=>{self.startup=Ok(!enabled);self.feedback.clear();}
-                                Err(e)=>self.feedback=e.to_string(),
+                                Err(e)=>{
+                                    self.startup = startup::enabled().map_err(|err|err.to_string());
+                                    self.feedback=if self.startup.is_err(){String::new()}else{e.to_string()};
+                                }
                             }
                         }
                     });
