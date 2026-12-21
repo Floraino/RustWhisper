@@ -1,6 +1,6 @@
 # RustWhisper
 
-A prévia 0.8.0 para Windows 11 reúne as fases 01 a 11. Por padrão, o reconhecimento é local e em português. Use a bolinha ou o atalho para iniciar. A fala ambiente sozinha não liga o microfone.
+A prévia 0.9.0 para Windows 11 reúne as fases 01 a 12. Por padrão, o reconhecimento é local e em português. Use a bolinha ou o atalho para iniciar. A fala ambiente sozinha não liga o microfone.
 
 ## Primeiro teste
 
@@ -72,13 +72,22 @@ Se a nuvem falhar, o aplicativo tenta terminar com o modelo local. Para desativa
 3. Veja os dois níveis e a transcrição em trechos. **Microfone** e **PC** indicam a origem do som. Você pode silenciar cada fonte, pausar tudo ou abrir **Fazer anotações**. Para voltar, clique em **Reunião** no cabeçalho. O **X** esconde o painel e mantém a captura. Use **Encerrar** na bolinha ou **Encerrar reunião** no painel para parar. Enquanto a reunião estiver ativa, o ditado e as perguntas por voz ficam bloqueados.
 4. Com o canal do PC ativo, o programa pode encerrar a reunião depois que outro app libera o microfone e o som remoto para. Sem sinal confiável, também pode encerrar após um minuto de silêncio nos dois canais ativos. Confira o indicador se a chamada continuar. Se a reunião acabar e o indicador continuar ativo, encerre manualmente.
 5. Acesse **Reuniões → Histórico** para ver duração, data e estado. Abra a nota e selecione **Transcrição**. Use a busca geral para pesquisar palavras faladas. O texto é salvo por trecho com o Whisper local, mesmo que você tenha escolhido a nuvem para ditados. A reunião fica fora das estatísticas de ditado. Uma interrupção preserva o que já foi salvo. Trechos em processamento ainda podem se perder.
-6. Por padrão, só fica o texto. Se escolher **Guardar trechos de áudio neste PC**, defina de 1 a 90 dias. A opção começa em 30 dias e vale para aquela reunião. Abra **Histórico → Áudio** para ouvir ou apagar esses trechos sem excluir a nota. São trechos separados por fonte, sem os intervalos longos de silêncio. O prazo de gravações do ditado é independente.
+6. Para separar vozes, o app usa uma cópia temporária local dos trechos transcritos mesmo com a gravação desligada. A cópia é removida após a tentativa de análise. Se o app for interrompido, ele tenta limpar os restos em `%LOCALAPPDATA%\RustWhisper\temporary-speech` ao abrir novamente. O tempo de processamento depende da duração da reunião. A exclusão não garante apagamento físico do disco. Se escolher **Guardar trechos de áudio neste PC**, defina de 1 a 90 dias. A opção começa em 30 dias e vale para aquela reunião. Abra **Histórico → Áudio** para ouvir ou apagar esses trechos sem excluir a nota. São trechos separados por fonte, sem os intervalos longos de silêncio. O prazo de gravações do ditado é independente.
 
 ### Calendários opcionais
 
 Em **Reuniões → Calendários**, use o endereço secreto iCal do Google Agenda ou o link ICS de leitura do Outlook. Quem tiver esse link poderá ler sua agenda. Só use uma agenda que você possa compartilhar. O link fica no cofre do Windows e o programa consulta o provedor diretamente. **Desconectar** remove o link deste PC. Para invalidá-lo, revogue o compartilhamento no provedor.
 
 A lista traz horários e títulos dos próximos sete dias e atualiza a cada 15 minutos. Clique em um título para usá-lo na reunião. O aviso pode chegar um minuto antes, mesmo sem microfone em uso. Eventos de dia inteiro ficam de fora e algumas repetições complexas podem não aparecer. O calendário não é necessário para usar a detecção.
+
+## Depois da reunião
+
+1. Ao terminar no painel, abra **Resumo**. Para voltar depois, use **Reuniões → Histórico → Ver reunião** ou **Ver reunião** na nota. Reuniões antigas continuam disponíveis com os canais originais.
+2. Em **Transcrição**, espere a separação local de até oito vozes. Confira **Pessoa 1**, **Pessoa 2** e as demais antes de gerar o resumo. **Editar pessoa** permite renomear em todas as falas da pessoa, mudar só aquele trecho ou escolher um nome existente e juntar as falas. **Identificar** dá um nome a uma fala sem identificação. **Ver original** mostra a versão intacta com **Microfone** e **PC**. As correções valem só aqui.
+3. Se duas vozes coincidirem, o app atribui a linha inteira à voz que ocupou mais tempo nela. Menos de um segundo de fala pode não gerar identificação. Uma voz pode aparecer com dois nomes. Caso a separação falhe, o texto fica disponível e você pode identificar as falas manualmente.
+4. Escolha **Geral**, **Individual**, **Diária**, **Vendas** ou **Entrevista**. Em **+ Modelo**, salve instruções pessoais de até 2 KiB. Clique em **Gerar resumo**, confira o resultado e marque as ações concluídas. Gerar de novo pede confirmação e substitui as marcações. O texto gerado fica separado da nota. Alterar nomes ou anotações pode deixar o resumo desatualizado.
+5. Em **Perguntar**, faça uma pergunta completa sobre o que foi dito. Clique em um horário da resposta para ir ao trecho original. Cada pergunta usa uma seleção de até 20 trechos, com até oito referências na resposta. Anotações e resumo ajudam a escolher falas. Só as falas servem de fonte. A busca pode deixar trechos de fora. Confira as respostas antigas depois de editar nomes. Use **Limpar perguntas** para excluir todas as perguntas e respostas da reunião, inclusive as que não aparecem entre as 50 mais recentes.
+6. O resumo e as perguntas da reunião usam o Qwen3 4B local. Nunca enviam a transcrição à nuvem. Cada pergunta aceita até 2 KiB. Para o resumo, as falas e as anotações juntas aceitam até 256 KiB. O modelo trabalha em partes e pode errar, repetir ou perder relações entre elas. A geração espera até cinco minutos e uma falha mantém o resumo anterior. Confira sempre os prazos e responsáveis nas falas. Excluir a nota apaga também a reunião, os trechos guardados, as atribuições, o resumo e as perguntas da reunião. Conversas do Chat geral têm opção separada de exclusão.
 
 ## Onde ficam os dados
 
@@ -93,11 +102,14 @@ Na máquina preparada, basta abrir o executável. Para reconstruir em Windows x6
 ```powershell
 $env:CARGO_TARGET_DIR = "$env:LOCALAPPDATA\RustWhisper\target"
 .\scripts\setup.ps1
+.\scripts\setup-speakers.ps1
 cargo build --release --locked
 Copy-Item -LiteralPath "$env:CARGO_TARGET_DIR\release\rustwhisper.exe" -Destination "$env:LOCALAPPDATA\RustWhisper\RustWhisper.exe"
 ```
 
-Para instalar o modelo local de revisão, notas e chat pelo PowerShell 7, rode `.\scripts\setup-correction.ps1` com internet. O script verifica o pacote portátil do [Ollama 0.40.25](https://github.com/ollama/ollama/releases/tag/v0.40.25) e a versão de [Qwen3 4B](https://ollama.com/library/qwen3:4b) em `%LOCALAPPDATA%\RustWhisper`. Nenhum serviço de inicialização é criado. O teste `local_corrector` requer essa instalação.
+O script `setup-speakers.ps1` baixa [Sherpa ONNX 1.13.8](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v1.13.8), Pyannote Segmentation 3.0 e CAM++ Advanced para `%LOCALAPPDATA%\RustWhisper\speakers`. Confere os arquivos baixados. O teste de duas vozes usa PowerShell 7 e as vozes Maria e Zira do Windows.
+
+Para instalar o modelo local de revisão, notas, reuniões e chat pelo PowerShell 7, rode `.\scripts\setup-correction.ps1` com internet. O script verifica o pacote portátil do [Ollama 0.40.25](https://github.com/ollama/ollama/releases/tag/v0.40.25) e a versão de [Qwen3 4B](https://ollama.com/library/qwen3:4b) em `%LOCALAPPDATA%\RustWhisper`. Nenhum serviço de inicialização é criado. O teste `local_corrector` requer essa instalação.
 
 Use **Sair** na bandeja antes de substituir o executável. O teste de voz artificial requer uma voz pt-BR do Windows e o teste da ponte usa Python 3. O conjunto completo baixa o Tiny em uma pasta temporária. Os testes da nuvem usam um servidor local e uma chave artificial em um registro temporário do cofre.
 
