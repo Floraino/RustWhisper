@@ -3,6 +3,7 @@ use anyhow::{Result, ensure};
 use rusqlite::{Connection, params};
 use std::path::Path;
 
+pub mod chats;
 pub mod notes;
 pub mod openwhispr;
 mod recordings;
@@ -54,6 +55,7 @@ impl History {
         }
         let history = Self(db);
         history.init_notes()?;
+        history.init_chats()?;
         history.init_vocabulary()?;
         history.init_recordings()?;
         Ok(history)

@@ -31,6 +31,7 @@ pub(super) struct Notebook {
     pub(super) show_list: bool,
     new_folder: Option<library::FolderEdit>,
     remove: bool,
+    remove_chats: bool,
     tab: usize,
     focus: bool,
     job: Option<Job>,

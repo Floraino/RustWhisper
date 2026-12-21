@@ -181,10 +181,22 @@ impl Notebook {
                 start = Some(id);
             }
             if ui.button("Excluir").clicked() {
+                self.remove_chats = false;
                 self.remove = true;
             }
         });
         if self.remove {
+            ui.checkbox(
+                &mut self.remove_chats,
+                "Excluir também as conversas que citam esta nota, inclusive arquivadas",
+            );
+            if !self.remove_chats {
+                ui.label(
+                    RichText::new("As respostas salvas podem conter partes da nota.")
+                        .color(muted(ui))
+                        .size(12.),
+                );
+            }
             let mut erase = false;
             ui.horizontal_wrapped(|ui| {
                 ui.label("Apagar a nota e todas as suas versões?");
@@ -194,7 +206,13 @@ impl Notebook {
                 erase = ui.button("Confirmar exclusão").clicked();
             });
             if erase {
-                if self.db.as_ref()?.delete_note(id).is_ok() {
+                let db = self.db.as_mut()?;
+                let result = if self.remove_chats {
+                    db.delete_note_and_chats(id)
+                } else {
+                    db.delete_note(id)
+                };
+                if result.is_ok() {
                     self.current = None;
                     self.remove = false;
                     self.dirty = None;
