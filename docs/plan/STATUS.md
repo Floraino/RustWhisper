@@ -14,9 +14,11 @@
 | [10 — Chat com fontes](10-chat/REVIEW.md) | Prévia 0.7.0 instalada | Sair pela bandeja, reabrir e [testar o chat](../../README.md#chat-com-fontes) |
 | [11 — Reuniões](11-reunioes/REVIEW.md) | Prévia 0.8.0 instalada | Sair na bandeja, reabrir e [conferir microfone e áudio do PC em chamada autorizada](../../README.md#reuniões) |
 | [12 — Inteligência de reuniões](12-inteligencia/REVIEW.md) | Prévia 0.9.0 instalada | Avanço solicitado. Sem retorno do teste manual [da chamada](../../README.md#reuniões) e [da revisão da reunião](../../README.md#depois-da-reunião) |
-| [13 — Backup e restauração](13-backup/SPEC.md) | Em desenvolvimento | Validar com dados fictícios o arquivo, a prévia e a substituição protegida |
+| [13 — Backup e restauração](13-backup/REVIEW.md) | Prévia 0.10.0 instalada | Sair pela bandeja, reabrir e [conferir a prévia de backup](../../README.md#backup-e-restauração). A fase 14 de macOS aguarda alinhamento |
 
 ## Log
+
+- 2026-12-21 — Fase 13 instalada com a versão 0.9.0 preservada e a sessão anterior em execução. Arquivo local protegido por senha, áudio opcional, prévia, cópia anterior verificada e restauração com confirmação. Duas revisões independentes, 308 testes Rust e duas verificações nativas aprovados. Perfis fictícios no mesmo PC. Sem acesso ao histórico pessoal. [Detalhes, limites e verificações](13-backup/REVIEW.md).
 
 - 2026-12-21 — Pedro confirmou as quatro escolhas da fase 13. [Decisões registradas](../decisions/0013-backup-portatil.md).
 
