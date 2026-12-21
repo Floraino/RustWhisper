@@ -171,8 +171,26 @@ fn rollback_preserves_destination_on_late_failure() -> Result<()> {
         "CREATE TRIGGER fail BEFORE INSERT ON settings BEGIN SELECT RAISE(ABORT,'falha'); END",
     )?;
     let view = preview(&mut dst, &file)?;
-    assert!(dst.backup(Task::Restore(view), root).is_err());
+    let Some(error) = dst.backup(Task::Restore(view), root).err() else {
+        panic!()
+    };
+    assert!(error.to_string().contains("Antes-de-restaurar-"));
     assert_eq!(dst.recent()?[0].text, "novo");
     assert_eq!(dst.totals()?.dictations, 2);
+    Ok(())
+}
+
+#[test]
+fn editor_changes_after_preview_require_a_new_confirmation() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("notas.sqlite");
+    let file = dir.path().join("notas.rwb");
+    let mut db = History::open(&path)?;
+    create(&mut db, &file, false)?;
+    let view = preview(&mut db, &file)?;
+    History::open(&path)?.create_note(None, "Alteração entre janelas")?;
+    assert!(db.backup(Task::Restore(view), dir.path()).is_err());
+    assert_eq!(db.notes("")?.len(), 1);
+    assert!(!dir.path().join("backups").exists());
     Ok(())
 }

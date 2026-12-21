@@ -83,6 +83,17 @@ fn revision(db: &Connection) -> Result<(u64, i64)> {
     ))
 }
 
+fn replace(tx: rusqlite::Transaction<'_>, view: &Preview) -> Result<()> {
+    let settings = Settings::read(&tx).context("Não consegui ler as preferências locais.")?;
+    let ((_, portable), digest) = decode(&tx, &view.path, &view.password, settings, false)
+        .context("Não consegui reler o arquivo.")?;
+    ensure!(digest == view.digest, "O arquivo mudou desde a prévia.");
+    portable
+        .write(&tx)
+        .context("Falha ao restaurar preferências.")?;
+    tx.commit().context("Não consegui concluir a restauração.")
+}
+
 impl History {
     pub fn backup(&mut self, task: Task, root: &Path) -> Result<Outcome> {
         let behavior = if matches!(task, Task::Restore(_)) {
@@ -133,20 +144,15 @@ impl History {
                     view.revision == revision(&tx)?,
                     "Os dados deste PC mudaram. Abra a prévia novamente."
                 );
-                let safety = safety_copy(&tx,root,&view.password)
+                let safety = safety_copy(&tx, root, &view.password)
                     .context("Falha ao guardar a cópia de segurança. Confira o espaço livre. Seus dados foram mantidos.")?;
-                let settings = Settings::read(&tx)?;
-                let ((_, portable), digest) =
-                    decode(&tx, &view.path, &view.password, settings, false)
-                        .context("Não consegui reler o arquivo. Seus dados foram mantidos.")?;
-                ensure!(
-                    digest == view.digest,
-                    "O arquivo mudou desde a prévia. Seus dados foram mantidos."
-                );
-                portable
-                    .write(&tx)
-                    .context("Falha ao restaurar preferências. Seus dados foram mantidos.")?;
-                Outcome::Restored(safety)
+                if let Err(error) = replace(tx, &view) {
+                    anyhow::bail!(
+                        "{error} Seus dados foram mantidos. Cópia de segurança em {}",
+                        safety.display()
+                    );
+                }
+                return Ok(Outcome::Restored(safety));
             }
         };
         tx.commit()
