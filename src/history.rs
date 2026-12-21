@@ -3,6 +3,7 @@ use anyhow::{Result, ensure};
 use rusqlite::{Connection, params};
 use std::path::Path;
 
+mod recordings;
 mod stats;
 pub mod vocabulary;
 pub use stats::{Day, Stats};
@@ -14,6 +15,7 @@ pub struct Entry {
     pub text: String,
     pub original: Option<String>,
     pub stamp: String,
+    pub has_audio: bool,
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -28,6 +30,7 @@ impl History {
         let db = Connection::open(path)?;
         db.execute_batch(
             "PRAGMA secure_delete = ON;
+            PRAGMA foreign_keys = ON;
             CREATE TABLE IF NOT EXISTS dictations (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 text TEXT NOT NULL,
@@ -49,6 +52,7 @@ impl History {
         }
         let history = Self(db);
         history.init_vocabulary()?;
+        history.init_recordings()?;
         Ok(history)
     }
 
@@ -65,12 +69,31 @@ impl History {
     }
 
     pub fn save_final(&mut self, original: &str, text: &str, duration_ms: u64) -> Result<()> {
+        self.save_with_audio(original, text, duration_ms, None)
+    }
+
+    fn validate_pair(original: &str, text: &str) -> Result<()> {
         ensure!(
             [original, text]
                 .into_iter()
                 .all(|s| s.len() <= 256 * 1024 && !s.trim().is_empty() && !s.contains('\0')),
             "Texto inválido para o histórico."
         );
+        Ok(())
+    }
+
+    pub fn save_with_audio(
+        &mut self,
+        original: &str,
+        text: &str,
+        duration_ms: u64,
+        audio: Option<(&[u8], u32)>,
+    ) -> Result<()> {
+        Self::validate_pair(original, text)?;
+        if let Some((wav, days)) = audio {
+            ensure!((1..=90).contains(&days), "Prazo inválido.");
+            crate::recordings::validate(wav)?;
+        }
         let max_ms = MAX_SAMPLES as u64 * 1_000 / RATE as u64;
         ensure!(
             (1..=max_ms).contains(&duration_ms),
@@ -84,6 +107,9 @@ impl History {
             params![text,original],
             |row| row.get(0),
         )?;
+        if let Some((wav, days)) = audio {
+            tx.execute("INSERT INTO recordings(dictation_id,wav,expires) VALUES (?1,?2,unixepoch()+?3*86400)",params![tx.last_insert_rowid(),wav,days])?;
+        }
         tx.execute(
             "INSERT INTO daily_totals (day, words, dictations, duration_ms)
              VALUES (?1, ?2, 1, ?3)
@@ -139,7 +165,8 @@ impl History {
             (0, offset)
         };
         let mut stmt = self.0.prepare(
-            "SELECT id, text, strftime('%d/%m/%Y %H:%M', created_at),original
+            "SELECT id, text, strftime('%d/%m/%Y %H:%M', created_at),original,
+              EXISTS(SELECT 1 FROM recordings WHERE dictation_id=dictations.id AND expires>unixepoch())
              FROM dictations ORDER BY id DESC LIMIT -1 OFFSET ?1",
         )?;
         let mut rows = stmt.query([sql_offset])?;
@@ -162,6 +189,7 @@ impl History {
                 text: text.to_owned(),
                 stamp: row.get(2)?,
                 original: original.map(str::to_owned),
+                has_audio: row.get(4)?,
             });
             if entries.len() == 50 {
                 break;
