@@ -208,7 +208,7 @@ impl History {
 }
 
 // O NOCASE do SQLite padrão não cobre as letras acentuadas do português.
-fn fold(text: &str) -> String {
+pub(crate) fn fold(text: &str) -> String {
     text.chars()
         .flat_map(char::to_lowercase)
         .filter_map(|c| {

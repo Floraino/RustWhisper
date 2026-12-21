@@ -11,7 +11,7 @@ Exemplo fictício com fonte 1 "O trem sai às 10h" e fonte 2 "O ônibus sai às 
 Quando sai o trem? {"resposta":"Às 10h.","usadas":[1]}
 Onde para o ônibus? {"resposta":"","usadas":[]}"#;
 
-fn valid_text(text: &str, limit: usize) -> bool {
+pub(crate) fn valid_text(text: &str, limit: usize) -> bool {
     text.len() <= limit
         && !text.trim().is_empty()
         && !text.contains(|ch| invalid_character(ch) && !matches!(ch, '\r' | '\n' | '\t'))
@@ -43,7 +43,7 @@ fn valid_stamp(stamp: &str) -> bool {
     year > 0 && (1..=days).contains(&day) && hour < 24 && minute < 60
 }
 
-fn validate_question(question: &str) -> Result<()> {
+pub(crate) fn validate_question(question: &str) -> Result<()> {
     ensure!(
         valid_text(question, 2048),
         "A pergunta está vazia, passou de 2 KiB ou tem caracteres incompatíveis."

@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 const HEADER: usize = 44;
 
 // Aceitamos apenas o WAV gerado aqui, sem metadados nem blocos adicionais.
-fn header(bytes: u32) -> [u8; HEADER] {
+pub fn header(bytes: u32) -> [u8; HEADER] {
     let mut wav = [0; HEADER];
     wav[..4].copy_from_slice(b"RIFF");
     wav[4..8].copy_from_slice(&(36 + bytes).to_le_bytes());

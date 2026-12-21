@@ -12,7 +12,7 @@ use windows_sys::Win32::System::JobObjects::{
     SetInformationJobObject,
 };
 
-pub(super) fn attach(mut child: Child) -> Result<(Child, OwnedHandle)> {
+pub(crate) fn attach(mut child: Child) -> Result<(Child, OwnedHandle)> {
     // O Windows fecha o último handle mesmo se o app sair com o modelo ainda carregando.
     let raw = unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) };
     let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();

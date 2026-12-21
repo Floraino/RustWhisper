@@ -10,7 +10,7 @@ pub mod minutes;
 pub mod meeting_chat;
 
 #[cfg(windows)]
-mod windows;
+pub(crate) mod windows;
 
 const MODEL: &str = "qwen3:4b";
 const MODEL_DIGEST: &str = "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7";
