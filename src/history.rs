@@ -52,6 +52,14 @@ impl History {
         Ok(history)
     }
 
+    pub fn local_clock(&self) -> Result<(String, String)> {
+        Ok(self.0.query_row(
+            "SELECT strftime('%d/%m/%Y','now','localtime'),strftime('%H:%M','now','localtime')",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )?)
+    }
+
     pub fn save(&mut self, text: &str, duration_ms: u64) -> Result<()> {
         self.save_final(text, text, duration_ms)
     }

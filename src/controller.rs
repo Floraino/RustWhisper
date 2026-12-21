@@ -1,8 +1,11 @@
+mod processing;
 use crate::{
     session::{Choice, Session, Stage},
     settings::Settings,
 };
 use anyhow::{Context, Result};
+use processing::{Draft, Worker};
+use rustwhisper::history::vocabulary::{self, Rule};
 
 use rustwhisper::{
     audio::Recorder,
@@ -21,6 +24,7 @@ use std::{
 #[derive(Default, Clone)]
 pub struct Live {
     pub settings: Settings,
+    pub correction_available: bool,
     pub can_insert: bool,
     pub stage: Stage,
     pub seconds: u64,
@@ -32,6 +36,8 @@ pub struct Live {
 }
 
 pub enum Action {
+    Correction(bool),
+    Poll,
     Key(bool, Option<Target>),
     Start(Option<Target>),
     Finish(Choice),
@@ -143,6 +149,12 @@ fn run(
     };
     refresh(&history)?;
     let mut session = Session::default();
+    let rules: Arc<[Rule]> = history.rules()?.into();
+    live.correction_available = rustwhisper::correction::available();
+    let mut worker: Option<Worker> = None;
+    let mut draft: Option<Draft> = None;
+    let mut clock = (String::new(), String::new());
+    let mut original = String::new();
     let mut recorder: Option<Recorder> = None;
     let mut target: Option<Target> = None;
     let mut started = Instant::now();
@@ -164,7 +176,7 @@ fn run(
         let event = if session.stage == Stage::Idle {
             inbox.recv().map_err(|_| RecvTimeoutError::Disconnected)
         } else {
-            let delay = if session.stage == Stage::Recording {
+            let delay = if session.stage == Stage::Recording || draft.is_some() {
                 40
             } else {
                 170
@@ -178,6 +190,7 @@ fn run(
         let mut from_key = false;
         let action = match event {
             Ok(Action::Quit) | Err(RecvTimeoutError::Disconnected) => return Ok(()),
+            Err(RecvTimeoutError::Timeout) if draft.is_some() => Action::Poll,
             Err(RecvTimeoutError::Timeout) => {
                 let Some(mic) = &recorder else { continue };
                 if !mic.finished() {
@@ -216,6 +229,7 @@ fn run(
             Action::Start(destination) if session.stage == Stage::Idle => {
                 *live = Live {
                     settings: live.settings,
+                    correction_available: live.correction_available,
                     ..Default::default()
                 };
                 session.begin(destination.is_some(), from_key);
@@ -225,7 +239,13 @@ fn run(
                         started = Instant::now();
                         last = started;
                         recorder = Some(mic);
-                        send(Request::Begin(session.id))?;
+                        send(Request::BeginWithHints(
+                            session.id,
+                            vocabulary::hints(&rules),
+                        ))?;
+                        if live.settings.correct {
+                            worker.get_or_insert_with(Worker::start).warm();
+                        }
                     }
                     Err(e) => {
                         session.cancel();
@@ -235,6 +255,8 @@ fn run(
             }
             Action::Cancel if session.stage != Stage::Idle => {
                 recorder = None;
+                draft = None;
+                original.clear();
                 session.cancel();
                 send(Request::Cancel)?;
                 live.text = "".into();
@@ -262,8 +284,10 @@ fn run(
                 recorder = None;
                 match result {
                     Ok(text) if session.stage == Stage::Transcribing => {
-                        live.text = text.into();
-                        finish = session.recognized();
+                        if !rules.is_empty() {
+                            clock = history.local_clock()?;
+                        }
+                        draft = Some(Draft::new(text, worker.as_ref()));
                     }
                     Err(err) => {
                         session.cancel();
@@ -298,11 +322,25 @@ fn run(
                 }
                 refresh(&history)?;
             }
-            Action::Position(_) | Action::Shortcut(_) | Action::Dark(_) | Action::Hold(_) => {
+            Action::Position(_)
+            | Action::Shortcut(_)
+            | Action::Dark(_)
+            | Action::Hold(_)
+            | Action::Correction(_) => {
                 match action {
                     Action::Position(pos) => live.settings.pos = pos,
                     Action::Shortcut(key) => live.settings.shortcut = key,
                     Action::Dark(dark) => live.settings.dark = dark,
+                    Action::Correction(on)
+                        if session.stage == Stage::Idle && (!on || live.correction_available) =>
+                    {
+                        live.settings.correct = on;
+                        if on {
+                            worker.get_or_insert_with(Worker::start).warm();
+                        } else {
+                            worker = None;
+                        }
+                    }
                     Action::Hold(hold) if session.stage == Stage::Idle => live.settings.hold = hold,
                     _ => continue,
                 }
@@ -312,15 +350,26 @@ fn run(
             }
             _ => {}
         }
+        if let Some(waiting) = draft.as_ref()
+            && let Some((text, warning)) = waiting.poll(&rules, &clock.0, &clock.1)
+        {
+            original = draft.take().unwrap().original;
+            live.text = text.into();
+            live.notice = warning.into();
+            finish = session.recognized();
+        }
         if let Some(choice) = finish {
             let text = std::mem::take(&mut live.text);
-            if history.save(&text, duration_ms).is_err() {
+            if history
+                .save_final(&std::mem::take(&mut original), &text, duration_ms)
+                .is_err()
+            {
                 let _ = updates.send(Update::Unsaved(text.to_string()));
                 live.error("Falha ao salvar. Copie o texto no painel antes de sair.".into());
                 continue;
             }
             match deliver(choice, target.take(), &text) {
-                Ok(msg) => live.notice = msg.into(),
+                Ok(msg) => live.notice = format!("{msg} {}", live.notice).trim_end().into(),
                 Err(e) => live.error(e.to_string()),
             }
             refresh(&history)?;

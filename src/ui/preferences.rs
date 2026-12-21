@@ -196,7 +196,7 @@ impl Panel {
         egui::ScrollArea::vertical().id_salt(("prefs",self.tab)).show(&mut inner,|ui|{
             ui.set_width(ui.available_width());
             ui.label(title(labels[self.tab],18.));
-            hint(ui,["Escolha a aparência e onde a bolinha aparece.","Escolha como começar e terminar um ditado.","Controle a inicialização e os dados deste computador."][self.tab]);
+            hint(ui,["Ajuste o tema, a bolinha e a correção do ditado.","Escolha como começar e terminar um ditado.","Controle a inicialização e os dados deste computador."][self.tab]);
             ui.add_space(16.);
             let settings=self.live.settings;
             match self.tab{
@@ -219,11 +219,24 @@ impl Panel {
                         }
                     });
                     hint(ui,"Você também pode arrastar a bolinha pela tela.");
+                    ui.add_space(17.);
+                    group(ui,"Correção com IA local",|ui|{
+                        if !self.live.correction_available && !settings.correct {
+                            ui.disable();
+                        }
+                        if toggle(ui, "correction", "correção com IA local", settings.correct) {
+                            self.send(Action::Correction(!settings.correct));
+                        }
+                    });
+                    hint(ui,"O Qwen3 4B (Ollama) ajusta a pontuação e remove repetições em ditados de até 1.500 caracteres. Se falhar ou demorar, o ditado segue sem IA.");
+                    if !self.live.correction_available {
+                        hint(ui,"A correção local está indisponível neste computador.");
+                    }
                 }
                 1=>self.shortcuts(ui),
                 _=>{
                     group(ui,"Iniciar com o Windows",|ui|{
-                        if let Ok(enabled)=self.startup && toggle(ui,enabled){
+                        if let Ok(enabled)=self.startup && toggle(ui, "autostart", "início com o Windows", enabled){
                             match startup::set(!enabled){
                                 Ok(())=>{self.startup=Ok(!enabled);self.feedback.clear();}
                                 Err(e)=>self.feedback=e.to_string(),
@@ -370,18 +383,10 @@ fn group(ui: &mut Ui, name: &str, content: impl FnOnce(&mut Ui)) {
     ui.add_space(6.);
 }
 
-fn toggle(ui: &mut Ui, enabled: bool) -> bool {
+fn toggle(ui: &mut Ui, id: &str, name: &str, enabled: bool) -> bool {
     let (b, _) = ui.allocate_exact_size(vec2(43., 24.), egui::Sense::hover());
-    let r = control(
-        ui,
-        b,
-        "autostart",
-        if enabled {
-            "Desativar início com Windows"
-        } else {
-            "Ativar início com Windows"
-        },
-    );
+    let action = if enabled { "Desativar" } else { "Ativar" };
+    let r = control(ui, b, id, &format!("{action} {name}"));
     let k = motion(ui, r.id, enabled, 0.18);
     ui.painter()
         .rect_filled(b, 12., if enabled { BLUE } else { neutral(ui, 63, 162) });
