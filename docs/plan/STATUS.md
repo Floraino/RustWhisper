@@ -6,10 +6,12 @@
 | [02 — Ditado no Windows](02-ditado/REVIEW.md) | Prévia pronta, aguardando Pedro | [Teste manual com microfone e editor](../../README.md#primeiro-teste) |
 | [03 — Ao vivo](03-ao-vivo/REVIEW.md) | Integrada em 0.2.0 | Validar voz e teclado físicos com Pedro |
 | [04 — Painel](04-painel/REVIEW.md) | Prévia instalada, aguardando Pedro | [Testar bolinha, atalho, revisão e editores](../../README.md#primeiro-teste) |
-| 05 — Interface | Em andamento | Busca, painel e sobreposição |
-| 06 — Estatísticas | Em andamento | Calendário, totais e início opcional |
+| [05 — Interface](05-interface/REVIEW.md) | Integrada em 0.3.0 | Conferir painel, busca e bolinha no uso diário |
+| [06 — Estatísticas](06-estatisticas/REVIEW.md) | Prévia 0.3.0 instalada | [Teste manual de Pedro](../../README.md#primeiro-teste) antes de 07 e 08 |
 
 ## Log
+
+- 2026-12-20 — Fases 05 e 06 em `%LOCALAPPDATA%\RustWhisper\RustWhisper.exe`. Versão 0.2.0 preservada. Interface do OpenWhispr 1.12.7 adaptada em Rust com Noto Sans, bolinha, avisos, busca, estatísticas e início opcional na bandeja. Revisões de código, imagens e movimento concluídas. 75 testes passaram. A amostra instalada mediu 50,47 MiB de memória física privada em repouso. Não houve captura de voz pessoal, acesso ao histórico real ou alteração da inicialização. Parada para teste manual antes de 07 e 08.
 
 - 2026-12-20 — Pedro aprovou avançar com a referência direta do OpenWhispr. O ADR 0003 registra a nova ordem e a mudança visual.
 
