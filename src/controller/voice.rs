@@ -141,6 +141,45 @@ mod tests {
     use super::*;
 
     #[test]
+    fn closing_a_comparison_drops_the_job_without_changing_the_entry() -> Result<()> {
+        let mut h = History::open(std::path::Path::new(":memory:"))?;
+        let wav = recordings::encode(&[0.2; 16000])?;
+        h.save_with_audio("primeira", "Primeira", 1000, Some((&wav, 7)))?;
+        let entry = h.recent()?[0].id;
+        let totals = h.totals()?;
+        let mut live = Live::default();
+        live.settings.provider = Some(Provider::OpenAI);
+        let mut player = recordings::Player::default();
+        let (engine, rx) = mpsc::channel();
+        let (reply, _) = mpsc::channel();
+        let cancel = Cancel::default();
+        let action = Voice::Compare(
+            entry,
+            rustwhisper::models::MODELS[0],
+            reply,
+            cancel.0.clone(),
+        );
+        assert!(!action.apply(&mut live, &h, &mut player, &engine)?);
+        let Request::Compare(model, _, _, _, flag) = rx.try_recv()? else {
+            panic!()
+        };
+        assert_eq!(model.id, "tiny");
+        drop(cancel);
+        assert!(flag.load(Ordering::Relaxed));
+        assert_eq!(h.recent()?[0].text, "Primeira");
+        assert!(Voice::Replace(entry, "Segunda leitura".into()).apply(
+            &mut live,
+            &h,
+            &mut player,
+            &engine
+        )?);
+        assert_eq!(h.recent()?[0].text, "Segunda leitura");
+        assert_eq!(h.totals()?, totals);
+        assert!(rx.try_recv().is_err());
+        Ok(())
+    }
+
+    #[test]
     fn only_explicit_cloud_selection_prepares_an_upload() -> Result<()> {
         let mut cfg = Settings::default();
         let samples = vec![0.1; 16000];

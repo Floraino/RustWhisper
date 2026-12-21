@@ -604,6 +604,26 @@ fn deliver(choice: Choice, target: Option<Target>, text: &str) -> Result<&'stati
 }
 
 #[test]
+fn failed_audio_write_preserves_text_and_counts_once() -> Result<()> {
+    let mut history = History::open(std::path::Path::new(":memory:"))?;
+    let (updates, rx) = mpsc::channel();
+    let mut raw = String::from("frase de teste");
+    assert!(persist(
+        &mut history,
+        &updates,
+        &mut raw,
+        "Frase de teste.",
+        1000,
+        Some((b"invalido", 7))
+    ));
+    assert!(matches!(rx.try_recv()?, Update::Notice(_)));
+    assert_eq!(history.totals()?.dictations, 1);
+    assert_eq!(history.totals()?.words, 3);
+    assert!(!history.recent()?[0].has_audio);
+    Ok(())
+}
+
+#[test]
 fn failed_save_keeps_both_versions_without_changing_totals() {
     let mut history = History::open(std::path::Path::new(":memory:")).unwrap();
     let (tx, rx) = mpsc::channel();
