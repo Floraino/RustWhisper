@@ -80,7 +80,10 @@ fn live_previews_are_separate_from_the_complete_dictation() -> Result<()> {
 #[test]
 #[ignore = "Requer o motor e a voz artificial de scripts/bench.ps1"]
 fn portuguese_dictation_to_local_history() -> Result<()> {
-    use rustwhisper::history::History;
+    use rustwhisper::history::{
+        History,
+        vocabulary::{self, Kind},
+    };
     use std::path::Path;
 
     let audio = synthetic_speech()?;
@@ -96,18 +99,35 @@ fn portuguese_dictation_to_local_history() -> Result<()> {
     send.send(Request::Begin(0))?;
     send.send(Request::Cancel)?;
     send.send(Request::Finish(audio.clone()))?;
+    let mut words = 0;
     for id in 1..=2 {
+        if id == 2 {
+            history.add_words("RustWhisper, Horizonte Sul, Ilhéus")?;
+            history.put_rule(
+                None,
+                Kind::Snippet,
+                "equipe",
+                "grupo de teste\n{{data}} às {{hora}}",
+            )?;
+        }
+        let rules = history.rules()?;
         send.send(if id == 1 {
             Request::Begin(id)
         } else {
-            Request::BeginWithHints(id, "RustWhisper, Horizonte Sul, Ilhéus".into())
+            Request::BeginWithHints(id, vocabulary::hints(&rules))
         })?;
         send.send(Request::Finish(audio.clone()))?;
         let (received, result) = results.recv_timeout(Duration::from_secs(150))?;
         assert_eq!(received, id);
         let text = result?;
         assert!(text.contains("reunião") && text.contains("equipe"));
-        history.save(&text, duration)?;
+        words += text.split_whitespace().count() as u64;
+        let (day, time) = history.local_clock()?;
+        let expanded = vocabulary::expand(&rules, &text, &day, &time)?;
+        if id == 2 {
+            assert!(expanded.contains(&format!("grupo de teste\n{day} às {time}")));
+        }
+        history.save_final(&text, &expanded, duration)?;
     }
     drop(send);
     worker.join().unwrap();
@@ -117,7 +137,9 @@ fn portuguese_dictation_to_local_history() -> Result<()> {
     let totals = history.totals()?;
     assert_eq!(totals.dictations, 2);
     assert_eq!(totals.duration_ms, 2 * duration);
-    assert!(totals.words > 0);
+    assert_eq!(totals.words, words);
+    assert_eq!(history.search("equipe", 0)?.len(), 2);
+    assert!(entries[0].original.is_some() && entries[1].original.is_none());
     history.delete(entries[0].id)?;
     assert_eq!(history.totals()?, totals);
     Ok(())
