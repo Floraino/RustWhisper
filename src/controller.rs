@@ -332,10 +332,12 @@ fn run(
                         started = Instant::now();
                         last = started;
                         recorder = Some(mic);
-                        send(Request::BeginWithHints(
-                            session.id,
-                            vocabulary::hints(&rules),
-                        ))?;
+                        let begin = if live.settings.provider.is_some() {
+                            Request::BeginPreview
+                        } else {
+                            Request::BeginWithHints
+                        };
+                        send(begin(session.id, vocabulary::hints(&rules)))?;
                         if live.settings.correct {
                             worker.get_or_insert_with(Worker::start).warm();
                         }
@@ -401,6 +403,7 @@ fn run(
                         draft = Some(Draft::new(text, worker.as_ref()));
                     }
                     Err(err) => {
+                        draft = None;
                         session.cancel();
                         live.error(format!("{err:#}"));
                     }
@@ -446,6 +449,11 @@ fn run(
                         let _ = updates.send(Update::Notice(e.to_string()));
                     }
                 }
+            }
+            Action::Voice(_) => {
+                let _ = updates.send(Update::Notice(
+                    "Nada mudou. Conclua ou cancele o ditado e tente de novo.".into(),
+                ));
             }
             Action::Delete(id) if session.stage == Stage::Idle => {
                 if live.playing == Some(id) {

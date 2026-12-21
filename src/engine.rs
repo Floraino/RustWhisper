@@ -114,6 +114,7 @@ pub enum Request {
     Compare(Model, Vec<f32>, String, mpsc::Sender<Result<String>>),
     Begin(u64),
     BeginWithHints(u64, String),
+    BeginPreview(u64, String),
     Preview(u64, Vec<f32>, mpsc::Sender<(u64, String)>),
     Finish(Vec<f32>),
     Cancel,
@@ -211,6 +212,13 @@ fn run(
                 idle_since = Instant::now();
             }
             Ok(Request::Begin(id)) => pending = Some(Request::BeginWithHints(id, String::new())),
+            Ok(Request::BeginPreview(id, hints)) => {
+                // A prévia opcional não conclui a sessão. Finish pode tentar o motor local de novo.
+                if engine.is_none() {
+                    engine = start(current).ok();
+                }
+                recording = Some((id, hints));
+            }
             Ok(Request::BeginWithHints(id, hints)) => {
                 if engine.is_none() {
                     match start(current) {

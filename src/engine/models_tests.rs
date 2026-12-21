@@ -3,6 +3,29 @@ use crate::models::MODELS;
 use std::cell::RefCell;
 
 #[test]
+fn optional_preview_failure_never_consumes_the_final_result() -> Result<()> {
+    let (tx, rx) = mpsc::channel();
+    tx.send(Request::BeginPreview(10, "fala".into()))?;
+    tx.send(Request::Cancel)?;
+    tx.send(Request::BeginPreview(11, "fala".into()))?;
+    tx.send(Request::Finish(vec![0.15; RATE]))?;
+    drop(tx);
+    let delivered = RefCell::new(Vec::new());
+    let starts = std::cell::Cell::new(0);
+    run(
+        rx,
+        |id, result| delivered.borrow_mut().push((id, result.is_err())),
+        |_| {
+            starts.set(starts.get() + 1);
+            anyhow::bail!("Sem memória para a prévia")
+        },
+    );
+    assert_eq!(delivered.into_inner(), [(11, true)]);
+    assert_eq!(starts.get(), 3);
+    Ok(())
+}
+
+#[test]
 fn timeout_counts_from_last_use_and_zero_keeps_the_model_loaded() {
     assert_eq!(idle_timeout(0, Duration::from_secs(9000)), None);
     for minutes in [1, 5, 15, 30] {

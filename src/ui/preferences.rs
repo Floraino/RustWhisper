@@ -207,6 +207,10 @@ impl Panel {
             ui.label(title(labels[self.tab],18.));
             hint(ui,["Ajuste o tema, a bolinha e a correção do ditado.","Escolha como começar e terminar um ditado.","Controle a inicialização e os dados deste computador.","Escolha o modelo do Whisper para ditar neste PC.","Escolha onde finalizar os ditados e gerencie suas chaves."][self.tab]);
             ui.add_space(16.);
+            if self.tab>=2 && self.live.stage!=Stage::Idle{
+                ui.label("Conclua ou cancele o ditado antes de alterar estas opções.");
+                return;
+            }
             let settings=self.live.settings;
             match self.tab{
                 0=>{
