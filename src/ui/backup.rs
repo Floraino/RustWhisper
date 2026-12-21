@@ -8,6 +8,7 @@ impl Panel {
         if !self.live.backup_ready()
             || self.transfer.writing
             || self.notes.processing()
+            || self.notes.media.busy()
             || self.meetings.review.busy()
             || self.chat.busy()
             || self.dictionary.saving

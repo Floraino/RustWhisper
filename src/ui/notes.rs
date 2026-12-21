@@ -10,6 +10,7 @@ use rustwhisper::history::{
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
 mod library;
+mod media;
 mod page;
 #[cfg(test)]
 mod tests;
@@ -26,6 +27,7 @@ pub(super) struct Notebook {
     pub(super) db: Option<History>,
     pub(super) folders: Vec<Folder>,
     pub(super) list: Vec<Summary>,
+    pub(super) media: media::Import,
     current: Option<Note>,
     dirty: Option<Instant>,
     save_failed: bool,

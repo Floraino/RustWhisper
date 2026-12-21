@@ -97,6 +97,7 @@ impl Panel {
             }
             return;
         }
+        self.media_bar(ui);
         if let Some(error) = &self.notes.ai_error {
             ui.colored_label(ui.visuals().error_fg_color, error);
             if ui.small_button("Fechar aviso").clicked() {

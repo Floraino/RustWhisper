@@ -252,6 +252,7 @@ impl Panel {
         }
         self.poll_download();
         self.notes.poll(ctx);
+        self.receive_media(ctx);
         let live = self.controller.live.lock().unwrap().clone();
         let changed = self.live.stage != live.stage;
         if self.live.settings.dark != live.settings.dark {
