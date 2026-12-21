@@ -1,6 +1,14 @@
 use super::*;
 use std::time::{Duration, Instant};
 
+#[test]
+fn mac_poll_ignores_own_input_and_never_confirms_release_on_missing_metadata() {
+    assert_eq!(mac_input(&[], 12), Some(false));
+    assert_eq!(mac_input(&[12], 12), Some(false));
+    assert_eq!(mac_input(&[12, 0], 12), None);
+    assert_eq!(mac_input(&[12, 0, 23], 12), Some(true));
+}
+
 fn clock() -> impl Fn(u64) -> Instant {
     let start = Instant::now();
     move |secs| start + Duration::from_secs(secs)

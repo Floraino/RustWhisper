@@ -1,9 +1,13 @@
+#[cfg(any(target_os = "macos", test))]
+mod macos;
+#[cfg(target_os = "macos")]
+pub use macos::authorize_microphone;
 #[cfg(test)]
 mod tests;
 use crate::engine::RATE;
 use anyhow::{Context, Result, bail, ensure};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use cpal::{Device, FromSample, Sample, SampleFormat, SizedSample, Stream, StreamConfig};
+use cpal::{Device, FromSample, Sample, SampleFormat, SizedSample, StreamConfig};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -11,8 +15,8 @@ const LIMIT: usize = 5 * RATE;
 
 fn endpoints(system: bool) -> Result<impl Iterator<Item = (String, Device)>> {
     ensure!(
-        !system || cfg!(windows),
-        "A captura da saída requer Windows."
+        !system || cfg!(any(windows, target_os = "macos")),
+        "O sistema não permite capturar a saída de áudio."
     );
     let host = cpal::default_host();
     let list = if system {
@@ -41,7 +45,7 @@ fn named<T>(list: impl Iterator<Item = (String, T)>, name: &str) -> Result<T> {
         .context("O dispositivo escolhido está indisponível.")?;
     ensure!(
         matches.next().is_none(),
-        "Há dispositivos com o mesmo nome. Escolha o padrão ou renomeie um deles no Windows."
+        "Há dispositivos com o mesmo nome. Escolha o padrão ou renomeie um deles no sistema."
     );
     Ok(device)
 }
@@ -50,13 +54,14 @@ pub struct Capture {
     running: Option<Result<Feed>>,
     device: Device,
     system: bool,
+    default_output: bool,
 }
 
 impl Capture {
     pub fn open(system: bool, name: Option<&str>) -> Result<Self> {
         ensure!(
-            !system || cfg!(windows),
-            "A captura da saída requer Windows."
+            !system || cfg!(any(windows, target_os = "macos")),
+            "O sistema não permite capturar a saída de áudio."
         );
         let device = match name {
             Some(name) => named(endpoints(system)?, name)?,
@@ -67,11 +72,13 @@ impl Capture {
                 .default_input_device()
                 .context("Nenhum microfone padrão.")?,
         };
-        let feed = Feed::start(&device, system)?;
+        let default_output = system && name.is_none();
+        let feed = Feed::start(&device, system, default_output)?;
         Ok(Self {
             running: Some(Ok(feed)),
             device,
             system,
+            default_output,
         })
     }
 
@@ -79,11 +86,16 @@ impl Capture {
         match &self.running {
             None => Ok(Vec::new()),
             Some(Err(e)) => bail!("{e}"),
-            Some(Ok(feed)) => feed
-                .buffer
-                .lock()
-                .map_err(|_| anyhow::anyhow!("Falha na captura de áudio."))?
-                .drain(Instant::now()),
+            Some(Ok(feed)) => {
+                #[cfg(target_os = "macos")]
+                if let Source::Tap(tap) = &feed._stream {
+                    tap.check()?;
+                }
+                feed.buffer
+                    .lock()
+                    .map_err(|_| anyhow::anyhow!("Falha na captura de áudio."))?
+                    .drain(Instant::now())
+            }
         }
     }
 
@@ -99,7 +111,7 @@ impl Capture {
                 .drain(Instant::now());
         }
         switch(&mut self.running, muted, || {
-            Feed::start(&self.device, self.system)
+            Feed::start(&self.device, self.system, self.default_output)
         });
         Ok(Vec::new())
     }
@@ -115,13 +127,28 @@ fn switch<T>(running: &mut Option<Result<T>>, muted: bool, open: impl FnOnce() -
     }
 }
 
+enum Source {
+    Device {
+        _stream: cpal::Stream,
+    },
+    #[cfg(target_os = "macos")]
+    Tap(macos::Tap),
+}
+
 struct Feed {
-    _stream: Stream,
+    // O callback do Core Audio usa a fila até o fim do Drop da fonte.
+    _stream: Source,
     buffer: Arc<Mutex<Buffer>>,
 }
 
 impl Feed {
-    fn start(device: &Device, system: bool) -> Result<Self> {
+    fn start(device: &Device, system: bool, _default_output: bool) -> Result<Self> {
+        #[cfg(target_os = "macos")]
+        if system {
+            return macos::Tap::open(device, _default_output);
+        } else {
+            authorize_microphone()?;
+        }
         let config = if system {
             device
                 .default_output_config()
@@ -146,7 +173,7 @@ impl Feed {
         build(device, &config.config(), system).context(if system {
             "Não consegui capturar o áudio do computador. Confira a saída escolhida."
         } else {
-            "Não consegui abrir o microfone. Confira o dispositivo e a permissão no Windows."
+            "Não consegui abrir o microfone. Confira o dispositivo e a permissão no sistema."
         })
     }
 
@@ -181,7 +208,7 @@ impl Feed {
         }
         stream.play()?;
         Ok(Self {
-            _stream: stream,
+            _stream: Source::Device { _stream: stream },
             buffer,
         })
     }

@@ -112,9 +112,19 @@ impl Call {
             "Escolha uma fonte de áudio."
         );
         let mut call = Self::default();
-        for (i, slot) in call.capture.iter_mut().enumerate() {
+        // Resolver as permissões antes de deixar o microfone acumulando amostras.
+        #[cfg(target_os = "macos")]
+        if options.enabled[0] {
+            rustwhisper::capture::authorize_microphone()?;
+        }
+        let order = if cfg!(target_os = "macos") {
+            [1, 0]
+        } else {
+            [0, 1]
+        };
+        for i in order {
             if options.enabled[i] {
-                *slot = Some(Capture::open(i == 1, options.devices[i].as_deref())?);
+                call.capture[i] = Some(Capture::open(i == 1, options.devices[i].as_deref())?);
             }
         }
         let id = db.begin_meeting(&options.title, options.folder, options.days)?;

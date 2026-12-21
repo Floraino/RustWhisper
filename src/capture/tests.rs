@@ -2,6 +2,30 @@ use super::*;
 use std::time::Duration;
 
 #[test]
+fn mac_permission_failure_is_distinct_from_a_quiet_room() {
+    assert!(macos::started(1).is_ok());
+    let denied = macos::started(-1).unwrap_err().to_string();
+    assert!(denied.contains("permissão"));
+    assert!(macos::started(0).is_err());
+    assert!(macos::started(9).is_err());
+
+    let input = Mutex::new(Buffer::new(RATE, 2, true));
+    let ctx = std::ptr::from_ref(&input).cast();
+    let silence = [0.0_f32; 4];
+    let voice = [0.25_f32, 0.75];
+    unsafe {
+        macos::receive(ctx, silence.as_ptr(), silence.len());
+        macos::receive(ctx, voice.as_ptr(), voice.len());
+    }
+    assert_eq!(
+        input.lock().unwrap().drain(Instant::now()).unwrap(),
+        [0.0, 0.0, 0.5]
+    );
+    unsafe { macos::receive(ctx, std::ptr::null(), 0) };
+    assert!(input.lock().unwrap().drain(Instant::now()).is_err());
+}
+
+#[test]
 fn exact_device_only_and_no_ambiguous_choice() {
     let list = [("Fone", 1), ("Fone USB", 2), ("Fone", 3)];
     let options = || list.map(|(name, id)| (name.to_owned(), id)).into_iter();

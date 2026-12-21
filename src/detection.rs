@@ -4,7 +4,31 @@ mod native;
 #[cfg(windows)]
 pub use native::external_mic;
 
-#[cfg(not(windows))]
+#[cfg(any(target_os = "macos", test))]
+fn mac_input(pids: &[u32], own: u32) -> Option<bool> {
+    // Zero marca uma consulta inconclusiva. Não encerrar uma reunião por engano.
+    if pids.iter().any(|&pid| pid != 0 && pid != own) {
+        Some(true)
+    } else {
+        (!pids.contains(&0)).then_some(false)
+    }
+}
+
+#[cfg(target_os = "macos")]
+pub fn external_mic() -> Option<bool> {
+    unsafe extern "C" {
+        fn rw_active_inputs(pids: *mut u32, capacity: usize) -> i32;
+    }
+    let mut pids = [0; 256];
+    // Apenas metadados do Core Audio. Uma lista truncada não confirma inatividade.
+    let count = unsafe { rw_active_inputs(pids.as_mut_ptr(), pids.len()) };
+    mac_input(
+        pids.get(..usize::try_from(count).ok()?)?,
+        std::process::id(),
+    )
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn external_mic() -> Option<bool> {
     None
 }
