@@ -183,7 +183,7 @@ fn finish(
             start().and_then(|ready| transcribe(engine.insert(ready)))
         }
     };
-    if result.is_err() {
+    if result.as_ref().is_err_and(|e| !e.is::<NoSpeech>()) {
         *engine = None;
     }
     result
@@ -336,13 +336,22 @@ fn read_u32(reader: &mut impl Read) -> Result<u32> {
     Ok(u32::from_le_bytes(bytes))
 }
 
+#[derive(Debug)]
+pub struct NoSpeech;
+impl std::fmt::Display for NoSpeech {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Não foi possível identificar a fala.")
+    }
+}
+impl std::error::Error for NoSpeech {}
+
 fn read_text(mut reader: impl Read) -> Result<String> {
     let n = read_u32(&mut reader)? as usize;
     ensure!(n <= 256 * 1024, "Resposta muito extensa.");
     let mut bytes = vec![0; n];
     reader.read_exact(&mut bytes)?;
     let text = std::str::from_utf8(&bytes)?.trim();
-    ensure!(!text.is_empty(), "Não foi possível identificar a fala.");
+    ensure!(!text.is_empty(), NoSpeech);
     ensure!(!text.contains('\0'), "Texto inválido.");
     Ok(text.to_owned())
 }

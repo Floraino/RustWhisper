@@ -88,15 +88,25 @@ impl Capture {
     }
 
     /// A próxima leitura informa falhas ao retomar a mesma fonte.
-    pub fn mute(&mut self, muted: bool) {
+    pub fn mute(&mut self, muted: bool) -> Result<Vec<f32>> {
+        // Fechar o fluxo antes de esvaziar a fila impede a perda do último pacote.
+        if muted && let Some(feed) = self.running.take() {
+            let Feed { _stream, buffer } = feed?;
+            drop(_stream);
+            return buffer
+                .lock()
+                .map_err(|_| anyhow::anyhow!("Falha na captura de áudio."))?
+                .drain(Instant::now());
+        }
         switch(&mut self.running, muted, || {
             Feed::start(&self.device, self.system)
         });
+        Ok(Vec::new())
     }
 }
 
 // Pausar o cliente WASAPI pode preservar pacotes. Fechar a sessão também
-// descarta a fila, os filtros e qualquer pacote atrasado da sessão anterior.
+// isola os filtros e qualquer pacote atrasado da sessão anterior.
 fn switch<T>(running: &mut Option<Result<T>>, muted: bool, open: impl FnOnce() -> Result<T>) {
     if muted {
         *running = None;

@@ -115,3 +115,63 @@ fn synthetic_speech_reaches_meeting_note_through_local_engine() -> Result<()> {
     assert_eq!(db.totals()?.words, 0);
     Ok(())
 }
+
+#[test]
+fn noise_does_not_end_a_meeting_and_dropping_a_call_cancels_the_queue() -> Result<()> {
+    let (mut call, mut v, mut db) = fake_call(0)?;
+    let (engine, rx) = mpsc::channel();
+    let mut service = Service {
+        db: &mut db,
+        engine: &engine,
+        model: rustwhisper::models::DEFAULT,
+    };
+    for _ in 0..2 {
+        call.enqueue(&v, &service, 0, (0, vec![0.1; 1600]))?;
+    }
+    let Request::Compare(_, _, _, tx, _) = rx.try_recv()? else {
+        panic!()
+    };
+    tx.send(Err(
+        anyhow::Error::new(engine::NoSpeech).context("Transcrição")
+    ))
+    .unwrap();
+    assert!(!call.tick(&mut v, &mut service)?);
+    assert!(!v.finishing);
+    let Request::Compare(_, _, _, _, flag) = rx.try_recv()? else {
+        panic!()
+    };
+    drop(call);
+    assert!(flag.load(std::sync::atomic::Ordering::Relaxed));
+    Ok(())
+}
+
+#[test]
+fn simultaneous_speech_and_last_packets_are_written_in_order() -> Result<()> {
+    let (mut call, mut v, mut db) = fake_call(0)?;
+    let (engine, rx) = mpsc::channel();
+    let mut service = Service {
+        db: &mut db,
+        engine: &engine,
+        model: rustwhisper::models::DEFAULT,
+    };
+    call.changed = Instant::now() - Duration::from_secs(3);
+    call.tracks[1].push(vec![0.1; 16000], Duration::from_secs(1));
+    call.enqueue(&v, &service, 0, (2, vec![0.1; 1600]))?;
+    let Request::Compare(_, _, _, tx, _) = rx.try_recv()? else {
+        panic!()
+    };
+    tx.send(Ok("Depois".into())).unwrap();
+    assert!(!call.tick(&mut v, &mut service)?);
+    call.tracks[1].append(vec![0.2; 800], Duration::from_secs(3));
+    call.control(Command::Stop, &mut v, Instant::now());
+    assert!(!call.tick(&mut v, &mut service)?);
+    let Request::Compare(_, data, _, tx, _) = rx.try_recv()? else {
+        panic!()
+    };
+    assert!(data.ends_with(&[0.2; 800]));
+    tx.send(Ok("Antes".into())).unwrap();
+    assert!(call.tick(&mut v, &mut service)?);
+    let text = db.note(v.id.unwrap())?.transcript;
+    assert!(text.ends_with("Depois") && text.contains("Antes"));
+    Ok(())
+}

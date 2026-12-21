@@ -71,6 +71,7 @@ pub(super) struct Call {
     queue: VecDeque<Pending>,
     auto: AutoEnd,
     checkpoint: u64,
+    cancel: Cancel,
 }
 
 impl Default for Call {
@@ -84,6 +85,7 @@ impl Default for Call {
             queue: VecDeque::new(),
             auto: AutoEnd::default(),
             checkpoint: 0,
+            cancel: Cancel::default(),
         }
     }
 }
@@ -149,7 +151,11 @@ impl Call {
         self.auto = AutoEnd::default();
         for (i, slot) in self.capture.iter_mut().enumerate() {
             if let Some(source) = slot {
-                source.mute(self.frozen || v.muted[i]);
+                match source.mute(self.frozen || v.muted[i]) {
+                    Ok(tail) if !tail.is_empty() => self.tracks[i].append(tail, self.total),
+                    Err(e) => v.warning = e.to_string(),
+                    _ => {}
+                }
             }
             self.tracks[i].heard = false;
         }
@@ -172,30 +178,36 @@ impl Call {
         } else {
             samples.clone()
         };
-        self.queue.push_back(Pending {
-            at,
-            channel: [Channel::Mic, Channel::Pc][i],
-            audio,
-            reply,
-        });
+        let pos = self.queue.partition_point(|p| p.at <= at);
+        self.queue.insert(
+            pos,
+            Pending {
+                at,
+                channel: [Channel::Mic, Channel::Pc][i],
+                audio,
+                reply,
+            },
+        );
         let _ = service.engine.send(Request::Compare(
             service.model,
             samples,
             String::new(),
             tx,
-            Default::default(),
+            self.cancel.0.clone(),
         ));
         Ok(())
     }
 
     fn save(&mut self, v: &mut View, db: &mut History) -> Result<()> {
         while let Some(first) = self.queue.front() {
+            // Uma resposta curta pode terminar antes da fala que a iniciou no outro canal.
+            if self.tracks.iter().any(|t| t.before(first.at)) {
+                break;
+            }
             let text = match first.reply.try_recv() {
                 Err(mpsc::TryRecvError::Empty) => break,
                 Ok(Ok(text)) => text,
-                Ok(Err(e)) if e.to_string() == "Não foi possível identificar a fala." => {
-                    String::new()
-                }
+                Ok(Err(e)) if e.is::<engine::NoSpeech>() => String::new(),
                 _ => {
                     v.warning = "Falha ao transcrever um trecho. Confira o modelo local.".into();
                     self.control(Command::Stop, v, Instant::now());

@@ -14,7 +14,10 @@ impl Track {
     pub fn pending(&self) -> bool {
         self.last.is_some()
     }
-    pub fn push(&mut self, samples: Vec<f32>, now: Duration) -> Option<(u64, Vec<f32>)> {
+    pub fn before(&self, at: u64) -> bool {
+        self.pending() && self.since < at
+    }
+    pub fn append(&mut self, samples: Vec<f32>, now: Duration) {
         let rms = (samples.iter().map(|v| v * v).sum::<f32>() / samples.len().max(1) as f32).sqrt();
         self.level = (rms * 9.).min(1.);
         if rms >= 0.003 {
@@ -27,6 +30,10 @@ impl Track {
             self.heard = true;
         }
         self.samples.extend(samples);
+    }
+
+    pub fn push(&mut self, samples: Vec<f32>, now: Duration) -> Option<(u64, Vec<f32>)> {
+        self.append(samples, now);
         if let Some(last) = self.last {
             if self.samples.len() >= RATE * 6
                 || now.saturating_sub(last) >= Duration::from_millis(480)
