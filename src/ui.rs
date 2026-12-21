@@ -3,6 +3,7 @@ mod chrome;
 mod compare;
 mod dictation;
 mod dictionary;
+mod editor;
 mod history;
 mod icons;
 mod preferences;
