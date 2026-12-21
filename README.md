@@ -1,8 +1,8 @@
 # RustWhisper
 
-A prévia 0.13.1 para Windows 11 inicia no modo econômico. Por padrão, o reconhecimento é local e em português. Use a bolinha ou o atalho para iniciar. A fala ambiente sozinha não liga o microfone.
+A prévia 0.14.0 para Windows 11 usa o Nemotron no ditado quando ele está instalado. Por padrão, o reconhecimento é local e em português. Use a bolinha ou o atalho para iniciar. A fala ambiente sozinha não liga o microfone.
 
-A [prévia 0.13.1 para Mac](MACOS.md) inclui o código e o instalador local. A compilação no aparelho e o teste de microfone, janela, Globo/Fn, colagem, arquivos e reuniões ainda estão pendentes.
+A [prévia 0.14.0 para Mac](MACOS.md) inclui o código e o instalador local. A compilação no aparelho e o teste de microfone, janela, Globo/Fn, colagem, arquivos e reuniões ainda estão pendentes.
 
 ## Primeiro teste
 
@@ -30,21 +30,23 @@ Alguns editores, campos web da mesma janela, jogos e aplicativos com privilégio
 3. Uma frase só pode ter uma regra. A expressão mais longa tem prioridade. O aplicativo ignora diferenças de maiúsculas, preserva acentos e aplica as regras uma única vez. A prévia ainda pode mudar. As dicas ao Whisper usam até 100 termos recentes, com limite de 550 unidades UTF-16. Frases com vírgulas entram apenas nas regras finais. A sugestão de grafia depende do reconhecimento.
 4. O app insere várias linhas diretamente nos campos compatíveis do Windows (Edit e RichEdit). Outros campos, incluindo muitos navegadores, podem exigir **Copiar** na revisão e colagem manual. As regras não leem a área de transferência. Só a ação **Enviar** pede Enter.
 5. Em **Configurações → Preferências**, ative **Correção com IA local** se quiser revisar pontuação e repetições com o Qwen3 4B. A opção começa desligada. O carregamento ocorre em segundo plano e pode demorar na primeira vez. Se a revisão demorar mais de três segundos, falhar, mudar palavras protegidas ou exceder 1.500 caracteres de entrada, o ditado segue com as regras locais. Confira a pontuação antes de enviar mensagens importantes.
-6. Se a frase mudar, **Ver original** permite ler e copiar o que o Whisper reconheceu. A busca considera as duas versões. Excluir apaga as duas juntas. Apagar uma regra não muda ditados anteriores.
+6. Se a frase mudar, **Ver original** permite ler e copiar o que o motor reconheceu. A busca considera as duas versões. Excluir apaga as duas juntas. Apagar uma regra não muda ditados anteriores.
 
 ## Modelos e gravações
 
-1. Em **Configurações → Voz**, o Large V3 Turbo Q5 já está selecionado na primeira abertura. Para comparar outro modelo, baixe o Tiny e espere a verificação. Use **Usar** se quiser mudar o modelo dos próximos ditados. O botão de lixeira só remove modelos inativos, após confirmação.
-2. Em **Voz**, escolha quando liberar a memória do Whisper. As opções são 1, 5, 15 ou 30 minutos sem uso. **Nunca** mantém o modelo pronto após o primeiro ditado até sair ou trocar de modelo. O padrão é 5 minutos.
+1. Em **Configurações → Voz → Motor do ditado**, escolha **Nemotron** ou **Whisper**. A escolha vale no próximo ditado. O Nemotron lê a fala em partes e atualiza a prévia na bolinha. O Large V3 Turbo Q5 é o modelo inicial do Whisper, que continua disponível para ditados e é usado para arquivos e reuniões. O botão de lixeira só remove modelos Whisper inativos, após confirmação.
+2. Em **Voz**, escolha quando liberar a memória do motor local. As opções são 1, 5, 15 ou 30 minutos sem uso. **Nunca** mantém o modelo pronto após o primeiro uso até sair ou trocar de motor. O padrão é 5 minutos.
 3. Em **Configurações → Sistema**, ative **Guardar gravações** se quiser ouvir seus ditados. A opção começa desligada. Para ajustar o prazo de 7 dias, arraste ou edite o número entre 1 e 90. Cada novo áudio guarda o prazo escolhido no dia da gravação. Desativar permite apagar os áudios imediatamente ou mantê-los até vencer.
-4. Dite uma frase de teste e salve. Em **Início**, use **Ouvir**, **Parar áudio** e **Transcrever novamente**. Selecione o Tiny e clique em **Transcrever**. Compare os textos. **Cancelar** preserva a entrada atual. **Substituir texto** troca o texto e o original pela nova leitura do Whisper local, sem aplicar snippets ou a revisão do Qwen. As estatísticas ficam iguais. Nada é colado em outro aplicativo.
+4. Dite uma frase de teste e salve. Em **Início**, use **Transcrever novamente** numa entrada com áudio guardado. Escolha Nemotron ou Whisper Turbo e clique em **Transcrever**. **Cancelar** preserva a entrada atual. **Substituir texto** usa a nova leitura local sem aplicar snippets ou a revisão do Qwen. As estatísticas ficam iguais. Nada é colado em outro aplicativo.
 5. Excluir o ditado apaga também a gravação. O vencimento apaga apenas o áudio. O aplicativo verifica os prazos ao abrir e a cada minuto. Quando o aplicativo está fechado, a limpeza aguarda a próxima abertura.
+
+Se o Nemotron estiver indisponível no Windows, execute `scripts/setup_nemotron.ps1` no PowerShell x64 com Visual Studio Build Tools e o SDK do Windows. O modelo ocupa cerca de 560 MB em disco. O Nemotron mantém o áudio no computador. A configuração de envio de áudio vale quando o motor selecionado é Whisper.
 
 ## Modo econômico e IA de texto
 
-Ao atualizar pela primeira vez, a correção automática com o Qwen e o envio de áudio antigo são desligados. A bolinha usa o Whisper local, o dicionário e os atalhos. As ações locais de notas, chat e reuniões continuam disponíveis com o Qwen instalado. Se quiser o Qwen em todo ditado, ative novamente **Correção com IA local** em **Preferências**.
+Na migração do modo econômico, a correção automática com o Qwen e o envio de áudio antigo são desligados. A bolinha usa o motor local selecionado, o dicionário e os atalhos. As ações locais de notas, chat e reuniões continuam disponíveis com o Qwen instalado. Se quiser o Qwen em todo ditado, ative novamente **Correção com IA local** em **Preferências**.
 
-1. Abra **Configurações → IA e consumo** ou **IA** na janela estreita. A RAM é medida a cada dois segundos com o painel aberto. Os valores separam aplicativo, Whisper e IA local. No Windows, a medida é de RAM privada residente. No Mac, a memória residente pode contar páginas compartilhadas mais de uma vez. A memória dedicada da placa de vídeo fica fora da medida.
+1. Abra **Configurações → IA e consumo** ou **IA** na janela estreita. A RAM é medida a cada dois segundos com o painel aberto. Os valores separam aplicativo, motor de voz e IA local. No Windows, a medida é de RAM privada residente. No Mac, a memória residente pode contar páginas compartilhadas mais de uma vez. A memória dedicada da placa de vídeo fica fora da medida.
 2. Para usar texto externo, salve uma chave própria em **Nuvem**. Deixe **Enviar áudio** desativado. Em **IA e consumo**, selecione o destino e use **Salvar autorização**. Apagar ou substituir uma chave desfaz a autorização que a utiliza. **Desativar nuvem de texto** revoga a autorização.
 3. O [OpenRouter gratuito](https://openrouter.ai/docs/guides/routing/routers/free-router) escolhe o modelo disponível. Preço máximo zero e [filtros de privacidade](https://openrouter.ai/docs/guides/routing/provider-selection) podem impedir a consulta. Para usar a Groq gratuitamente, confirme que a conta está no [plano grátis](https://console.groq.com/docs/billing-faqs). O app depende dessa declaração. Mudanças de plano podem gerar cobrança mesmo com limite local zero. Ao autorizar ambas, só uma resposta HTTP 429 do OpenRouter permite repetir o pedido na Groq. Não há troca para serviço pago.
 4. **Corrigir automaticamente meus ditados na nuvem** começa desligado. Ativar e salvar permite enviar o texto final de cada ditado, inclusive dentro de notas, antes da expansão de atalhos. A prévia e o áudio ficam locais. A pergunta ditada no chat é um rascunho local. A correção tem até três segundos. Se falhar, continuam valendo as regras locais.

@@ -89,10 +89,14 @@ impl Panel {
         p.text(
             top,
             Align2::LEFT_TOP,
-            self.live.settings.provider.map_or_else(
-                || "Ditado por voz".to_owned(),
-                |p| format!("Ditado por voz · {}", p.name()),
-            ),
+            if self.live.settings.uses_nemotron() {
+                "Ditado por voz · Nemotron".to_owned()
+            } else {
+                self.live.settings.provider.map_or_else(
+                    || "Ditado por voz".to_owned(),
+                    |p| format!("Ditado por voz · {}", p.name()),
+                )
+            },
             bold(18.),
             ui.visuals().text_color(),
         );
@@ -232,8 +236,7 @@ impl Panel {
                 }
             });
             ui.add_space(8.);
-            if let Some(p) = self.live.settings.provider
-                && self.live.question.is_none()
+            if let Some(p) = self.live.voice_settings().provider
                 && !review
             {
                 ui.label(

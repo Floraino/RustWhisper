@@ -11,8 +11,11 @@ pub(crate) fn input_target(external: bool, foreground: bool, focused: i64) -> Op
 }
 
 impl Live {
-    pub(super) fn voice_settings(&self) -> Settings {
+    pub(crate) fn voice_settings(&self) -> Settings {
         let mut cfg = self.settings;
+        if self.nemotron {
+            cfg.provider = None;
+        }
         if self.question.is_some() {
             cfg.provider = None;
             cfg.retention = 0;
@@ -84,4 +87,19 @@ fn speaking_a_question_never_uses_cloud_retention_or_external_delivery() {
     assert!(!live.send_question(&tx, "Ditado".into()));
     assert_eq!(live.voice_settings().retention, 7);
     assert!(live.voice_settings().provider.is_some());
+}
+
+#[test]
+fn nemotron_dictation_never_uses_the_external_audio_provider() {
+    let mut live = Live::default();
+    live.settings.provider = Some(rustwhisper::cloud::Provider::Groq);
+    live.settings.retention = 7;
+    live.nemotron = true;
+    let voice = live.voice_settings();
+    assert_eq!(voice.provider, None);
+    assert_eq!(voice.retention, 7);
+    assert_eq!(
+        live.settings.provider,
+        Some(rustwhisper::cloud::Provider::Groq)
+    );
 }

@@ -299,9 +299,9 @@ impl Panel {
             hint(
                 ui,
                 if economic {
-                    "Whisper local · Qwen só quando você escolher uma ação local"
+                    "Voz local · Qwen só quando você escolher uma ação local"
                 } else {
-                    "Ativar usa o Whisper local e desliga o Qwen automático."
+                    "Ativar desliga o envio de áudio do Whisper e o Qwen automático."
                 },
             );
             ui.add_space(6.);
@@ -314,7 +314,7 @@ impl Panel {
                 let mib = |v: u64| v as f64 / 1_048_576.;
                 ui.label(
                     title(
-                        format!("{:.1} MiB · {kind}", mib(m.app + m.whisper + m.text)),
+                        format!("{:.1} MiB · {kind}", mib(m.app + m.speech + m.text)),
                         19.,
                     )
                     .color(accent(ui)),
@@ -322,9 +322,9 @@ impl Panel {
                 hint(
                     ui,
                     &format!(
-                        "Aplicativo {:.1}  ·  Whisper {:.1}  ·  IA local {:.1} MiB",
+                        "Aplicativo {:.1}  ·  Motor de voz {:.1}  ·  IA local {:.1} MiB",
                         mib(m.app),
-                        mib(m.whisper),
+                        mib(m.speech),
                         mib(m.text)
                     ),
                 );

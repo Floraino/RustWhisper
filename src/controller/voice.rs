@@ -33,14 +33,37 @@ pub fn finish(cfg: Settings, samples: Vec<f32>) -> Result<Final> {
 
 pub enum Voice {
     Model(Model),
+    Dictation(bool),
     Remove(Model),
     Idle(u32),
     Provider(Option<Provider>),
     Retention(u32, bool),
     Play(i64),
     Stop,
-    Compare(i64, Model, Sender<Result<String>>, Arc<AtomicBool>),
+    Compare(i64, CompareModel, Sender<Result<String>>, Arc<AtomicBool>),
     Replace(i64, String),
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum CompareModel {
+    Whisper(Model),
+    Nemotron,
+}
+
+impl CompareModel {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Whisper(model) => model.name,
+            Self::Nemotron => "Nemotron Streaming 3.5 Q5",
+        }
+    }
+
+    pub fn installed(self) -> bool {
+        match self {
+            Self::Whisper(model) => model.installed(),
+            Self::Nemotron => engine::nemotron_available(),
+        }
+    }
 }
 
 impl Voice {
@@ -77,9 +100,17 @@ impl Voice {
                     .and_then(|wav| recordings::decode(&wav));
                 match result {
                     Ok(samples) => {
-                        let hints = vocabulary::hints(&history.rules()?);
+                        let request = match model {
+                            CompareModel::Whisper(model) => {
+                                let hints = vocabulary::hints(&history.rules()?);
+                                Request::Compare(model, samples, hints, reply, flag)
+                            }
+                            CompareModel::Nemotron => {
+                                Request::CompareNemotron(samples, reply, flag)
+                            }
+                        };
                         engine
-                            .send(Request::Compare(model, samples, hints, reply, flag))
+                            .send(request)
                             .map_err(|_| anyhow::anyhow!("Motor indisponível."))?;
                     }
                     Err(_) => {
@@ -97,6 +128,13 @@ impl Voice {
                 anyhow::ensure!(model.installed(), "Baixe este modelo primeiro.");
                 cfg.model = model;
             }
+            Self::Dictation(nemotron) => {
+                anyhow::ensure!(
+                    !nemotron || engine::nemotron_available(),
+                    "Instale o Nemotron antes de escolher este motor."
+                );
+                cfg.nemotron = Some(nemotron);
+            }
             Self::Remove(model) => {
                 model.remove(cfg.model)?;
                 return Ok(false);
@@ -109,6 +147,10 @@ impl Voice {
             Self::Provider(option) => {
                 if let Some(p) = option {
                     anyhow::ensure!(
+                        !cfg.uses_nemotron(),
+                        "Selecione Whisper em Voz antes de ativar o envio de áudio."
+                    );
+                    anyhow::ensure!(
                         p != Provider::OpenRouter && p.has_key()?,
                         "Salve a chave antes de ativar."
                     );
@@ -120,7 +162,13 @@ impl Voice {
         cfg.save()
             .context("Não consegui salvar a preferência de voz.")?;
         let configure = live.settings.model != cfg.model || live.settings.idle != cfg.idle;
+        let switched = live.settings.uses_nemotron() != cfg.uses_nemotron();
         live.settings = cfg;
+        if switched {
+            engine
+                .send(Request::DropModels)
+                .map_err(|_| anyhow::anyhow!("Reabra o aplicativo para trocar o modelo."))?;
+        }
         if configure {
             engine
                 .send(Request::Configure(cfg.model, cfg.idle))
@@ -156,7 +204,7 @@ mod tests {
         let cancel = Cancel::default();
         let action = Voice::Compare(
             entry,
-            rustwhisper::models::MODELS[0],
+            CompareModel::Whisper(rustwhisper::models::MODELS[0]),
             reply,
             cancel.0.clone(),
         );
@@ -177,6 +225,34 @@ mod tests {
         assert_eq!(h.recent()?[0].text, "Segunda leitura");
         assert_eq!(h.totals()?, totals);
         assert!(rx.try_recv().is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn nemotron_comparison_reuses_saved_audio_without_changing_preferences() -> Result<()> {
+        let mut history = History::open(std::path::Path::new(":memory:"))?;
+        let wav = recordings::encode(&[0.25; 16_000])?;
+        history.save_with_audio("frase teste", "Frase teste.", 1000, Some((&wav, 7)))?;
+        let id = history.recent()?[0].id;
+        let mut live = Live::default();
+        live.settings.nemotron = Some(false);
+        let settings = live.settings;
+        let (engine, requested) = mpsc::channel();
+        let (reply, _result) = mpsc::channel();
+        let cancel = Cancel::default();
+        Voice::Compare(id, CompareModel::Nemotron, reply, cancel.0.clone()).apply(
+            &mut live,
+            &history,
+            &mut recordings::Player::default(),
+            &engine,
+        )?;
+        let Request::CompareNemotron(samples, _, flag) = requested.try_recv()? else {
+            anyhow::bail!("A comparação usou outro motor.");
+        };
+        assert_eq!(samples, vec![0.25; 16_000]);
+        assert!(Arc::ptr_eq(&cancel.0, &flag));
+        assert_eq!(live.settings, settings);
+        assert_eq!(history.recent()?[0].text, "Frase teste.");
         Ok(())
     }
 

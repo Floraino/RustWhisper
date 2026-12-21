@@ -1,4 +1,6 @@
 mod hints;
+mod nemotron;
+pub use nemotron::nemotron_available;
 #[cfg(test)]
 mod models_tests;
 
@@ -81,19 +83,27 @@ impl Engine {
                 root.join("b5907/Release")
             }
         };
-        let mut command = Command::new(
-            runtime
-                .join("rw-engine-v4")
-                .with_extension(std::env::consts::EXE_EXTENSION),
-        );
+        let program = runtime
+            .join("rw-engine-v4")
+            .with_extension(std::env::consts::EXE_EXTENSION);
+        Self::spawn(&program, &root.join("models").join(model.file), cancel)
+            .context("Não foi possível carregar o Whisper.")
+    }
+
+    fn spawn(
+        program: &std::path::Path,
+        model: &std::path::Path,
+        cancel: Option<Arc<AtomicBool>>,
+    ) -> Result<Self> {
+        let mut command = Command::new(program);
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
             command.creation_flags(0x08000000); // CREATE_NO_WINDOW
         }
         let mut child = command
-            .current_dir(runtime)
-            .arg(root.join("models").join(model.file))
+            .current_dir(program.parent().context("Pasta do motor indisponível.")?)
+            .arg(model)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -105,12 +115,10 @@ impl Engine {
             output: child.stdout.take().unwrap(),
             child,
         };
-        engine
-            .exchange(|_, output| {
-                ensure!(read_u32(output)? == 1, "Falha ao iniciar o motor.");
-                Ok(())
-            })
-            .context("Não foi possível carregar o Whisper.")?;
+        engine.exchange(|_, output| {
+            ensure!(read_u32(output)? == 1, "Falha ao iniciar o motor.");
+            Ok(())
+        })?;
         Ok(engine)
     }
 
@@ -130,7 +138,7 @@ impl Engine {
                 let wait = match &self.cancel {
                     Some(flag) if flag.load(Ordering::Relaxed) => {
                         let _ = self.child.kill();
-                        anyhow::bail!("Comparação cancelada.");
+                        anyhow::bail!("Transcrição cancelada.");
                     }
                     Some(_) => Duration::from_millis(80),
                     None => Duration::from_secs(120),
@@ -185,6 +193,10 @@ pub enum Request {
     BeginWithHints(u64, String),
     BeginPreview(u64, String),
     Preview(u64, Vec<f32>, mpsc::Sender<(u64, String)>),
+    BeginNemotron(u64, Arc<AtomicBool>),
+    FeedNemotron(u64, Vec<f32>, mpsc::Sender<(u64, String)>),
+    CompareNemotron(Vec<f32>, mpsc::Sender<Result<String>>, Arc<AtomicBool>),
+    DropModels,
     Finish(Vec<f32>),
     Cancel,
 }
@@ -235,8 +247,19 @@ fn run(
     deliver: impl Fn(u64, Result<String>),
     start: impl Fn(Model, Option<Arc<AtomicBool>>) -> Result<Engine>,
 ) {
+    run_with(commands, deliver, start, nemotron::load);
+}
+
+fn run_with<N: nemotron::Port>(
+    commands: mpsc::Receiver<Request>,
+    deliver: impl Fn(u64, Result<String>),
+    start: impl Fn(Model, Option<Arc<AtomicBool>>) -> Result<Engine>,
+    start_nemotron: impl Fn(&Arc<AtomicBool>) -> Result<N>,
+) {
     let mut engine = None;
     let mut recording = None;
+    let mut nemotron = None;
+    let mut stream: Option<nemotron::Stream> = None;
     let mut pending = None;
     let mut current = DEFAULT;
     let mut selected = DEFAULT;
@@ -244,14 +267,15 @@ fn run(
     let mut idle_since = Instant::now();
     loop {
         // Até a última tentativa da fala em curso deve usar o modelo do início.
-        if recording.is_none() && current != selected {
+        let is_idle = recording.is_none() && stream.is_none();
+        if is_idle && current != selected {
             engine = None;
             current = selected;
         }
         let message = if let Some(request) = pending.take() {
             Ok(request)
-        } else if recording.is_none()
-            && engine.is_some()
+        } else if is_idle
+            && (engine.is_some() || nemotron.is_some())
             && let Some(delay) = idle_timeout(minutes, idle_since.elapsed())
         {
             commands.recv_timeout(delay)
@@ -260,7 +284,11 @@ fn run(
         };
         match message {
             Err(RecvTimeoutError::Disconnected) => break,
-            Err(RecvTimeoutError::Timeout) => engine = None,
+            Err(RecvTimeoutError::Timeout) | Ok(Request::DropModels) if is_idle => {
+                engine = None;
+                nemotron = None;
+            }
+            Err(RecvTimeoutError::Timeout) | Ok(Request::DropModels) => {}
             Ok(Request::Configure(model, delay)) => {
                 selected = model;
                 minutes = delay;
@@ -269,10 +297,11 @@ fn run(
                 if flag.load(Ordering::Relaxed) {
                     continue;
                 }
-                if recording.is_some() {
+                if !is_idle {
                     let _ = reply.send(Err(anyhow::anyhow!("Conclua o ditado antes de comparar.")));
                     continue;
                 }
+                nemotron = None;
                 if model != current {
                     engine = None;
                 }
@@ -289,12 +318,49 @@ fn run(
                 idle_since = Instant::now();
                 let _ = reply.send(result);
             }
+            Ok(Request::CompareNemotron(audio, reply, flag)) => {
+                if flag.load(Ordering::Relaxed) {
+                    continue;
+                }
+                if !is_idle {
+                    let _ = reply.send(Err(anyhow::anyhow!("Conclua o ditado antes de comparar.")));
+                    continue;
+                }
+                engine = None;
+                let result = nemotron::batch(&mut nemotron, &start_nemotron, &audio, &flag);
+                idle_since = Instant::now();
+                let _ = reply.send(result);
+            }
+            Ok(Request::BeginNemotron(id, flag)) if is_idle => {
+                if !flag.load(Ordering::Relaxed) {
+                    engine = None;
+                    stream = Some(nemotron::Stream::begin(
+                        id,
+                        flag,
+                        &mut nemotron,
+                        &start_nemotron,
+                    ));
+                }
+            }
+            Ok(Request::BeginNemotron(..)) => {}
+            Ok(Request::FeedNemotron(id, audio, reply)) => {
+                let text = stream
+                    .as_mut()
+                    .filter(|active| active.id == id)
+                    .map_or_else(String::new, |active| active.feed(&mut nemotron, &audio));
+                let _ = reply.send((id, text));
+            }
             Ok(Request::Cancel) => {
                 recording = None;
+                if stream.take().is_some() {
+                    nemotron = None;
+                }
                 idle_since = Instant::now();
             }
             Ok(Request::Begin(id)) => pending = Some(Request::BeginWithHints(id, String::new())),
             Ok(Request::BeginPreview(id, hints)) => {
+                stream = None;
+                nemotron = None;
                 // A prévia opcional não conclui a sessão. Finish pode tentar o motor local de novo.
                 if engine.is_none() {
                     engine = start(current, None).ok();
@@ -302,6 +368,8 @@ fn run(
                 recording = Some((id, hints));
             }
             Ok(Request::BeginWithHints(id, hints)) => {
+                stream = None;
+                nemotron = None;
                 if engine.is_none() {
                     match start(current, None) {
                         Ok(ready) => engine = Some(ready),
@@ -340,6 +408,14 @@ fn run(
                 let _ = reply.send((id, text));
             }
             Ok(Request::Finish(audio)) => {
+                if let Some(active) = stream.take() {
+                    let result = active.finish(&mut nemotron, &start_nemotron, &audio);
+                    idle_since = Instant::now();
+                    if !active.flag.load(Ordering::Relaxed) {
+                        deliver(active.id, result);
+                    }
+                    continue;
+                }
                 let Some((id, hints)) = recording.take() else {
                     continue;
                 };

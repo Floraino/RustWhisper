@@ -334,7 +334,7 @@ impl Panel {
                 id,
                 before,
                 cancel: Default::default(),
-                model: self.live.settings.model,
+                model: crate::controller::CompareModel::Whisper(self.live.settings.model),
                 pending: None,
                 after: None,
             });

@@ -1,7 +1,7 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Memory {
     pub app: u64,
-    pub whisper: u64,
+    pub speech: u64,
     pub text: u64,
 }
 
@@ -12,14 +12,16 @@ fn measure(
 ) -> Option<Memory> {
     let mut memory = Memory {
         app: resident(root)?,
-        whisper: 0,
+        speech: 0,
         text: 0,
     };
     let mut parents = vec![root];
     while let Some(parent) = parents.pop() {
         for (pid, name) in children(parent)? {
             match name.as_str() {
-                "rw-engine-v4" if parent == root => memory.whisper += resident(pid)?,
+                "rw-engine-v4" | "rw-nemotron-v1" if parent == root => {
+                    memory.speech += resident(pid)?
+                }
                 "ollama" => {
                     memory.text += resident(pid)?;
                     parents.push(pid);
@@ -152,6 +154,7 @@ mod tests {
                     (3, "ollama".into()),
                     (4, "other".into()),
                     (5, "ollama".into()),
+                    (10, "rw-nemotron-v1".into()),
                 ],
                 3 => vec![(6, "llama-server".into()), (7, "ollama-helper".into())],
                 5 => vec![(8, "ollama".into())],
@@ -167,7 +170,7 @@ mod tests {
             measure(1, children, resident),
             Some(Memory {
                 app: 1024,
-                whisper: 2048,
+                speech: 12 * 1024,
                 text: (3 + 5 + 6 + 8 + 9) * 1024
             })
         );

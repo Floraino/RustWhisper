@@ -17,6 +17,7 @@ pub struct Settings {
     pub detect: bool,
     pub correct: bool,
     pub model: Model,
+    pub nemotron: Option<bool>,
     pub idle: u32,
     pub retention: u32,
     pub provider: Option<Provider>,
@@ -32,6 +33,7 @@ impl Default for Settings {
             detect: true,
             correct: false,
             model: models::DEFAULT,
+            nemotron: None,
             idle: 5,
             retention: 0,
             provider: None,
@@ -40,6 +42,14 @@ impl Default for Settings {
 }
 
 impl Settings {
+    pub fn uses_nemotron(self) -> bool {
+        self.uses_nemotron_if(engine::nemotron_available())
+    }
+
+    fn uses_nemotron_if(self, installed: bool) -> bool {
+        cfg!(windows) && self.nemotron.unwrap_or(installed)
+    }
+
     pub(crate) fn db() -> Result<Connection> {
         let root = engine::data_dir()?;
         std::fs::create_dir_all(&root)?;
@@ -119,6 +129,15 @@ impl Settings {
         )? {
             db.execute_batch("ALTER TABLE settings ADD COLUMN detect INTEGER NOT NULL DEFAULT 1")?;
         }
+        if !db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM pragma_table_info('settings') WHERE name='nemotron')",
+            [],
+            |r| r.get::<_, bool>(0),
+        )? {
+            db.execute_batch(
+                "ALTER TABLE settings ADD COLUMN nemotron INTEGER CHECK(nemotron IN (0,1))",
+            )?;
+        }
         // As permissões da versão antiga não valem para o modo econômico.
         if !db.table_exists(None, "text_policy")? {
             let tx = db
@@ -138,7 +157,7 @@ impl Settings {
         }
         let row = db
             .query_row(
-                "SELECT shortcut,hold,x,y,dark,correct,model,idle,retention,provider,detect FROM settings WHERE id=1",
+                "SELECT shortcut,hold,x,y,dark,correct,model,idle,retention,provider,detect,nemotron FROM settings WHERE id=1",
                 [],
                 |r| {
                     Ok((
@@ -156,27 +175,39 @@ impl Settings {
                             _=>None
                         },
                         r.get::<_,i64>(10)?==1,
+                        r.get::<_,Option<bool>>(11)?,
                     ))
                 },
             )
             .optional()?;
         match row {
             None => Ok(Self::default()),
-            Some((code, hold, pos, dark, correct, model, idle, retention, provider, detect)) => {
-                Self {
-                    shortcut: Shortcut::from_code(code)?,
-                    hold,
-                    pos,
-                    dark,
-                    correct,
-                    model,
-                    idle,
-                    retention,
-                    provider,
-                    detect,
-                }
-                .checked()
+            Some((
+                code,
+                hold,
+                pos,
+                dark,
+                correct,
+                model,
+                idle,
+                retention,
+                provider,
+                detect,
+                nemotron,
+            )) => Self {
+                shortcut: Shortcut::from_code(code)?,
+                hold,
+                pos,
+                dark,
+                correct,
+                model,
+                nemotron,
+                idle,
+                retention,
+                provider,
+                detect,
             }
+            .checked(),
         }
     }
     fn checked(self) -> Result<Self> {
@@ -195,13 +226,13 @@ impl Settings {
     pub(crate) fn write(self, db: &Connection) -> Result<()> {
         self.checked()?;
         db.execute(
-            "INSERT OR REPLACE INTO settings (id,shortcut,hold,x,y,dark,correct,model,idle,retention,provider,detect) VALUES (1,?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)",
+            "INSERT OR REPLACE INTO settings (id,shortcut,hold,x,y,dark,correct,model,idle,retention,provider,detect,nemotron) VALUES (1,?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)",
             params![
                 self.shortcut.code(),
                 self.hold,
                 self.pos[0],
                 self.pos[1],
-                self.dark,self.correct,self.model.id,self.idle,self.retention,match self.provider{Some(Provider::Groq)=>"groq",Some(Provider::OpenAI)=>"openai",_=>""},self.detect
+                self.dark,self.correct,self.model.id,self.idle,self.retention,match self.provider{Some(Provider::Groq)=>"groq",Some(Provider::OpenAI)=>"openai",_=>""},self.detect,self.nemotron
             ],
         )?;
         Ok(())
@@ -211,6 +242,26 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dictation_engine_defaults_to_nemotron_only_when_available_and_keeps_explicit_whisper()
+    -> Result<()> {
+        let db = Connection::open_in_memory()?;
+        let mut settings = Settings::read(&db)?;
+        assert!(!settings.uses_nemotron_if(false));
+        assert_eq!(settings.uses_nemotron_if(true), cfg!(windows));
+        let model = settings.model;
+        settings.nemotron = Some(false);
+        settings.write(&db)?;
+        let saved = Settings::read(&db)?;
+        assert!(!saved.uses_nemotron_if(true));
+        assert_eq!(saved.model, model);
+        assert_eq!(
+            saved.with_portable(&settings.portable()?)?.nemotron,
+            Some(false)
+        );
+        Ok(())
+    }
 
     #[test]
     fn upgrade_keeps_preferences_but_stops_automatic_qwen_and_audio_upload_once() -> Result<()> {
@@ -254,6 +305,7 @@ mod tests {
             correct: true,
             detect: true,
             model: Model::from_id("tiny").unwrap(),
+            nemotron: Some(true),
             retention: 14,
             provider: Some(Provider::Groq),
         };

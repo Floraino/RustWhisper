@@ -81,6 +81,10 @@ impl Recorder {
             .unwrap_or_default()
     }
 
+    pub fn chunk(&self, start: usize, len: usize) -> Option<Vec<f32>> {
+        self.capture.lock().ok()?.chunk(start, len)
+    }
+
     pub fn finished(&self) -> bool {
         self.capture
             .lock()
@@ -199,6 +203,15 @@ impl Capture {
         self.samples[start..].to_vec()
     }
 
+    fn chunk(&self, start: usize, len: usize) -> Option<Vec<f32>> {
+        if self.failed || len == 0 {
+            return None;
+        }
+        self.samples
+            .get(start..start.checked_add(len)?)
+            .map(<[f32]>::to_vec)
+    }
+
     fn finish(&mut self) -> Result<Vec<f32>> {
         self.finished(Instant::now());
         ensure!(
@@ -212,6 +225,19 @@ impl Capture {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn incremental_audio_reads_fresh_chunks_without_consuming_the_original() {
+        let mut audio = Capture::new(16_000, 1);
+        let now = Instant::now();
+        audio.push(&[0.25_f32; 3], now);
+        assert!(audio.chunk(0, 4).is_none());
+        audio.push(&[-0.5_f32; 5], now);
+        assert_eq!(audio.chunk(0, 4), Some(vec![0.25, 0.25, 0.25, -0.5]));
+        assert_eq!(audio.chunk(4, 4), Some(vec![-0.5; 4]));
+        assert!(audio.chunk(8, 4).is_none());
+        assert_eq!(audio.finish().unwrap().len(), 8);
+    }
 
     #[test]
     fn previews_only_the_latest_nine_seconds_without_changing_the_final_recording() {

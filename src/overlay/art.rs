@@ -123,10 +123,14 @@ impl Art<'_> {
                 } else {
                     "Finalizando…"
                 };
-                let msg = self.live.settings.provider.map_or_else(
-                    || stage.to_owned(),
-                    |p| format!("{stage}   ·   {}", p.name()),
-                );
+                let msg = if self.live.nemotron {
+                    format!("{stage}   ·   Nemotron")
+                } else {
+                    self.live.voice_settings().provider.map_or_else(
+                        || stage.to_owned(),
+                        |p| format!("{stage}   ·   {}", p.name()),
+                    )
+                };
                 canvas.paragraph(
                     &msg,
                     w - 64.,

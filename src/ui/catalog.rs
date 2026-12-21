@@ -124,6 +124,38 @@ impl Panel {
 
     pub(super) fn models(&mut self, ui: &mut Ui) {
         let cfg = self.live.settings;
+        {
+            let available = rustwhisper::engine::nemotron_available();
+            let current = cfg.uses_nemotron();
+            let mut chosen = current;
+            ui.horizontal_wrapped(|ui| {
+                ui.label(title("Motor do ditado", 14.));
+                ui.selectable_value(&mut chosen, false, "Whisper");
+                ui.add_enabled_ui(available, |ui| {
+                    ui.selectable_value(&mut chosen, true, "Nemotron");
+                });
+            });
+            if chosen != current {
+                self.send(Action::Voice(Voice::Dictation(chosen)));
+            }
+            if available {
+                preferences::hint(
+                    ui,
+                    "Nemotron Streaming 3.5 Q5 mostra a prévia na bolinha em português do Brasil. Reuniões e arquivos usam o modelo Whisper abaixo.",
+                );
+            } else if cfg!(windows) {
+                preferences::hint(
+                    ui,
+                    "Instale o motor e o modelo Nemotron para habilitar a opção.",
+                );
+            } else {
+                preferences::hint(
+                    ui,
+                    "Nesta prévia, a opção Nemotron está disponível no Windows.",
+                );
+            }
+            ui.add_space(12.);
+        }
         ui.horizontal_wrapped(|ui| {
             ui.label(title("Liberar memória por inatividade", 14.));
             let mut minutes = cfg.idle;

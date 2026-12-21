@@ -14,10 +14,11 @@ pub(super) struct Cloud {
 impl Panel {
     pub(super) fn providers(&mut self, ui: &mut Ui) {
         let active = self.live.settings.provider;
+        let nemotron = self.live.settings.uses_nemotron();
         card(ui).inner_margin(16).show(ui,|ui|{
             ui.set_width(ui.available_width());
             ui.horizontal_wrapped(|ui|{
-                ui.label(title(match active{
+                ui.label(title(match active.filter(|_| !nemotron){
                     Some(p)=>format!("Transcrição final pela {}",p.name()),
                     None=>"Transcrição local".to_owned()
                 },15.));
@@ -25,7 +26,11 @@ impl Panel {
                     self.send(Action::Voice(Voice::Provider(None)));
                 }
             });
-            preferences::hint(ui,"A prévia é sempre local. Se o serviço falhar, o Whisper deste dispositivo termina o ditado.");
+            preferences::hint(ui, if nemotron {
+                "O Nemotron mantém o áudio no dispositivo. A configuração de envio de áudio vale quando você seleciona Whisper em Voz."
+            } else {
+                "A prévia é sempre local. Se o serviço falhar, o Whisper deste dispositivo termina o ditado."
+            });
         });
         ui.add_space(16.);
         let providers = [Provider::Groq, Provider::OpenAI, Provider::OpenRouter];
@@ -54,6 +59,11 @@ impl Panel {
             preferences::hint(
                 ui,
                 "Escolha a opção gratuita ou paga em IA e consumo. O OpenRouter recebe apenas texto autorizado.",
+            );
+        } else if nemotron {
+            preferences::hint(
+                ui,
+                "Salve a chave e escolha o destino em IA e consumo para autorizar o uso de texto.",
             );
         } else {
             preferences::hint(
@@ -127,7 +137,7 @@ impl Panel {
                 };
             }
             if saved && !typed && !self.cloud.removing {
-                if !chat_only && {
+                if !chat_only && !nemotron && {
                     let (rect, _) = ui.allocate_exact_size(vec2(138., 34.), egui::Sense::hover());
                     primary(ui, rect, "Enviar áudio")
                 } {

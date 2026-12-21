@@ -1,13 +1,13 @@
 use super::*;
-use crate::controller::Voice;
-use rustwhisper::models::{MODELS, Model};
+use crate::controller::{CompareModel, Voice};
+use rustwhisper::models::MODELS;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
 pub(super) struct Comparison {
     pub id: i64,
     pub cancel: crate::controller::Cancel,
     pub before: String,
-    pub model: Model,
+    pub model: CompareModel,
     pub pending: Option<Receiver<anyhow::Result<String>>>,
     pub after: Option<String>,
 }
@@ -46,11 +46,16 @@ impl Panel {
             ui.horizontal_wrapped(|ui| {
                 ui.add_enabled_ui(c.pending.is_none(), |ui| {
                     egui::ComboBox::from_id_salt("compare")
-                        .selected_text(c.model.name)
+                        .selected_text(c.model.name())
                         .show_ui(ui, |ui| {
-                            for model in MODELS.into_iter().filter(|m| m.installed()) {
+                            for model in MODELS
+                                .into_iter()
+                                .map(CompareModel::Whisper)
+                                .chain([CompareModel::Nemotron])
+                                .filter(|m| m.installed())
+                            {
                                 if ui
-                                    .selectable_value(&mut c.model, model, model.name)
+                                    .selectable_value(&mut c.model, model, model.name())
                                     .changed()
                                 {
                                     c.after = None;

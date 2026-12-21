@@ -14,7 +14,7 @@ Ditado pessoal em português que insere texto no aplicativo em uso. Histórico, 
 | Camada | Escolha | Observação |
 |---|---|---|
 | Aplicativo e interface | Rust, egui/eframe | Compilado para desktop |
-| Fala | whisper.cpp, Large V3 Turbo Q5 | Aceleração NVIDIA no PC e Metal no Mac |
+| Fala | whisper.cpp, Large V3 Turbo Q5 e transcribe.cpp, Nemotron Streaming 3.5 Q5 no ditado do Windows | ADR 0017. Whisper serve arquivos e reuniões e segue disponível no ditado |
 | Persistência | SQLite | Somente no perfil local |
 
 ### Integrações externas
@@ -22,7 +22,7 @@ Ditado pessoal em português que insere texto no aplicativo em uso. Histórico, 
 | Função | Provedor | Credencial |
 |---|---|---|
 | Baixar modelo e motor | Hugging Face e GitHub | Nenhuma |
-| IA local | Whisper e Ollama (opcional, correção, notas e chat) | Nenhuma |
+| IA local | Whisper, Nemotron no Windows e Ollama (opcional, correção, notas e chat) | Nenhuma |
 | Transcrição externa opcional | Groq e OpenAI, apenas áudio final | Cofre do Windows ou Chaves do Mac |
 | IA de texto opcional | Groq, OpenAI e OpenRouter conforme ADR 0015 | Cofre do Windows ou Chaves do Mac |
 

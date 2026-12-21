@@ -12,7 +12,7 @@ use processing::{Draft, Worker};
 use rustwhisper::history::vocabulary::{self, Kind, Rule};
 use rustwhisper::recordings;
 use voice::Final;
-pub use voice::{Cancel, Voice};
+pub use voice::{Cancel, CompareModel, Voice};
 
 use rustwhisper::{
     audio::Recorder,
@@ -39,6 +39,7 @@ pub struct Live {
     pub can_insert: bool,
     pub note: Option<i64>,
     pub question: Option<i64>,
+    pub nemotron: bool,
     pub stage: Stage,
     pub seconds: u64,
     pub levels: [f32; 21],
@@ -268,6 +269,8 @@ fn run(
     let mut duration_ms = 0;
     let (reply, previews) = mpsc::channel::<(u64, String)>();
     let mut pending = false;
+    let mut streamed = 0;
+    let mut stream_cancel: Option<Cancel> = None;
     let mut last = started;
     let send = |request| {
         engine
@@ -286,6 +289,8 @@ fn run(
         if session.stage == Stage::Idle {
             live.note = None;
             live.question = None;
+            live.nemotron = false;
+            stream_cancel = None;
             upload = None;
             saved = None;
         }
@@ -399,12 +404,20 @@ fn run(
                     live.levels.rotate_left(1);
                     *live.levels.last_mut().unwrap() = mic.level();
                     while let Ok((id, text)) = previews.try_recv() {
-                        pending = false;
-                        if session.preview_for(id) && !text.is_empty() {
-                            live.text = text.into();
+                        if session.preview_for(id) {
+                            pending = false;
+                            if live.nemotron || !text.is_empty() {
+                                live.text = text.into();
+                            }
                         }
                     }
-                    if !pending && last.elapsed() >= Duration::from_millis(750) {
+                    if !pending && live.nemotron {
+                        if let Some(audio) = mic.chunk(streamed, RATE * 112 / 100) {
+                            streamed += audio.len();
+                            send(Request::FeedNemotron(session.id, audio, reply.clone()))?;
+                            pending = true;
+                        }
+                    } else if !pending && last.elapsed() >= Duration::from_millis(750) {
                         let audio = mic.preview();
                         if audio.len() >= RATE / 2 {
                             send(Request::Preview(session.id, audio, reply.clone()))?;
@@ -550,6 +563,14 @@ fn run(
             Action::Start(_) if requested_field == Some(i64::MIN) || call.is_some() => continue,
             Action::Start(destination) if session.stage == Stage::Idle => {
                 player.stop();
+                let nemotron = live.settings.uses_nemotron();
+                if nemotron && !engine::nemotron_available() {
+                    live.error(
+                        "Nemotron indisponível. Confira a instalação ou selecione Whisper em Voz."
+                            .into(),
+                    );
+                    continue;
+                }
                 *live = Live {
                     settings: live.settings,
                     agenda: live.agenda.clone(),
@@ -560,6 +581,7 @@ fn run(
                     },
                     note: requested_field.filter(|&id| id > 0),
                     question: requested_field.filter(|&id| id < 0),
+                    nemotron,
                     correction_available: live.correction_available,
                     ..Default::default()
                 };
@@ -572,13 +594,20 @@ fn run(
                         target = destination;
                         started = Instant::now();
                         last = started;
+                        pending = false;
+                        streamed = 0;
                         recorder = Some(mic);
-                        let begin = if live.voice_settings().provider.is_some() {
-                            Request::BeginPreview
+                        if live.nemotron {
+                            let cancel = stream_cancel.insert(Cancel::default()).0.clone();
+                            send(Request::BeginNemotron(session.id, cancel))?;
                         } else {
-                            Request::BeginWithHints
-                        };
-                        send(begin(session.id, vocabulary::hints(&rules)))?;
+                            let begin = if live.voice_settings().provider.is_some() {
+                                Request::BeginPreview
+                            } else {
+                                Request::BeginWithHints
+                            };
+                            send(begin(session.id, vocabulary::hints(&rules)))?;
+                        }
                         if live.voice_settings().correct {
                             worker.get_or_insert_with(Worker::start).warm();
                         }
@@ -594,6 +623,7 @@ fn run(
                 let external_review = draft.as_ref().is_some_and(Draft::external);
                 draft = None;
                 original.clear();
+                stream_cancel = None;
                 session.cancel();
                 send(Request::Cancel)?;
                 live.text = "".into();
@@ -627,6 +657,7 @@ fn run(
                                 });
                             }
                             Err(err) => {
+                                stream_cancel = None;
                                 send(Request::Cancel)?;
                                 session.cancel();
                                 live.error(err.to_string());
@@ -634,6 +665,7 @@ fn run(
                         }
                     }
                     Err(e) => {
+                        stream_cancel = None;
                         session.cancel();
                         send(Request::Cancel)?;
                         live.error(e.to_string());

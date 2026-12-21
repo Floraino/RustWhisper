@@ -29,6 +29,22 @@ fn review_scrolls_in_place_and_clamps() {
 }
 
 #[test]
+fn live_nemotron_text_updates_the_bubble_without_triggering_an_action() {
+    let mut bubble = Bubble::new(false).unwrap();
+    let mut live = Live {
+        stage: Stage::Recording,
+        nemotron: true,
+        ..Default::default()
+    };
+    let (waiting, _) = bubble.frame(Event::Draw, area(), &live);
+    live.text = "A reunião começa às nove.".into();
+    let (preview, action) = bubble.frame(Event::Draw, area(), &live);
+    assert_eq!(preview.width, 440);
+    assert_ne!(waiting.rgba, preview.rgba);
+    assert!(action.is_none());
+}
+
+#[test]
 fn drag_saves_position_and_does_not_start_recording() {
     let mut bubble = Bubble::new(false).unwrap();
     let live = Live::default();
