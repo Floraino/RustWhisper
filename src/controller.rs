@@ -7,7 +7,7 @@ use anyhow::{Context, Result};
 use rustwhisper::{
     audio::Recorder,
     engine::{self, RATE, Request},
-    history::{Entry, History, Totals},
+    history::{Entry, History, Stats},
     windows::{self, Shortcut, Target},
 };
 use std::{
@@ -37,6 +37,9 @@ pub enum Action {
     Finish(Choice),
     Cancel,
     Delete(i64),
+    Refresh,
+    Find(Option<String>, usize),
+    ResetStats,
     Position([f32; 2]),
     Hold(bool),
     Dark(bool),
@@ -46,7 +49,9 @@ pub enum Action {
 }
 
 pub enum Update {
-    History(Vec<Entry>, Totals),
+    History(Vec<Entry>, Box<Stats>),
+    Matches(Option<String>, usize, Result<Vec<Entry>>),
+    Notice(String),
     Unsaved(String),
     Failure(String),
 }
@@ -129,7 +134,10 @@ fn run(
     let mut history =
         History::open(&root.join("history.sqlite3")).context("Falha ao abrir o histórico.")?;
     let refresh = |history: &History| -> Result<()> {
-        let _ = updates.send(Update::History(history.recent()?, history.totals()?));
+        let _ = updates.send(Update::History(
+            history.recent()?,
+            Box::new(history.stats()?),
+        ));
         Ok(())
     };
     refresh(&history)?;
@@ -209,16 +217,19 @@ fn run(
                     settings: live.settings,
                     ..Default::default()
                 };
+                session.begin(destination.is_some(), from_key);
                 match Recorder::start() {
                     Ok(mic) => {
                         target = destination;
                         started = Instant::now();
                         last = started;
-                        session.begin(target.is_some(), from_key);
                         recorder = Some(mic);
                         send(Request::Begin(session.id))?;
                     }
-                    Err(e) => live.error(format!("Não consegui iniciar o microfone. {e}")),
+                    Err(e) => {
+                        session.cancel();
+                        live.error(format!("Não consegui iniciar o microfone. {e}"));
+                    }
                 }
             }
             Action::Cancel if session.stage != Stage::Idle => {
@@ -261,6 +272,20 @@ fn run(
                 }
             }
             Action::Finish(choice) => finish = session.accept(choice),
+            Action::Refresh => refresh(&history)?,
+            Action::Find(q, offset) => {
+                let page = history.search(q.as_deref().unwrap_or_default(), offset);
+                let _ = updates.send(Update::Matches(q, offset, page));
+            }
+            Action::ResetStats if session.stage == Stage::Idle => {
+                let msg = if history.reset_stats().is_ok() {
+                    refresh(&history)?;
+                    "Estatísticas zeradas. Seus textos foram preservados."
+                } else {
+                    "Não consegui zerar as estatísticas."
+                };
+                let _ = updates.send(Update::Notice(msg.into()));
+            }
             Action::Delete(id) if session.stage == Stage::Idle => {
                 if history.delete(id).is_err() {
                     live.error("Não consegui apagar o ditado.".into());

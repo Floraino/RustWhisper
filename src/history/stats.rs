@@ -14,6 +14,7 @@ pub struct Stats {
     pub periods: [Totals; 4],
     pub streak: u32,
     pub best: u32,
+    pub first_weekday: usize,
     pub days: Vec<Day>,
 }
 
@@ -52,6 +53,11 @@ impl History {
     fn stats_on(&self, today: &str) -> Result<Stats> {
         let mut stats = Stats {
             today: today.to_owned(),
+            first_weekday: self.0.query_row(
+                "SELECT CAST(strftime('%w',?1,'start of month','-5 months') AS INTEGER)",
+                [today],
+                |r| r.get(0),
+            )?,
             ..Stats::default()
         };
         // Diferenças entre datas civis preservam a sequência até em dias de 23 ou 25 horas.
@@ -130,6 +136,8 @@ mod tests {
         let db = sample(&[])?;
         let s = db.stats_on("2024-03-01")?;
         assert_eq!(s.today, "2024-03-01");
+        assert_eq!(s.first_weekday, 0);
+        assert_eq!(db.stats_on("2024-07-01")?.first_weekday, 4);
         assert_eq!(s.days.first().unwrap().date, "2023-10-01");
         assert_eq!(s.days[151].date, "2024-02-29");
         assert_eq!(s.days.last().unwrap().date, s.today);

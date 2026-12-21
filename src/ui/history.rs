@@ -1,154 +1,254 @@
 use super::*;
 
+#[derive(Default)]
+pub(super) struct Search {
+    pub query: String,
+    pub entries: Vec<Entry>,
+    pub offset: usize,
+    pub waiting: bool,
+    focus: bool,
+    deadline: Option<Instant>,
+}
+
+impl Search {
+    pub fn new() -> Self {
+        Self {
+            focus: true,
+            waiting: true,
+            ..Default::default()
+        }
+    }
+}
+
+pub(super) fn local_date(iso: &str) -> String {
+    let mut parts = iso.split('-');
+    match (parts.next(), parts.next(), parts.next()) {
+        (Some(year), Some(month), Some(day)) => format!("{day}/{month}/{year}"),
+        _ => String::new(),
+    }
+}
+
 impl Panel {
-    pub(super) fn stats(&self, ui: &mut Ui) {
-        let s = self.totals.duration_ms / 1000;
-        let time = if s >= 3600 {
-            format!("{}h {:02}m", s / 3600, s / 60 % 60)
-        } else {
-            format!("{}m {:02}s", s / 60, s % 60)
-        };
-        let stats = [
-            (self.totals.words.to_string(), "Palavras ditadas"),
-            (self.totals.dictations.to_string(), "Ditados"),
-            (time, "Tempo de fala"),
-        ];
-        line(ui);
-        ui.add_space(9.);
-        ui.columns(3, |cols| {
-            for (i, (v, name)) in stats.into_iter().enumerate() {
-                let ui = &mut cols[i];
-                if i > 0 {
-                    let x = ui.min_rect().left() - 4.;
-                    let y = ui.cursor().top() + 7.;
-                    ui.painter()
-                        .vline(x, y..=y + 43., Stroke::new(1_f32, border(ui)));
+    pub(super) fn search_dialog(&mut self, ui: &mut Ui, height: f32) {
+        Frame::new().inner_margin(16).show(ui, |ui| {
+            let w = ui.available_width();
+            ui.horizontal(|ui| {
+                let (r, _) = ui.allocate_exact_size(vec2(22., 32.), egui::Sense::hover());
+                glyph(ui, Icon::Search, r.center(), muted(ui));
+                let response = ui.add_sized(
+                    vec2(w - 75., 32.),
+                    egui::TextEdit::singleline(&mut self.search.query)
+                        .font(FontId::proportional(16.))
+                        .frame(false)
+                        .char_limit(300)
+                        .hint_text("Pesquisar ditados…"),
+                );
+                if std::mem::take(&mut self.search.focus) {
+                    response.request_focus();
                 }
-                ui.vertical_centered(|ui| {
-                    ui.spacing_mut().item_spacing.y = 1.;
-                    ui.label(title(v, 24.));
-                    ui.label(RichText::new(name).size(15.).color(muted(ui)));
-                });
+                if response.changed() {
+                    self.search.offset = 0;
+                    self.search.entries.clear();
+                    self.search.waiting = true;
+                    self.search.deadline = Some(Instant::now() + Duration::from_millis(130));
+                    self.confirming = None;
+                }
+                if let Some(at) = self.search.deadline {
+                    if Instant::now() >= at {
+                        self.search.deadline = None;
+                        self.send(Action::Find(Some(self.search.query.clone()), 0));
+                    } else {
+                        ui.ctx()
+                            .request_repaint_after(at.saturating_duration_since(Instant::now()));
+                    }
+                }
+                let (rect, _) = ui.allocate_exact_size(vec2(32., 32.), egui::Sense::hover());
+                if icon_button(ui, rect, "Fechar busca", Icon::Close) {
+                    self.open(Dialog::None);
+                }
+            });
+            line(ui);
+            if !self.feedback.is_empty() {
+                ui.label(&self.feedback);
             }
+            ui.add_space(8.);
+            egui::ScrollArea::vertical()
+                .id_salt(("results", self.search.offset, &self.search.query))
+                .max_height(height - 85.)
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    if self.search.waiting {
+                        ui.label(RichText::new("Pesquisando…").color(muted(ui)));
+                    } else {
+                        self.feed(ui, true);
+                    }
+                });
         });
-        ui.add_space(11.);
-        line(ui);
     }
 
-    pub(super) fn history(&mut self, ui: &mut Ui, latest: bool) {
-        if !latest {
-            ui.add_space(8.);
-        }
-        ui.horizontal(|ui| {
-            ui.label(if latest {
-                title("Último ditado", 20.)
+    pub(super) fn feed(&mut self, ui: &mut Ui, searching: bool) {
+        let entries = if searching {
+            &self.search.entries
+        } else {
+            &self.entries
+        };
+        let offset = if searching {
+            self.search.offset
+        } else {
+            self.offset
+        };
+        let width = ui.available_width();
+        let today = local_date(&self.stats.today);
+        let yesterday = self
+            .stats
+            .days
+            .iter()
+            .rev()
+            .nth(1)
+            .map(|d| local_date(&d.date))
+            .unwrap_or_default();
+        let mut delete = None;
+        if entries.is_empty() {
+            let message = if searching && !self.search.query.is_empty() {
+                "Nenhum ditado encontrado."
+            } else if offset > 0 {
+                "Fim do histórico."
             } else {
-                title("Histórico", 27.)
-            });
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if latest {
-                    if ui
-                        .add(
-                            egui::Button::new(title("Ver histórico  →", 15.).color(accent(ui)))
-                                .frame(false),
-                        )
-                        .clicked()
-                    {
-                        self.navigate(Page::History);
-                    }
-                } else {
-                    ui.label(
-                        RichText::new(if self.entries.len() == 50 {
-                            "50 mais recentes"
-                        } else {
-                            "Neste computador"
-                        })
-                        .size(14.)
-                        .color(muted(ui)),
-                    );
-                }
-            });
-        });
-        ui.add_space(7.);
-        if self.entries.is_empty() {
-            Frame::new().fill(surface(ui)).corner_radius(14).inner_margin(20).show(ui,|ui|{
+                "Seu primeiro ditado aparecerá aqui."
+            };
+            card(ui).inner_margin(20).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(title("Nenhum ditado salvo",17.));
-                ui.label(RichText::new("Seus textos ficam neste computador. Você pode copiá-los e excluí-los aqui.").size(15.).color(muted(ui)));
+                ui.label(RichText::new(message).color(muted(ui)));
             });
-            return;
         }
-        let mut remove = None;
-        for e in self.entries.iter().take(if latest { 1 } else { 50 }) {
-            ui.push_id(e.id, |ui| {
-                Frame::new()
-                    .fill(surface(ui))
-                    .corner_radius(14)
-                    .inner_margin(Margin::symmetric(19, 14))
-                    .show(ui, |ui| {
-                        ui.set_width(ui.available_width());
-                        ui.horizontal_wrapped(|ui| {
-                            ui.label(RichText::new(&e.stamp).size(14.).color(muted(ui)));
-                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+        let mut start = 0;
+        while start < entries.len() {
+            let day = entries[start]
+                .stamp
+                .split_whitespace()
+                .next()
+                .unwrap_or_default();
+            let n = entries[start..]
+                .iter()
+                .take_while(|e| e.stamp.starts_with(day))
+                .count()
+                .max(1);
+            let name = if day == today {
+                "Hoje"
+            } else if day == yesterday {
+                "Ontem"
+            } else {
+                day
+            };
+            ui.label(RichText::new(name).size(14.).color(muted(ui)));
+            ui.add_space(5.);
+            card(ui).show(ui, |ui| {
+                ui.set_width(width - 2.);
+                for (idx, e) in entries[start..start + n].iter().enumerate() {
+                    if idx > 0 {
+                        line(ui);
+                    }
+                    ui.push_id(e.id, |ui| {
+                        Frame::new()
+                            .inner_margin(Margin::symmetric(16, 10))
+                            .show(ui, |ui| {
+                                let w = ui.available_width();
+                                let (head, _) =
+                                    ui.allocate_exact_size(vec2(w, 28.), egui::Sense::hover());
+                                let clock = e.stamp.split_whitespace().nth(1).unwrap_or("");
+                                ui.painter().text(
+                                    head.left_center(),
+                                    Align2::LEFT_CENTER,
+                                    clock,
+                                    FontId::proportional(13.),
+                                    muted(ui),
+                                );
                                 if self.confirming == Some(e.id) {
-                                    if ui.button("Voltar").clicked() {
-                                        self.confirming = None;
-                                    }
-                                    if ui
-                                        .add_enabled(
-                                            self.live.stage == Stage::Idle,
-                                            egui::Button::new("Excluir texto"),
-                                        )
-                                        .clicked()
-                                    {
-                                        remove = Some(e.id);
-                                    }
+                                    ui.scope_builder(
+                                        egui::UiBuilder::new()
+                                            .max_rect(head)
+                                            .layout(Layout::right_to_left(Align::Center)),
+                                        |ui| {
+                                            if ui.button("Cancelar").clicked() {
+                                                self.confirming = None;
+                                            }
+                                            if ui
+                                                .add_enabled(
+                                                    self.live.stage == Stage::Idle,
+                                                    egui::Button::new("Excluir texto"),
+                                                )
+                                                .clicked()
+                                            {
+                                                delete = Some(e.id);
+                                            }
+                                        },
+                                    );
                                 } else {
-                                    if !latest
-                                        && ui
-                                            .add_enabled(
-                                                self.live.stage == Stage::Idle,
-                                                egui::Button::new("Excluir").frame(false),
-                                            )
-                                            .clicked()
+                                    let trash = Rect::from_center_size(
+                                        head.right_center() - vec2(14., 0.),
+                                        vec2(28., 28.),
+                                    );
+                                    let copy = trash.translate(vec2(-32., 0.));
+                                    let copied = self.copied.is_some_and(|(id, t)| {
+                                        id == e.id && t.elapsed() < Duration::from_millis(1450)
+                                    });
+                                    if icon_button(
+                                        ui,
+                                        copy,
+                                        "Copiar ditado",
+                                        if copied { Icon::Check } else { Icon::Copy },
+                                    ) {
+                                        ui.ctx().copy_text(e.text.clone());
+                                        self.copied = Some((e.id, Instant::now()));
+                                        ui.ctx().request_repaint_after(Duration::from_millis(1500));
+                                    }
+                                    if self.live.stage == Stage::Idle
+                                        && icon_button(ui, trash, "Excluir ditado", Icon::Trash)
                                     {
                                         self.confirming = Some(e.id);
                                     }
-                                    let copied = self.copied.is_some_and(|(id, t)| {
-                                        id == e.id && t.elapsed() < Duration::from_millis(1500)
-                                    });
-                                    if ui
-                                        .button(if copied { "Copiado" } else { "Copiar" })
-                                        .clicked()
-                                    {
-                                        ui.ctx().copy_text(e.text.clone());
-                                        self.copied = Some((e.id, Instant::now()));
-                                        ui.ctx().request_repaint_after(Duration::from_millis(1550));
-                                    }
                                 }
+                                ui.add(
+                                    egui::Label::new(RichText::new(&e.text).size(16.))
+                                        .selectable(true)
+                                        .wrap(),
+                                );
                             });
-                        });
-                        ui.add_space(4.);
-                        let end = if latest {
-                            e.text.floor_char_boundary(e.text.len().min(365))
-                        } else {
-                            e.text.len()
-                        };
-                        ui.add(
-                            egui::Label::new(RichText::new(&e.text[..end]).size(17.))
-                                .selectable(true)
-                                .wrap(),
-                        );
-                        if end < e.text.len() {
-                            ui.label("…");
-                        }
                     });
+                }
             });
-            ui.add_space(6.);
+            start += n;
+            ui.add_space(12.);
         }
-        if let Some(id) = remove {
+        let mut go = None;
+        ui.horizontal(|ui| {
+            if offset > 0 && ui.button("Mais recentes").clicked() {
+                go = Some(offset.saturating_sub(50));
+            }
+            if entries.len() == 50 && ui.button("Mais antigos").clicked() {
+                go = Some(offset + 50);
+            }
+        });
+        if let Some(offset) = go {
+            self.confirming = None;
+            let q = if searching {
+                self.search.waiting = true;
+                self.search.offset = offset;
+                Some(self.search.query.clone())
+            } else {
+                None
+            };
+            self.send(Action::Find(q, offset));
+        }
+        if let Some(id) = delete {
             self.confirming = None;
             self.send(Action::Delete(id));
         }
     }
+}
+
+#[test]
+fn dates_use_brazilian_order() {
+    assert_eq!(local_date("2024-02-29"), "29/02/2024");
+    assert!(local_date("").is_empty());
 }

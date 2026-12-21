@@ -1,289 +1,261 @@
 use super::*;
 
 impl Panel {
-    pub(super) fn dictation(&mut self, ui: &mut Ui) {
-        let stage = self.live.stage;
-        let idle = stage == Stage::Idle;
-        let review = stage == Stage::Review;
-        let waiting = stage == Stage::Transcribing;
-        let seconds = self.live.seconds;
-        let available = self.failure.is_none() && !waiting;
-        ui.add_space(8.);
-        let (plot, _) =
-            ui.allocate_exact_size(vec2(ui.available_width(), 140.), egui::Sense::hover());
-        let c = plot.center();
-        let button = Rect::from_center_size(c, vec2(87., 87.));
-        let action = match stage {
-            Stage::Idle => "Iniciar ditado",
-            Stage::Recording => "Parar e revisar",
-            Stage::Transcribing => "Transcrevendo",
-            Stage::Review => "Salvar no histórico",
-        };
-        let r = control(ui, button, "mic", action).on_hover_text(action);
-        let k = if self.controller.desktop.motion {
-            ui.ctx().animate_bool_with_time(r.id, r.hovered(), 0.17)
+    pub(super) fn home(&mut self, ui: &mut Ui) {
+        let wide = ui.available_width() >= 810.;
+        ui.label(title(
+            if self.entries.is_empty() {
+                "Boas-vindas ao RustWhisper"
+            } else {
+                "Que bom ter você de volta"
+            },
+            20.,
+        ));
+        ui.add_space(6.);
+        if self.live.stage == Stage::Idle {
+            self.banner(ui);
         } else {
-            0.
-        };
-        let active = stage == Stage::Recording;
-        let t = if self.controller.desktop.motion && (active || waiting) {
-            ui.ctx().request_repaint_after(Duration::from_millis(33));
-            ui.input(|i| i.time as f32) * 4.5
-        } else {
-            0.
-        };
-        let color = if active { PEACH } else { MINT };
-        let wave = if active {
-            tone(ui, [255, 154, 128], [179, 65, 39])
-        } else {
-            accent(ui)
-        };
-        let p = ui.painter();
-        let n = ((plot.width() * 0.5 - 74.) / 6.5) as usize;
-        for sign in [-1., 1.] {
-            for i in 0..n {
-                let v = i as f32 / n as f32;
-                let x = c.x + sign * (69. + i as f32 * 6.5);
-                let pulse = if active {
-                    self.live.levels[20 - i * 21 / n].sqrt() * (0.92 + 0.08 * (t + v * 6.).sin())
-                } else {
-                    let a = v * 18. + sign * 0.67 + k * 0.65;
-                    (a.sin() * 0.37 + (a * 1.85).cos() * 0.16 + 0.47).abs()
-                        * (0.7 + 0.3 * (v * 47.).cos().abs())
-                };
-                let h = 1.4 + (40. + k * 7.) * pulse * (1. - v).powf(0.68);
-                let opacity = (0.10 + (1. - v) * (0.53 + 0.24 * k)).min(1.);
-                p.rect_filled(
-                    Rect::from_center_size(pos2(x, c.y), vec2(3., h * 2.)),
-                    2.,
-                    wave.gamma_multiply(opacity),
+            self.recorder(ui);
+        }
+        ui.add_space(17.);
+        if wide {
+            let total = ui.available_width();
+            let right = (total * 0.328).round();
+            ui.horizontal_top(|ui| {
+                ui.allocate_ui_with_layout(
+                    vec2(total - right - 32., 0.),
+                    Layout::top_down(Align::Min),
+                    |ui| self.feed(ui, false),
                 );
-            }
-        }
-        let radius = 42. + k * 2.
-            - if r.is_pointer_button_down_on() {
-                3.
-            } else {
-                0.
-            };
-        let ring = radius + 11. + if active { (t * 0.7).sin() * 3. } else { k * 3. };
-        p.circle_filled(c, ring, wave.gamma_multiply(0.065 + 0.04 * k));
-        p.circle_stroke(c, ring, Stroke::new(1_f32, wave.gamma_multiply(0.22)));
-        p.circle_stroke(c, ring + 7., Stroke::new(1_f32, wave.gamma_multiply(0.09)));
-        p.circle_filled(c, radius, if available { color } else { muted(ui) });
-        if r.has_focus() {
-            p.circle_stroke(c, radius + 4., Stroke::new(2_f32, accent(ui)));
-        }
-        let ink = Stroke::new(3_f32, INK);
-        match stage {
-            Stage::Idle => {
-                p.rect_stroke(
-                    Rect::from_center_size(c - vec2(0., 5.), vec2(15., 26.)),
-                    8.,
-                    ink,
-                    StrokeKind::Middle,
-                );
-                let mut path = vec![c + vec2(-14., -5.)];
-                for i in 0..=22 {
-                    let a = i as f32 * std::f32::consts::PI / 22.;
-                    path.push(c + vec2(-14. * a.cos(), 14. * a.sin()));
-                }
-                path.push(c + vec2(14., -5.));
-                p.add(egui::Shape::line(path, ink));
-                p.line_segment([c + vec2(0., 14.), c + vec2(0., 21.)], ink);
-                p.line_segment([c + vec2(-6., 21.), c + vec2(6., 21.)], ink);
-            }
-            Stage::Recording => {
-                p.rect_filled(Rect::from_center_size(c, vec2(23., 23.)), 5., INK);
-            }
-            Stage::Review => {
-                p.add(egui::Shape::line(
-                    vec![c + vec2(-14., 0.), c + vec2(-4., 10.), c + vec2(14., -10.)],
-                    ink,
-                ));
-            }
-            Stage::Transcribing => {
-                for j in -1..=1 {
-                    p.circle_filled(
-                        c + vec2(11. * j as f32, 0.),
-                        3. + (t * 2. + j as f32).sin(),
-                        INK,
-                    );
-                }
-            }
-        }
-        if available && r.clicked() {
-            self.send(if idle {
-                Action::Start(None)
-            } else {
-                Action::Finish(if review { Choice::Save } else { Choice::Review })
-            });
-        }
-        ui.vertical_centered(|ui| {
-            let heading = match stage {
-                Stage::Idle => "Pronto para ditar".into(),
-                Stage::Recording => format!("Ouvindo  {:02}:{:02}", seconds / 60, seconds % 60),
-                Stage::Transcribing => "Finalizando o texto…".into(),
-                Stage::Review => "Revisar ditado".into(),
-            };
-            ui.label(title(heading, 28.));
-            if idle {
-                self.key_hint(ui);
-                if !self.live.notice.is_empty() {
-                    ui.label(RichText::new(&self.live.notice).size(15.).color(
-                        if self.live.alert {
-                            ui.visuals().error_fg_color
-                        } else {
-                            accent(ui)
-                        },
-                    ));
-                }
-            } else {
-                if !self.live.text.is_empty() {
-                    ui.add_space(6.);
-                    egui::ScrollArea::vertical()
-                        .id_salt("text")
-                        .max_height(if review { 245. } else { 110. })
-                        .stick_to_bottom(true)
-                        .show(ui, |ui| {
-                            ui.add(
-                                egui::Label::new(RichText::new(self.live.text.as_ref()).size(19.))
-                                    .wrap()
-                                    .selectable(true),
-                            );
-                        });
-                } else {
-                    ui.label(
-                        RichText::new("A prévia vai aparecer aqui enquanto você fala.")
-                            .color(muted(ui)),
-                    );
-                }
-                ui.add_space(10.);
-                ui.horizontal_wrapped(|ui| {
-                    let width = if waiting {
-                        86.
-                    } else if review {
-                        331.
-                    } else {
-                        297.
-                    };
-                    ui.add_space(((ui.available_width() - width) * 0.5 - 7.).max(0.));
-                    if ui.button("Cancelar").clicked() {
-                        self.send(Action::Cancel);
-                    }
-                    if !waiting {
-                        if ui.button("Copiar").clicked() {
-                            self.send(Action::Finish(Choice::Copy));
-                        }
-                        if ui
-                            .button(if review {
-                                "Salvar no histórico"
-                            } else {
-                                "Parar e revisar"
-                            })
-                            .clicked()
-                        {
-                            self.send(Action::Finish(if review {
-                                Choice::Save
-                            } else {
-                                Choice::Review
-                            }));
-                        }
-                    }
+                ui.add_space(24.);
+                ui.allocate_ui_with_layout(vec2(right, 0.), Layout::top_down(Align::Min), |ui| {
+                    ui.add_space(27.);
+                    self.daily_summary(ui);
                 });
-            }
-        });
-        ui.add_space(if idle { 25. } else { 17. });
-        self.stats(ui);
-        ui.add_space(18.);
-        if idle {
-            self.history(ui, true);
+            });
+        } else {
+            self.feed(ui, false);
+            self.daily_summary(ui);
         }
     }
 
-    fn key_hint(&self, ui: &mut Ui) {
-        let color = muted(ui);
-        if !self.registered() {
-            ui.label(
-                RichText::new("Atalho indisponível. Altere em Preferências ou use o microfone.")
-                    .color(color),
-            );
-            return;
+    fn banner(&mut self, ui: &mut Ui) {
+        let w = ui.available_width();
+        let compact = w < 760.;
+        let (rect, _) = ui.allocate_exact_size(
+            vec2(w, if compact { 144. } else { 100. }),
+            egui::Sense::hover(),
+        );
+        let p = ui.painter().with_clip_rect(rect.shrink(1.));
+        let mut glow = egui::Mesh::default();
+        let strength = if ui.visuals().dark_mode { 0.35 } else { 0.13 };
+        for y in 0..=12 {
+            for x in 0..=24 {
+                let (u, v) = (x as f32 / 24., y as f32 / 12.);
+                let light = |center: f32| (-((u - center) * 6.).powi(2) - (v * 2.1).powi(2)).exp();
+                let alpha = strength * (light(0.52) + light(0.96)) * ((1. - u) * 7.).min(1.);
+                glow.colored_vertex(
+                    rect.left_bottom() + vec2(w * u, -2. - v * 80.),
+                    BLUE.gamma_multiply(alpha),
+                );
+                if x > 0 && y > 0 {
+                    let i = y * 25 + x;
+                    glow.add_triangle(i - 26, i - 25, i);
+                    glow.add_triangle(i - 26, i, i - 1);
+                }
+            }
         }
-        let key = self.live.settings.shortcut.to_string();
-        let text = if self.live.settings.hold {
-            "Segure"
+        p.add(glow);
+        ui.painter().rect_stroke(
+            rect,
+            16.,
+            Stroke::new(1_f32, neutral(ui, 38, 220)),
+            StrokeKind::Inside,
+        );
+        let top = rect.left_top() + vec2(21., if compact { 17. } else { 23. });
+        p.text(
+            top,
+            Align2::LEFT_TOP,
+            "Ditado por voz",
+            bold(18.),
+            ui.visuals().text_color(),
+        );
+        let hint = if !self.registered() {
+            "Atalho indisponível. Escolha outra tecla.".into()
+        } else if self.live.settings.hold {
+            format!(
+                "Segure {} para falar e solte para colar.",
+                self.live.settings.shortcut
+            )
         } else {
-            "Pressione"
+            format!("Use {} para começar e parar.", self.live.settings.shortcut)
         };
-        let end = if self.live.settings.hold {
-            "para falar e solte para colar"
+        p.text(
+            top + vec2(0., 31.),
+            Align2::LEFT_TOP,
+            hint,
+            FontId::proportional(if w < 510. { 13.5 } else { 15. }),
+            muted(ui),
+        );
+        let c = if compact {
+            rect.left_bottom() + vec2(75., -36.)
         } else {
-            "para começar e parar"
+            rect.right_center() - vec2(225., 0.)
         };
-        let (rect, r) =
-            ui.allocate_exact_size(vec2(ui.available_width(), 39.), egui::Sense::hover());
-        r.widget_info(|| {
-            egui::WidgetInfo::labeled(egui::WidgetType::Label, true, format!("{text} {key} {end}"))
-        });
-        let p = ui.painter();
-        let font = FontId::proportional(if rect.width() < 480. { 14. } else { 16. });
-        let measure =
-            |s: &str, f: &FontId| p.layout_no_wrap(s.to_string(), f.clone(), color).size().x;
-        let keys = key
-            .split('+')
-            .map(|s| (s, measure(s, &bold(14.)) + 18.))
-            .collect::<Vec<_>>();
-        let both = measure(text, &font) + measure(end, &font) + 20.;
-        let total = both + keys.iter().map(|(_, w)| w + 15.).sum::<f32>() - 15.;
-        let center = rect.center();
-        if total > rect.width() {
-            p.text(
-                center,
-                Align2::CENTER_CENTER,
-                format!("{text} {key}"),
-                bold(15.),
+        let button = Rect::from_center_size(c, vec2(106., 40.));
+        if self.failure.is_none() && primary(ui, button, "Começar") {
+            self.send(Action::Start(None));
+        }
+        let second = Rect::from_center_size(c + vec2(130., 0.), vec2(130., 40.));
+        let r = control(ui, second, "change-key", "Alterar atalho");
+        let k = motion(ui, r.id, r.hovered(), 0.15);
+        let tint = neutral(ui, 255, 0);
+        p.rect(
+            second,
+            20.,
+            tint.gamma_multiply(0.07 + k * 0.06),
+            Stroke::new(1_f32, tint.gamma_multiply(0.11)),
+            StrokeKind::Inside,
+        );
+        p.text(
+            second.center(),
+            Align2::CENTER_CENTER,
+            "Alterar atalho",
+            bold(14.),
+            neutral(ui, 222, 51),
+        );
+        if r.clicked() {
+            self.open(Dialog::Settings);
+            self.tab = 1;
+        }
+    }
+
+    fn daily_summary(&mut self, ui: &mut Ui) {
+        card(ui).inner_margin(20).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            let t = &self.stats.periods[0];
+            ui.horizontal(|ui| {
+                let (r, _) = ui.allocate_exact_size(vec2(16., 22.), egui::Sense::hover());
+                glyph(ui, Icon::Stats, r.center(), muted(ui));
+                ui.label(title("Atividade de hoje", 15.));
+            });
+            ui.add_space(8.);
+            let seconds = t.duration_ms / 1000;
+            for (name, value) in [
+                ("Palavras ditadas", t.words.to_string()),
+                ("Ditados", t.dictations.to_string()),
+                (
+                    "Tempo de fala",
+                    format!("{} min {:02} s", seconds / 60, seconds % 60),
+                ),
+            ] {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(name).size(13.).color(muted(ui)));
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        ui.label(title(value, 14.));
+                    });
+                });
+            }
+            ui.add_space(9.);
+            line(ui);
+            ui.add_space(4.);
+            let (rect, _) =
+                ui.allocate_exact_size(vec2(ui.available_width(), 26.), egui::Sense::hover());
+            let r = control(ui, rect, "all-stats", "Ver estatísticas");
+            ui.painter().text(
+                rect.left_center(),
+                Align2::LEFT_CENTER,
+                "Ver estatísticas",
+                bold(13.5),
                 accent(ui),
             );
-            return;
-        }
-        let mut x = center.x - total * 0.5;
-        p.text(
-            pos2(x, center.y),
-            Align2::LEFT_CENTER,
-            text,
-            font.clone(),
-            color,
-        );
-        x += measure(text, &font) + 10.;
-        for (i, (s, w)) in keys.iter().enumerate() {
-            if i != 0 {
-                p.text(
-                    pos2(x - 7.5, center.y),
-                    Align2::CENTER_CENTER,
-                    "+",
-                    font.clone(),
+            glyph(
+                ui,
+                Icon::Right,
+                rect.right_center() - vec2(9., 0.),
+                accent(ui),
+            );
+            if r.clicked() {
+                self.page = Page::Stats;
+                self.send(Action::Refresh);
+            }
+        });
+    }
+
+    fn recorder(&mut self, ui: &mut Ui) {
+        let review = self.live.stage == Stage::Review;
+        let waiting = self.live.stage == Stage::Transcribing;
+        let s = self.live.seconds;
+        card(ui).inner_margin(18).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                let color = if waiting { muted(ui) } else { BLUE };
+                let (rect, _) = ui.allocate_exact_size(vec2(18., 26.), egui::Sense::hover());
+                glyph(
+                    ui,
+                    if review { Icon::Check } else { Icon::Mic },
+                    rect.center(),
                     color,
                 );
+                let text = match self.live.stage {
+                    Stage::Recording => format!("Ouvindo   {:02}:{:02}", s / 60, s % 60),
+                    Stage::Transcribing => "Finalizando o ditado…".into(),
+                    _ => "Revisar ditado".into(),
+                };
+                ui.label(title(text, 16.));
+                if self.live.stage == Stage::Recording {
+                    let (meter, _) = ui.allocate_exact_size(vec2(98., 30.), egui::Sense::hover());
+                    for (i, v) in self.live.levels.iter().enumerate() {
+                        let center = meter.left_center() + vec2(4. + i as f32 * 4.4, 0.);
+                        ui.painter().rect_filled(
+                            Rect::from_center_size(center, vec2(2.5, 3. + v.sqrt() * 21.)),
+                            2.,
+                            BLUE,
+                        );
+                    }
+                }
+            });
+            ui.add_space(8.);
+            if self.live.text.is_empty() {
+                ui.label(RichText::new("A prévia aparece enquanto você fala.").color(muted(ui)));
+            } else {
+                egui::ScrollArea::vertical()
+                    .id_salt(("transcript", review))
+                    .max_height(215.)
+                    .stick_to_bottom(!review)
+                    .show(ui, |ui| {
+                        ui.add(
+                            egui::Label::new(RichText::new(self.live.text.as_ref()).size(17.))
+                                .selectable(true)
+                                .wrap(),
+                        );
+                    });
             }
-            let key = Rect::from_center_size(pos2(x + w * 0.5, center.y), vec2(*w, 26.));
-            p.rect_filled(key, 6., surface(ui));
-            p.rect_stroke(key, 6., Stroke::new(1_f32, border(ui)), StrokeKind::Inside);
-            p.text(
-                key.center(),
-                Align2::CENTER_CENTER,
-                *s,
-                bold(14.),
-                ui.visuals().text_color(),
-            );
-            x += w + 15.;
-        }
-        p.text(
-            pos2(x - 5., center.y),
-            Align2::LEFT_CENTER,
-            end,
-            font,
-            color,
-        );
+            ui.add_space(10.);
+            ui.horizontal_wrapped(|ui| {
+                if ui.button("Cancelar").clicked() {
+                    self.send(Action::Cancel);
+                }
+                if !waiting {
+                    if ui.button("Copiar").clicked() {
+                        self.send(Action::Finish(Choice::Copy));
+                    }
+                    if ui
+                        .button(if review {
+                            "Salvar no histórico"
+                        } else {
+                            "Parar e revisar"
+                        })
+                        .clicked()
+                    {
+                        self.send(Action::Finish(if review {
+                            Choice::Save
+                        } else {
+                            Choice::Review
+                        }));
+                    }
+                }
+            });
+        });
     }
 }

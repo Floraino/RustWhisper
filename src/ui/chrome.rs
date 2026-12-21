@@ -2,87 +2,267 @@ use super::*;
 use egui::{CursorIcon, ResizeDirection as Dir, ViewportCommand as Command};
 
 impl Panel {
-    pub(super) fn header(&mut self, ui: &mut Ui) {
+    pub(super) fn shell(&mut self, ui: &mut Ui) {
+        let screen = ui.max_rect();
+        let small = screen.width() < 775.;
+        let shown = self.sidebar.unwrap_or(!small);
+        let k = motion(ui, ui.id().with("sidebar"), shown, 0.3);
+        let width = 192. * k;
+        let mut rect = screen.shrink(8.);
+        if !small {
+            rect.min.x += width;
+        }
+        ui.painter().rect(
+            rect,
+            12.,
+            ui.visuals().panel_fill,
+            Stroke::new(1_f32, border(ui)),
+            StrokeKind::Inside,
+        );
+        let header = Rect::from_min_size(rect.min, vec2(rect.width(), 48.));
+        self.header(ui, header, shown);
+        let gap = if rect.width() < 695. { 16. } else { 24. };
+        let width_body = (rect.width() - 2. * gap).min(976.);
+        let x = rect.center().x;
+        let body = Rect::from_min_max(
+            pos2(x - width_body / 2., header.bottom() + 1.),
+            pos2(x + width_body / 2., rect.bottom() - 6.),
+        );
+        let mut content = ui.new_child(egui::UiBuilder::new().max_rect(body));
+        content.set_clip_rect(body);
+        egui::ScrollArea::vertical()
+            .id_salt((self.page as u8, self.offset))
+            .auto_shrink([false, false])
+            .show(&mut content, |ui| {
+                ui.set_width(ui.available_width());
+                ui.add_space(19.);
+                self.alerts(ui);
+                match self.page {
+                    Page::Home => self.home(ui),
+                    Page::Stats => self.statistics(ui),
+                }
+                ui.add_space(32.);
+            });
+        if width > 0. {
+            let left = screen.left() + width - 192.;
+            let side = Rect::from_min_size(pos2(left, 0.), vec2(192., screen.height()));
+            if small {
+                ui.painter()
+                    .rect_filled(rect, 12., Color32::from_black_alpha((120. * k) as u8));
+                if ui
+                    .interact(rect, ui.id().with("dismiss"), egui::Sense::click())
+                    .clicked()
+                {
+                    self.sidebar = Some(false);
+                }
+            }
+            let mut nav = ui.new_child(egui::UiBuilder::new().max_rect(side));
+            nav.set_clip_rect(side.intersect(screen));
+            nav.painter().rect_filled(side, 0., surface(&nav));
+            let drag = nav.interact(
+                Rect::from_min_size(side.min, vec2(192., 40.)),
+                nav.id().with("side-drag"),
+                egui::Sense::drag(),
+            );
+            if drag.drag_started_by(egui::PointerButton::Primary) {
+                nav.ctx().send_viewport_cmd(Command::StartDrag);
+            }
+            let h = screen.height();
+            for (i, (top, name, icon, active)) in [
+                (48., "Início", Icon::Home, self.page == Page::Home),
+                (82., "Estatísticas", Icon::Stats, self.page == Page::Stats),
+                (h - 117., "Configurações", Icon::Settings, false),
+                (h - 83., "Ajuda", Icon::Help, false),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let b = Rect::from_min_size(pos2(left + 8., top), vec2(176., 32.));
+                let r = control(&mut nav, b, ("nav", i), name);
+                let hover = motion(&nav, r.id, r.hovered(), 0.15);
+                let p = nav.painter();
+                p.rect_filled(
+                    b,
+                    6.,
+                    if active {
+                        selected(&nav)
+                    } else {
+                        neutral(&nav, 255, 0).gamma_multiply(hover * 0.055)
+                    },
+                );
+                glyph(
+                    &nav,
+                    icon,
+                    b.left_center() + vec2(18., 0.),
+                    if active { BLUE } else { muted(&nav) },
+                );
+                p.text(
+                    b.left_center() + vec2(36., 0.),
+                    Align2::LEFT_CENTER,
+                    name,
+                    if active {
+                        bold(13.5)
+                    } else {
+                        FontId::proportional(13.5)
+                    },
+                    neutral(&nav, 242, 34),
+                );
+                if r.clicked() {
+                    if small {
+                        self.sidebar = Some(false);
+                    }
+                    match i {
+                        0 => self.page = Page::Home,
+                        1 => {
+                            self.page = Page::Stats;
+                            self.send(Action::Refresh);
+                        }
+                        2 => self.open(Dialog::Settings),
+                        _ => self.open(Dialog::Help),
+                    }
+                }
+            }
+            let c = pos2(left + 30., h - 28.);
+            nav.painter().circle_filled(c, 14., selected(&nav));
+            nav.painter()
+                .text(c, Align2::CENTER_CENTER, "RW", bold(10.), accent(&nav));
+            nav.painter().text(
+                c + vec2(25., 0.),
+                Align2::LEFT_CENTER,
+                "RustWhisper",
+                bold(13.5),
+                nav.visuals().text_color(),
+            );
+            if small
+                && icon_button(
+                    &mut nav,
+                    Rect::from_min_size(pos2(left + 8., 8.), vec2(32., 32.)),
+                    "Recolher menu",
+                    Icon::Menu,
+                )
+            {
+                self.sidebar = Some(false);
+            }
+        }
+        if self.dialog == Dialog::None {
+            resize(ui);
+        }
+    }
+
+    fn header(&mut self, ui: &mut Ui, bar: Rect, shown: bool) {
         let ctx = ui.ctx().clone();
         let max = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
-        let small = ui.available_width() < 645.;
-        let (bar, _) = ui.allocate_exact_size(
-            vec2(ui.available_width(), if small { 99. } else { 63. }),
-            egui::Sense::hover(),
-        );
-        let y = bar.top() + if small { 23. } else { 31. };
-        let brand = pos2(bar.left() + 34., y);
-        let p = ui.painter();
-        p.image(
-            self.mark.id(),
-            Rect::from_center_size(brand, vec2(27., 27.)),
-            Rect::from_min_max(pos2(0., 0.), pos2(1., 1.)),
-            Color32::WHITE,
-        );
-        p.text(
-            brand + vec2(23., -1.),
-            Align2::LEFT_CENTER,
-            "RustWhisper",
-            bold(19.),
-            ui.visuals().text_color(),
-        );
-        p.hline(
-            bar.x_range(),
-            bar.bottom() - 1.,
-            Stroke::new(1_f32, border(ui)),
-        );
-        let drag = ui.interact(
-            Rect::from_min_max(bar.min + vec2(5., 5.), pos2(bar.right() - 138., y * 2.)),
-            ui.id().with("move"),
-            egui::Sense::click_and_drag(),
-        );
+        let y = bar.center().y;
+        let drag = ui.interact(bar, ui.id().with("move"), egui::Sense::click_and_drag());
         if drag.double_clicked() {
             ctx.send_viewport_cmd(Command::Maximized(!max));
         } else if drag.drag_started_by(egui::PointerButton::Primary) {
             ctx.send_viewport_cmd(Command::StartDrag);
         }
-
-        let mid = bar.center().x + if small { 0. } else { 12. };
-        let mut selected = (0., 0.);
-        for (page, name, dx, width) in [
-            (Page::Dictation, "Ditado", -112., 74.),
-            (Page::History, "Histórico", -16., 89.),
-            (Page::Settings, "Preferências", 100., 114.),
-        ] {
-            let c = pos2(mid + dx, if small { bar.bottom() - 26. } else { y });
-            let rect = Rect::from_center_size(c, vec2(width, 36.));
-            let r = control(ui, rect, name, name);
-            if r.clicked() {
-                self.navigate(page);
+        ui.painter()
+            .hline(bar.x_range(), bar.bottom(), Stroke::new(1_f32, border(ui)));
+        let center = |x, w| Rect::from_center_size(pos2(x, y), vec2(w, 32.));
+        if icon_button(
+            ui,
+            center(bar.left() + 28., 32.),
+            "Alternar menu lateral",
+            Icon::Menu,
+        ) {
+            self.sidebar = Some(!shown);
+        }
+        let name = if self.page == Page::Home {
+            "Início"
+        } else {
+            "Estatísticas"
+        };
+        ui.painter().text(
+            pos2(bar.left() + 55., y),
+            Align2::LEFT_CENTER,
+            name,
+            bold(14.),
+            ui.visuals().text_color(),
+        );
+        let w = (bar.width() - 440.).clamp(32., 340.);
+        let left = (bar.center().x - w / 2.).min(bar.right() - 236. - w);
+        let search = center(left + w / 2., w);
+        let r = control(ui, search, "search", "Pesquisar ditados (Ctrl+K)");
+        let k = motion(ui, r.id, r.hovered(), 0.15);
+        ui.painter().rect(
+            search,
+            16.,
+            surface(ui),
+            Stroke::new(1_f32, if k > 0.6 { muted(ui) } else { border(ui) }),
+            StrokeKind::Inside,
+        );
+        glyph(
+            ui,
+            Icon::Search,
+            search.left_center() + vec2(if w > 40. { 21. } else { 16. }, 0.),
+            muted(ui),
+        );
+        if w > 174. {
+            ui.painter().text(
+                search.left_center() + vec2(38., 0.),
+                Align2::LEFT_CENTER,
+                "Pesquisar ditados…",
+                FontId::proportional(13.),
+                muted(ui),
+            );
+            if w > 235. {
+                let chip = center(search.right() - 38., 52.);
+                ui.painter()
+                    .rect_filled(chip.shrink2(vec2(0., 7.)), 10., neutral(ui, 38, 231));
+                ui.painter().text(
+                    chip.center(),
+                    Align2::CENTER_CENTER,
+                    "Ctrl + K",
+                    bold(10.),
+                    muted(ui),
+                );
             }
-            let active = self.page == page;
-            if active {
-                selected = (c.x, width - 18.);
-            }
-            let fg = if active {
-                accent(ui)
-            } else if r.hovered() {
+        }
+        if r.clicked() {
+            self.open(Dialog::Search);
+        }
+        let mic = center(search.right() + 59., 88.);
+        let record = self.live.stage == Stage::Idle;
+        let text = if record { "Ditar" } else { "Ditado" };
+        let r = control(ui, mic, "dictate", text);
+        ui.painter().rect(
+            mic,
+            16.,
+            if r.hovered() {
+                selected(ui)
+            } else {
+                surface(ui)
+            },
+            Stroke::new(1_f32, border(ui)),
+            StrokeKind::Inside,
+        );
+        glyph(
+            ui,
+            Icon::Mic,
+            mic.left_center() + vec2(20., 0.),
+            if record {
                 ui.visuals().text_color()
             } else {
-                muted(ui)
-            };
-            ui.painter()
-                .text(c, Align2::CENTER_CENTER, name, bold(16.), fg);
+                BLUE
+            },
+        );
+        ui.painter().text(
+            mic.center() + vec2(9., 0.),
+            Align2::CENTER_CENTER,
+            text,
+            bold(13.),
+            ui.visuals().text_color(),
+        );
+        if r.clicked() {
+            if record {
+                self.send(Action::Start(None));
+            }
+            self.page = Page::Home;
         }
         let speed = ui.style().animation_time;
-        let slide = |id, v| {
-            if speed > 0. {
-                ctx.animate_value_with_time(ui.id().with(id), v, speed)
-            } else {
-                v
-            }
-        };
-        let center = pos2(slide("tab", selected.0), bar.bottom() - 2.);
-        ui.painter().rect_filled(
-            Rect::from_center_size(center, vec2(slide("tab_width", selected.1), 3.)),
-            2.,
-            accent(ui),
-        );
         let close = if self.controller.desktop.can_hide() {
             "Ocultar na bandeja"
         } else {
@@ -96,8 +276,8 @@ impl Panel {
         .iter()
         .enumerate()
         {
-            let c = pos2(bar.right() - 113. + idx as f32 * 42., y);
-            let rect = Rect::from_center_size(c, vec2(39., 33.));
+            let c = pos2(bar.right() - 101. + idx as f32 * 36., y);
+            let rect = Rect::from_center_size(c, vec2(32., 32.));
             let r = control(ui, rect, idx, name).on_hover_text(*name);
             let amount = if speed > 0. {
                 ctx.animate_bool_with_time(r.id, r.hovered(), 0.12)
