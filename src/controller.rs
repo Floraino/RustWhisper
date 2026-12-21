@@ -397,6 +397,12 @@ fn run(
             original = draft.take().unwrap().original;
             live.text = text.into();
             live.notice = warning.into();
+            if session.can_insert
+                && live.text.contains(['\n', '\r', '\t'])
+                && !target.is_some_and(|t| t.supports_lines())
+            {
+                session.require_copy();
+            }
             finish = session.recognized();
         }
         if let Some(choice) = finish {

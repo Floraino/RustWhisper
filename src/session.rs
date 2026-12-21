@@ -51,6 +51,13 @@ impl Session {
         self.stage == Stage::Recording && id == self.id
     }
 
+    pub fn require_copy(&mut self) {
+        self.can_insert = false;
+        if matches!(self.choice, Choice::Paste | Choice::Send) {
+            self.choice = Choice::Review;
+        }
+    }
+
     pub fn recognized(&mut self) -> Option<Choice> {
         if self.stage != Stage::Transcribing {
             return None;
@@ -124,6 +131,24 @@ mod tests {
         s.stop(Choice::Review);
         s.recognized();
         assert_eq!(s.accept(Choice::Send), Some(Choice::Save));
+    }
+
+    #[test]
+    fn unsupported_multiline_requests_review_instead_of_enter() {
+        for choice in [Choice::Paste, Choice::Send, Choice::Review, Choice::Copy] {
+            let mut s = Session::default();
+            s.begin(true, true);
+            s.stop(choice);
+            s.require_copy();
+            if choice == Choice::Copy {
+                assert_eq!(s.recognized(), Some(Choice::Copy));
+            } else {
+                assert_eq!(s.recognized(), None);
+                assert_eq!(s.stage, Stage::Review);
+                assert!(!s.can_insert);
+                assert_eq!(s.accept(Choice::Copy), Some(Choice::Copy));
+            }
+        }
     }
 
     #[test]

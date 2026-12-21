@@ -216,6 +216,12 @@ impl Panel {
                 }
             });
             ui.add_space(8.);
+            if review && !self.live.can_insert && self.live.text.contains(['\r', '\n', '\t']) {
+                ui.label(
+                    RichText::new("Para manter as quebras de linha neste destino, use Copiar.")
+                        .color(accent(ui)),
+                );
+            }
             if self.live.text.is_empty() {
                 ui.label(RichText::new("A prévia aparece enquanto você fala.").color(muted(ui)));
             } else {

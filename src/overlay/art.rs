@@ -195,47 +195,52 @@ impl Art<'_> {
                 0.,
             );
             canvas.rect([x - 3., y - 3., 10., 11.], 2., color(Hit::Copy), 1.5);
-            let enabled = if self.live.can_insert { 1. } else { 0.41 };
-            let label = fade(ink, enabled);
-            let x = w - 184.;
-            canvas.rect(
-                [x - 32., y - 16., 64., 32.],
-                16.,
-                fade(
-                    if self.hovered == Some(Hit::Paste) {
-                        self.neutral(48, 224)
-                    } else {
-                        self.neutral(38, 230)
-                    },
-                    a,
-                ),
-                0.,
-            );
-            canvas.text("Colar", x - 17., y + 5.5, 16.5, label);
-            let x = w - 104.;
-            let fill = if self.hovered == Some(Hit::Send) {
-                [52, 100, 214, 255]
+            if review && !self.live.can_insert && self.live.text.contains(['\n', '\r', '\t']) {
+                canvas.text("Use Copiar para manter", w - 210., y - 2., 14., ink);
+                canvas.text("as quebras de linha.", w - 210., y + 14., 14., ink);
             } else {
-                [61, 111, 224, 255]
-            };
-            canvas.rect(
-                [x - 43., y - 16., 86., 32.],
-                16.,
-                fade(fill, a * enabled),
-                0.,
-            );
-            let ink = fade(WHITE, a * enabled);
-            canvas.text("Enviar", x - 30., y + 5.5, 16.5, ink);
-            canvas.line(
-                &[(x + 29., y - 5.), (x + 29., y + 1.), (x + 17., y + 1.)],
-                ink,
-                1.7,
-            );
-            canvas.line(
-                &[(x + 21., y - 3.), (x + 17., y + 1.), (x + 21., y + 5.)],
-                ink,
-                1.7,
-            );
+                let enabled = if self.live.can_insert { 1. } else { 0.41 };
+                let label = fade(ink, enabled);
+                let x = w - 184.;
+                canvas.rect(
+                    [x - 32., y - 16., 64., 32.],
+                    16.,
+                    fade(
+                        if self.hovered == Some(Hit::Paste) {
+                            self.neutral(48, 224)
+                        } else {
+                            self.neutral(38, 230)
+                        },
+                        a,
+                    ),
+                    0.,
+                );
+                canvas.text("Colar", x - 17., y + 5.5, 16.5, label);
+                let x = w - 104.;
+                let fill = if self.hovered == Some(Hit::Send) {
+                    [52, 100, 214, 255]
+                } else {
+                    [61, 111, 224, 255]
+                };
+                canvas.rect(
+                    [x - 43., y - 16., 86., 32.],
+                    16.,
+                    fade(fill, a * enabled),
+                    0.,
+                );
+                let ink = fade(WHITE, a * enabled);
+                canvas.text("Enviar", x - 30., y + 5.5, 16.5, ink);
+                canvas.line(
+                    &[(x + 29., y - 5.), (x + 29., y + 1.), (x + 17., y + 1.)],
+                    ink,
+                    1.7,
+                );
+                canvas.line(
+                    &[(x + 21., y - 3.), (x + 17., y + 1.), (x + 21., y + 5.)],
+                    ink,
+                    1.7,
+                );
+            }
         }
         self.fold(canvas, w, y, ink);
         let hint = match self.hovered {

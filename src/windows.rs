@@ -2,6 +2,7 @@ pub mod corners;
 #[path = "windows/hotkey.rs"]
 mod hotkey;
 pub mod instance;
+mod multiline;
 #[path = "windows/shortcut.rs"]
 mod shortcut;
 pub mod startup;
@@ -127,8 +128,17 @@ impl Target {
         self.matches(Self::capture())
     }
 
+    pub fn supports_lines(&self) -> bool {
+        self.is_current() && multiline::supported(self.focus as HWND)
+    }
+
     pub fn insert(&self, text: &str, send_enter: bool) -> Result<()> {
-        let events = input_events(text, send_enter)?;
+        let multiline = text.contains(['\r', '\n', '\t']);
+        let events = if multiline {
+            encode_events("", send_enter)
+        } else {
+            input_events(text, send_enter)?
+        };
         let count = u32::try_from(events.len())?;
         let start = Instant::now();
         loop {
@@ -145,6 +155,16 @@ impl Target {
                 "Tecla modificadora pressionada. Copie o texto manualmente."
             );
             thread::sleep(Duration::from_millis(10));
+        }
+        if multiline {
+            multiline::replace(self.focus as HWND, text, || self.is_current())?;
+            if !send_enter {
+                return Ok(());
+            }
+            ensure!(
+                self.is_current() && !modifiers_down(|vk| unsafe { GetAsyncKeyState(vk) }),
+                "Texto inserido. O foco ou as teclas mudaram e o Enter foi cancelado."
+            );
         }
         // SendInput não fixa o destino. Envie um só lote logo após conferir o foco.
         let sent = unsafe { SendInput(count, events.as_ptr(), size_of::<INPUT>() as i32) };
@@ -164,6 +184,10 @@ fn input_events(text: &str, send_enter: bool) -> Result<Vec<INPUT>> {
                 .any(|c| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}')),
         "Texto vazio, com quebra de linha ou controle. Copie manualmente."
     );
+    Ok(encode_events(text, send_enter))
+}
+
+fn encode_events(text: &str, send_enter: bool) -> Vec<INPUT> {
     let mut events = Vec::with_capacity((text.len() + usize::from(send_enter)) * 2);
     let mut pair = |vk, scan, flags| {
         for flags in [flags, flags | KEYEVENTF_KEYUP] {
@@ -186,7 +210,7 @@ fn input_events(text: &str, send_enter: bool) -> Result<Vec<INPUT>> {
     if send_enter {
         pair(VK_RETURN, 0, 0);
     }
-    Ok(events)
+    events
 }
 
 fn modifiers_down(key_state: impl Fn(i32) -> i16) -> bool {
