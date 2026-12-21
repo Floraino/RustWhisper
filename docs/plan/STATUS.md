@@ -17,9 +17,11 @@
 | [13 — Backup e restauração](13-backup/REVIEW.md) | Prévia 0.10.0 instalada | Avanço solicitado. Sem retorno do teste manual da [prévia de backup](../../README.md#backup-e-restauração) |
 | [14 — macOS](14-macos/REVIEW.md) | Prévia 0.11.0 em código, teste físico pendente | Checkpoint 13–14. [Montar no Mac e testar ditado, chamada e backup nos dois sentidos](../../MACOS.md) |
 | Memória do Qwen3 4B no Windows | Liberação automática observada | Para evitar carregar o Qwen no ditado, desativar a opção de [correção com IA local](../../README.md#dicionário-e-atalhos-de-voz) |
-| [15 — Modo econômico](15-economia/SPEC.md) | Em desenvolvimento | Validar economia, privacidade e limites |
+| [15 — Modo econômico](15-economia/REVIEW.md) | Prévia 0.12.0 instalada no Windows | Sair na bandeja, reabrir e [conferir o ditado e o painel de consumo](../../README.md#modo-econômico-e-ia-de-texto) |
 
 ## Log
+
+- 2026-12-21 — Fase 15 instalada. Mantidas a sessão aberta e a cópia 0.10.0. Na próxima abertura, áudio local e ditado sem Qwen automático. Autorização por destino, opção para texto final, limite pago inicial de US$ 0 e painel de consumo. Passaram 352 testes Rust distintos, três verificações do motor e três testes do instalador. ZIP de código para o Mac conferido. Pendentes microfone físico, provedores reais, cobrança e execução no Mac. [Resultados e limites](15-economia/REVIEW.md).
 
 - 2026-12-21 — Pedro autorizou a fase 15 e confirmou as escolhas de migração, autorização, roteamento, teto e testes. Referência GitHub verificada em `34ff0ff1`. [Decisões](../decisions/0015-modo-economico.md) e [execução](15-economia/PLAN.md).
 
