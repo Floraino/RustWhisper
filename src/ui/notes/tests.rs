@@ -1,6 +1,28 @@
 use super::*;
 
 #[test]
+fn deleting_a_note_waits_for_its_own_upload_to_stop() -> Result<()> {
+    for chats in [false, true] {
+        let mut b = book();
+        b.create("Primeiro");
+        let id = b.id().unwrap();
+        b.remove_chats = chats;
+        let (_tx, output) = mpsc::channel();
+        b.job = Some(Job {
+            id,
+            cancel: Some(Cancel::default()),
+            output,
+        });
+        assert!(b.delete_confirmed(id).is_err());
+        assert_eq!(b.db.as_ref().unwrap().note(id)?.body, "Primeiro");
+        b.job = None;
+        assert!(b.delete_confirmed(id).is_ok());
+        assert!(b.db.as_ref().unwrap().note(id).is_err());
+    }
+    Ok(())
+}
+
+#[test]
 fn note_preview_is_single_use_and_bound_to_the_saved_text_and_route() -> anyhow::Result<()> {
     let mut b = book();
     b.create("Texto de teste");

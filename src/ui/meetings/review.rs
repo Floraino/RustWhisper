@@ -58,10 +58,19 @@ impl Review {
     pub(in crate::ui) fn busy(&self) -> bool {
         self.job.is_some()
     }
+    pub(in crate::ui) fn question_focused(&self, ctx: &egui::Context) -> bool {
+        self.record.as_ref().is_some_and(|r| {
+            ctx.memory(|m| m.has_focus(egui::Id::new(("meeting-question", r.note.id))))
+        })
+    }
+    fn take_local_job(&mut self) -> Option<Job> {
+        // A nota pode ser apagada após sair. Soltar Cancel impede o envio das próximas partes.
+        self.job.take().filter(|job| job.cancel.is_none())
+    }
     pub(super) fn leave(&mut self) {
         if self.active() {
             *self = Self {
-                job: self.job.take(),
+                job: self.take_local_job(),
                 ..Default::default()
             };
         }
@@ -83,7 +92,7 @@ impl Review {
             template,
             templates,
             answers,
-            job: self.job.take(),
+            job: self.take_local_job(),
             ..Default::default()
         };
         Ok(())
@@ -288,6 +297,7 @@ impl Panel {
                 });
                 if review.job.as_ref().is_some_and(|j| j.cancel.is_some()) {
                     cancel = ui.button("Interromper envio").clicked();
+                    ui.label("Sair da reunião também interrompe o envio.");
                 }
             });
             if cancel {

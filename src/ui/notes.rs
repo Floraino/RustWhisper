@@ -81,6 +81,23 @@ impl Notebook {
         self.job.is_some() || self.preview.is_some()
     }
 
+    fn delete_confirmed(&mut self, id: i64) -> Result<(), &'static str> {
+        if self
+            .job
+            .as_ref()
+            .is_some_and(|j| j.id == id && j.cancel.is_some())
+        {
+            return Err("Antes de excluir a nota, interrompa o envio ou aguarde a resposta.");
+        }
+        let db = self.db.as_mut().ok_or("Não consegui abrir as notas.")?;
+        if self.remove_chats {
+            db.delete_note_and_chats(id)
+        } else {
+            db.delete_note(id)
+        }
+        .map_err(|_| "Não consegui apagar a nota.")
+    }
+
     pub(super) fn sync_transcript(&mut self, id: i64) {
         if let Some(current) = &mut self.current
             && current.id == id

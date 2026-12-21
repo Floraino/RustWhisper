@@ -314,13 +314,9 @@ impl Notebook {
                 erase = ui.button("Confirmar exclusão").clicked();
             });
             if erase {
-                let db = self.db.as_mut()?;
-                let result = if self.remove_chats {
-                    db.delete_note_and_chats(id)
+                if let Err(error) = self.delete_confirmed(id) {
+                    self.error = Some(error);
                 } else {
-                    db.delete_note(id)
-                };
-                if result.is_ok() {
                     self.current = None;
                     self.remove = false;
                     self.dirty = None;
@@ -328,8 +324,6 @@ impl Notebook {
                     self.error = None;
                     self.show_list = true;
                     self.reload();
-                } else {
-                    self.error = Some("Não consegui apagar a nota.");
                 }
                 return None;
             }
