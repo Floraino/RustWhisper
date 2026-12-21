@@ -11,9 +11,11 @@
 | [07 — Dicionário e correção](07-dicionario/REVIEW.md) | Prévia 0.4.0 instalada | Reabrir após Sair na bandeja e [testar os atalhos](../../README.md#dicionário-e-atalhos-de-voz) |
 | [08 — Modelos e retenção](08-modelos/REVIEW.md) | Prévia 0.5.0 instalada | Avanço autorizado por Pedro |
 | [09 — Notas e importação](09-notas/REVIEW.md) | Prévia 0.6.0 instalada | Reabrir após Sair na bandeja e [conferir Notas](../../README.md#notas-e-importação) |
-| 10 — Chat com fontes | Aguardando alinhamento | Confirmar escolhas com Pedro antes de implementar |
+| 10 — Chat com fontes | Em alinhamento | Confirmar quais textos consultar, como guardar conversas e quando permitir envio externo |
 
 ## Log
+
+- 2026-12-20 — Pedro autorizou avançar para a fase 10. Conferidos o chat do OpenWhispr 1.12.7 e os limites de privacidade das fases 08 e 09. Nenhum dado pessoal foi consultado. O pedido de avanço não confirma o teste manual da versão 0.6.0.
 
 - 2026-12-20 — Fase 09 entregue em `%LOCALAPPDATA%\RustWhisper\RustWhisper.exe` com cópia 0.5.0 preservada. Notas com pastas, ditado ao cursor, tarefas, busca e ações locais do Qwen3 4B. Importação opcional com cópia em memória e confirmação. Duas revisões independentes, 176 testes aprovados, temas e busca conferidos, repetição sem duplicatas e totais preservados no perfil de teste. Sem acesso à base pessoal, microfone ou serviço pago. Processo anterior mantido. A fase 10 é o chat sobre notas e ditados com fontes.
 
