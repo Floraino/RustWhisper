@@ -348,6 +348,7 @@ fn run(
         };
         let mut finish = None;
         match action {
+            Action::Start(_) if requested_field == Some(i64::MIN) => continue,
             Action::Start(destination) if session.stage == Stage::Idle => {
                 player.stop();
                 *live = Live {

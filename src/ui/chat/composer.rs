@@ -11,7 +11,7 @@ impl Chat {
         ui.spacing_mut().button_padding = vec2(8., 5.);
         let mut mic = false;
         if let Some(p) = &self.preview {
-            let name = format!("Enviar à {}", p.provider.name());
+            let name = format!("Enviar para {}", p.provider.name());
             ui.horizontal(|ui| {
                 let (r, _) = ui.allocate_exact_size(vec2(172., 36.), egui::Sense::hover());
                 if primary(ui, r, &name) {
@@ -42,7 +42,7 @@ impl Chat {
                 self.manage(ui, db)
             })
             .inner?;
-            if !self.deleting && !(self.archive && self.id.is_some()) {
+            if !(self.deleting || self.archive && self.id.is_some()) {
                 ui.add_space(3.);
                 let mut submit = false;
                 let mut click = false;
@@ -71,7 +71,7 @@ impl Chat {
                         },
                     ))
                     .show(ui, |ui| {
-                        ui.horizontal_centered(|ui| {
+                        ui.horizontal(|ui| {
                             ui.set_height(32.);
                             ui.allocate_ui_with_layout(
                                 vec2(ui.available_width() - 41., 0.),

@@ -97,7 +97,11 @@ impl Chat {
     }
 
     pub(super) fn submit(&mut self, ctx: &egui::Context, confirm: bool) {
-        if self.job.is_some() || confirm != self.preview.is_some() {
+        if self.job.is_some()
+            || self.switching.is_some()
+            || self.reading.is_some()
+            || confirm != self.preview.is_some()
+        {
             return;
         }
         let question = self.draft.trim().to_owned();
@@ -164,9 +168,13 @@ impl Chat {
         self.job = None;
         match result {
             Err(e) => self.problem = Some(e.to_string()),
-            Ok(Outcome::Review(p)) => self.preview = Some(p),
+            Ok(Outcome::Review(p)) => {
+                self.reading = None;
+                self.preview = Some(p);
+            }
             Ok(Outcome::Done(answer)) => {
                 let id = db.save_turn(self.id, self.draft.trim(), &answer)?;
+                self.archive = false;
                 self.id = Some(id);
                 self.generation += 1;
                 self.focus = true;
@@ -219,4 +227,95 @@ fn follow_up_reuses_only_current_sources_without_crossing_filters() -> Result<()
     db.delete_note(n.id)?;
     assert!(search(&db, "E quando?", all, &previous)?.is_empty());
     Ok(())
+}
+#[test]
+fn while_previewing_do_not_open_a_source_or_start_dictation() -> Result<()> {
+    let mut chat = Chat {
+        draft: "Teste?".into(),
+        ..Default::default()
+    };
+    assert_eq!(chat.voice_target(), chat.field());
+    let (tx, output) = mpsc::channel();
+    chat.job = Some(Job {
+        output,
+        _cancelled: Cancel::default(),
+        sent: false,
+    });
+    assert_eq!(chat.voice_target(), i64::MIN);
+    chat.reading = Some(("data".into(), "texto".into()));
+    tx.send(Ok(Outcome::Review(Preview {
+        question: "Teste?".into(),
+        provider: Provider::Groq,
+        sources: vec![],
+    })))
+    .ok();
+    let mut db = History::open(":memory:".as_ref())?;
+    chat.poll(&mut db, &egui::Context::default())?;
+    assert!(chat.reading.is_none() && chat.preview.is_some());
+    assert_eq!(chat.voice_target(), i64::MIN);
+    chat.cancel();
+    assert_eq!(chat.draft, "Teste?");
+    Ok(())
+}
+
+#[test]
+fn protect_draft_before_switch_and_activate_new_question() -> Result<()> {
+    let mut chat = Chat {
+        draft: "Teste?".into(),
+        ..Default::default()
+    };
+    chat.ask_about(12);
+    assert_eq!(chat.draft, "Teste?");
+    assert_eq!(chat.filter, Filter::default());
+    chat.switch_now(Switch::Note(12));
+    assert_eq!(chat.filter.scope, Scope::Note(12));
+    chat.archive = true;
+    chat.draft = "Pergunta?".into();
+    let (tx, output) = mpsc::channel();
+    chat.job = Some(Job {
+        output,
+        _cancelled: Cancel::default(),
+        sent: false,
+    });
+    tx.send(Ok(Outcome::Done(Answer {
+        text: NO_EVIDENCE.into(),
+        sources: vec![],
+    })))
+    .ok();
+    let mut db = History::open(":memory:".as_ref())?;
+    chat.poll(&mut db, &egui::Context::default())?;
+    assert!(!chat.archive);
+    Ok(())
+}
+
+#[test]
+fn edited_badge_belongs_only_to_the_older_citation() -> Result<()> {
+    let mut db = History::open(":memory:".as_ref())?;
+    let mut note = db.create_note(None, "A oficina começa às dez.")?;
+    let mut chat = Chat::default();
+    for time in ["dez", "onze"] {
+        note.body = format!("A oficina começa às {time}.");
+        db.save_note(&note)?;
+        let sources = db.chat_sources("oficina", Filter::default())?;
+        let answer = Answer {
+            text: time.into(),
+            sources,
+        };
+        chat.id = Some(db.save_turn(chat.id, "Quando começa a oficina?", &answer)?);
+    }
+    chat.reload(&db)?;
+    let is_changed = |turn: &Turn| chat.changed(&turn.answer.sources[0]);
+    assert!(is_changed(&chat.turns[0]));
+    assert!(!is_changed(&chat.turns[1]));
+    Ok(())
+}
+
+#[test]
+fn a_spoken_draft_returns_to_the_composer_from_the_compact_list() {
+    let mut chat = Chat {
+        sidebar: true,
+        ..Default::default()
+    };
+    assert!(chat.accept_voice(chat.field(), "Olá"));
+    assert!(!chat.sidebar);
 }

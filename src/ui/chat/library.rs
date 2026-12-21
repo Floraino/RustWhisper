@@ -1,13 +1,26 @@
 use super::*;
 
 impl Chat {
+    pub(super) fn changed(&self, source: &Source) -> bool {
+        self.changed_sources
+            .contains(&(source.origin, source.revision))
+    }
+
     pub(super) fn reload(&mut self, db: &History) -> anyhow::Result<()> {
         self.has_archived = !db.chats("", true)?.is_empty();
         self.list = db.chats(self.search.as_deref().unwrap_or_default(), self.archive)?;
         if let Some(id) = self.id {
             self.turns = db.turns(id)?;
+            self.changed_sources.clear();
             if self.turns.is_empty() {
-                self.new_chat();
+                self.id = None;
+                self.service = None;
+                self.generation += 1;
+            }
+            for s in self.turns.iter().flat_map(|turn| &turn.answer.sources) {
+                if !db.source_current(s)? {
+                    self.changed_sources.push((s.origin, s.revision));
+                }
             }
         }
         self.stale = false;
@@ -18,10 +31,7 @@ impl Chat {
         ui.spacing_mut().button_padding = vec2(9., 6.);
         let w = ui.available_width();
         if row(ui, "Novo chat", None) {
-            self.new_chat();
-            self.search = None;
-            self.archive = false;
-            self.stale = true;
+            self.switch(Switch::New);
         }
         if row(ui, "Pesquisar chats", Some(Icon::Search)) {
             self.search = Some(String::new());
@@ -53,10 +63,7 @@ impl Chat {
                 if ui.selectable_label(!self.archive, "Recentes").clicked() && self.archive
                     || ui.selectable_label(self.archive, "Arquivados").clicked() && !self.archive
                 {
-                    self.archive = !self.archive;
-                    self.new_chat();
-                    self.sidebar = true;
-                    self.stale = true;
+                    self.switch(Switch::Archive);
                 }
             });
         }
@@ -136,8 +143,7 @@ impl Chat {
             });
         if let Some(id) = open {
             if self.id != Some(id) {
-                self.new_chat();
-                self.id = Some(id);
+                self.switch(Switch::Conversation(id));
                 self.reload(db)?;
             }
             self.sidebar = false;
@@ -166,6 +172,10 @@ impl Chat {
                 })
                 .clicked()
             {
+                if !self.draft.trim().is_empty() {
+                    self.problem = Some("Termine ou limpe a pergunta antes de arquivar.".into());
+                    return Ok(());
+                }
                 db.archive_chat(id, !self.archive)?;
                 self.new_chat();
                 self.reload(db)?;

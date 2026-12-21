@@ -2,6 +2,10 @@ use super::*;
 
 impl Chat {
     pub(super) fn thread(&mut self, ui: &mut Ui, db: &History) -> Option<i64> {
+        if let Some(preview) = &self.preview {
+            review(ui, preview);
+            return None;
+        }
         let mut open = None;
         if let Some((stamp, text)) = &self.reading {
             let mut close = false;
@@ -20,17 +24,17 @@ impl Chat {
             }
             return None;
         }
-        if let Some(preview) = &self.preview {
-            review(ui, preview);
-            return None;
-        }
+
         if self.turns.is_empty() && !self.busy() {
-            if let Some(q) = suggestions(ui) {
+            if self.draft.is_empty()
+                && let Some(q) = suggestions(ui)
+            {
                 self.draft = q.into();
                 self.focus = true;
             }
             return None;
         }
+        let can_open = !self.busy();
         let mut source = None;
         let anim = self
             .reveal
@@ -54,8 +58,15 @@ impl Chat {
                         ui.label(RichText::new(&turn.answer.text).size(15.));
                         ui.add_space(3.);
                         for s in &turn.answer.sources {
-                            if citation(ui, s, true) {
-                                source = Some(s);
+                            if self.changed(s) {
+                                ui.label(
+                                    RichText::new("Fonte editada após esta resposta.")
+                                        .size(12.)
+                                        .color(accent(ui)),
+                                );
+                            }
+                            if citation(ui, s, can_open) {
+                                source = Some(s.clone());
                             }
                         }
                         if turn.missing {
@@ -88,14 +99,14 @@ impl Chat {
                 }
             });
         if let Some(s) = source {
-            if !db.source_current(s).unwrap_or(false) {
+            if !db.source_current(&s).unwrap_or(false) {
                 self.problem =
                     Some("A fonte mudou ou foi apagada. O trecho é da consulta anterior.".into());
             }
             match s.origin {
                 Origin::Note(id) => open = Some(id),
                 Origin::Dictation(id) => match db.dictation_text(id) {
-                    Ok(text) => self.reading = Some((s.stamp.clone(), text)),
+                    Ok(text) => self.reading = Some((s.stamp, text)),
                     Err(_) => self.problem = Some("O ditado não está mais disponível.".into()),
                 },
             }
@@ -111,7 +122,7 @@ fn review(ui: &mut Ui, p: &Preview) {
         p.provider.name()
     };
     ui.label(title("Confira antes de enviar", 18.));
-    ui.label(format!("{name} receberá a pergunta, os títulos, as datas e os trechos abaixo. O uso pode gerar cobrança."));
+    ui.label(format!("Você vai compartilhar com {name} a pergunta, os títulos, as datas e os trechos abaixo. O uso pode gerar cobrança."));
     ui.label(
         RichText::new(rustwhisper::cloud::chat::model(p.provider))
             .size(12.)

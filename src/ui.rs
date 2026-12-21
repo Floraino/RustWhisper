@@ -540,8 +540,12 @@ impl eframe::App for Panel {
                 .id()
                 .is_some_and(|id| ctx.memory(|m| m.has_focus(egui::Id::new(("note-body", id)))));
         self.controller.focused_field.store(
-            if self.page == Page::Chat && self.dialog == Dialog::None && self.chat.has_focus(ctx) {
-                self.chat.field()
+            if self.page == Page::Chat {
+                if self.dialog == Dialog::None {
+                    self.chat.voice_target()
+                } else {
+                    i64::MIN
+                }
             } else if focused {
                 self.notes.id().unwrap_or(0)
             } else {

@@ -12,9 +12,19 @@ mod content;
 mod library;
 mod work;
 
+#[derive(Clone, Copy)]
+enum Switch {
+    New,
+    Note(i64),
+    Conversation(i64),
+    Archive,
+}
+
 #[derive(Default)]
 pub(super) struct Chat {
     generation: i64,
+    switching: Option<Switch>,
+    changed_sources: Vec<(Origin, i64)>,
     pub(super) draft: String,
     focus: bool,
     pub(super) stale: bool,
@@ -39,6 +49,7 @@ impl Chat {
     pub(super) fn leave(&mut self) {
         self.stale = true;
         self.reading = None;
+        self.switching = None;
         self.deleting = false;
         if self.busy() {
             self.cancel();
@@ -46,11 +57,47 @@ impl Chat {
     }
 
     pub(super) fn ask_about(&mut self, id: i64) {
+        self.switch(Switch::Note(id));
+    }
+
+    fn switch(&mut self, target: Switch) {
+        if self.draft.trim().is_empty() {
+            self.switch_now(target);
+        } else {
+            self.switching = Some(target);
+        }
+    }
+
+    fn switch_now(&mut self, target: Switch) {
         self.new_chat();
-        self.filter.scope = Scope::Note(id);
-        self.archive = false;
-        self.search = None;
         self.stale = true;
+        match target {
+            Switch::New | Switch::Note(_) => {
+                self.archive = false;
+                self.search = None;
+                if let Switch::Note(id) = target {
+                    self.filter.scope = Scope::Note(id);
+                }
+            }
+            Switch::Conversation(id) => self.id = Some(id),
+            Switch::Archive => {
+                self.archive = !self.archive;
+                self.sidebar = true;
+            }
+        }
+    }
+
+    pub(super) fn voice_target(&self) -> i64 {
+        if self.busy()
+            || self.switching.is_some()
+            || self.deleting
+            || self.reading.is_some()
+            || self.archive && self.id.is_some()
+        {
+            i64::MIN
+        } else {
+            self.field()
+        }
     }
 
     pub(super) fn field(&self) -> i64 {
@@ -69,6 +116,7 @@ impl Chat {
             self.draft.push(' ');
         }
         self.draft.push_str(text);
+        self.sidebar = false;
         self.focus = true;
         true
     }
@@ -77,6 +125,8 @@ impl Chat {
         self.generation += 1;
         self.draft.clear();
         self.id = None;
+        self.switching = None;
+        self.changed_sources.clear();
         self.turns.clear();
         self.reading = None;
         self.filter = Filter::default();
@@ -118,11 +168,12 @@ impl Chat {
 
 impl Panel {
     pub(super) fn start_question(&mut self) {
-        if self.chat.busy() || (self.chat.archive && self.chat.id.is_some()) {
+        if self.chat.voice_target() == i64::MIN {
             self.notify("Conclua a consulta ou abra um novo chat para ditar.");
             return;
         }
         if self.live.stage == Stage::Idle {
+            self.chat.sidebar = false;
             self.send(Action::StartField(self.chat.field()));
         }
     }
@@ -181,6 +232,26 @@ impl Chat {
         if self.stale {
             self.reload(db)?;
         }
+        if let Some(next) = self.switching {
+            let modal = egui::Modal::new("discard-question".into()).show(ui.ctx(), |ui| {
+                ui.label(title("Descartar a pergunta não enviada?", 16.));
+                ui.horizontal(|ui| {
+                    if ui.button("Manter rascunho").clicked() {
+                        self.switching = None;
+                        self.sidebar = false;
+                    }
+                    if ui.button("Descartar e continuar").clicked() {
+                        self.switch_now(next);
+                    }
+                });
+            });
+            if modal.should_close() {
+                self.switching = None;
+            }
+            if self.stale {
+                self.reload(db)?;
+            }
+        }
         let mut rect = ui.available_rect_before_wrap();
         let compact = rect.width() < 750.;
         if !compact || self.sidebar {
@@ -215,24 +286,26 @@ impl Chat {
                     self.sidebar = true;
                 }
                 if ui.button("+ Novo chat").clicked() {
-                    self.new_chat();
-                    self.archive = false;
+                    self.switch(Switch::New);
                 }
             });
             rect.min.y += 38.;
         }
-        let mut column = ui.new_child(
-            egui::UiBuilder::new()
-                .max_rect(rect)
-                .layout(Layout::bottom_up(Align::Min)),
-        );
-        let mic = column
-            .allocate_ui_with_layout(vec2(rect.width(), 0.), Layout::top_down(Align::Min), |ui| {
-                ui.add_enabled_ui(idle, |ui| self.composer(ui, db, book))
-                    .inner
-            })
+        let key = ui.id().with("question-height");
+        let height = ui.ctx().data(|d| d.get_temp::<f32>(key)).unwrap_or(111.);
+        let mut bottom = rect;
+        bottom.min.y = bottom.max.y - height;
+        let mut footer = ui.new_child(egui::UiBuilder::new().max_rect(bottom));
+        let mic = footer
+            .add_enabled_ui(idle, |ui| self.composer(ui, db, book))
             .inner?;
-        let messages = column.available_rect_before_wrap().shrink2(vec2(0., 6.));
+        let measured = footer.min_rect().height().ceil();
+        if (measured - height).abs() > 0.5 {
+            ui.ctx().data_mut(|d| d.insert_temp(key, measured));
+            ui.ctx().request_discard("Ajustar altura da pergunta");
+        }
+        let mut messages = rect.shrink2(vec2(0., 6.));
+        messages.max.y = (bottom.top() - 8.).max(messages.min.y);
         let mut body = ui.new_child(egui::UiBuilder::new().max_rect(messages));
         body.set_clip_rect(messages);
         let open = self.thread(&mut body, db);
