@@ -26,7 +26,7 @@ O quadro define a ordem inicial. Há teste manual de Pedro após cada par de fas
 
 ## Dados
 
-SQLite fora do OneDrive. Textos e notas persistem até exclusão. Quando a retenção de áudio estiver ativa, os prazos iniciais serão 7 dias para ditados e 30 para reuniões, configuráveis. Antes dessa entrega, o ditado de teste mantém o áudio apenas em memória. Backup manual entre dispositivos antes de sincronização automática futura. Não copiar chaves em backups.
+SQLite fora do OneDrive. Textos e notas persistem até exclusão. Quando a retenção de áudio estiver ativa, os prazos iniciais serão 7 dias para ditados e 30 para reuniões, configuráveis. Gravar ditados é opcional e começa desligado. Na fase 08 o prazo vai de 1 a 90 dias. É possível ouvir e refazer a transcrição no PC. Backup manual entre dispositivos antes de sincronização automática futura. Não copiar chaves em backups.
 
 Nuvem só por escolha explícita por recurso, com indicação do que é enviado e de possíveis custos. O chat deve citar os registros usados e indicar quando faltarem evidências. Gravação de reuniões depende de ação consciente e aviso sobre captura de sons de outros aplicativos.
 

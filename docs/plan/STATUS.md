@@ -9,9 +9,11 @@
 | [05 — Interface](05-interface/REVIEW.md) | Integrada em 0.3.0 | Conferir painel, busca e bolinha no uso diário |
 | [06 — Estatísticas](06-estatisticas/REVIEW.md) | Prévia 0.3.0 instalada | Avanço autorizado por Pedro |
 | [07 — Dicionário e correção](07-dicionario/REVIEW.md) | Prévia 0.4.0 instalada | Reabrir após Sair na bandeja e [testar os atalhos](../../README.md#dicionário-e-atalhos-de-voz) |
-| 08 — Modelos e retenção | Não iniciada | Alinhar preferências antes de implementar |
+| [08 — Modelos e retenção](08-modelos/SPEC.md) | Em desenvolvimento | Conferir gravações, modelos e privacidade |
 
 ## Log
+
+- 2026-12-20 — Pedro aprovou as cinco escolhas da fase 08. Gravações e nuvem começam desligadas.
 
 - 2026-12-20 — Fase 07 entregue em `%LOCALAPPDATA%\RustWhisper\RustWhisper.exe`. Cópia 0.3.0 preservada e sessão anterior mantida. Dicionário, correções, snippets, consulta ao original e revisão local opcional pelo Qwen3 4B. Revisões independentes de código e de interface. 110 testes passaram com dados sintéticos. Amostra em repouso de 40,79 MiB de memória física privada. Para várias linhas em campos incompatíveis, o app oferece revisão e cópia. Voz real e editores externos ainda precisam de teste manual.
 
