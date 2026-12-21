@@ -26,6 +26,10 @@ Ditado pessoal em português que insere texto no aplicativo em uso. Histórico, 
 | Transcrição externa opcional | Groq e OpenAI, apenas áudio final | Chaves do usuário no cofre do Windows |
 | Chat externo opcional | Groq, OpenAI e OpenRouter, com prévia e confirmação por pergunta | Cofre do Windows |
 
+## Referência de produto
+
+Antes de cada fase, conferir o comportamento no GitHub do OpenWhispr em relação à referência do ADR 0003 e ao escopo aprovado. [Comparação inicial](docs/research/11-reunioes-e-paridade.md). Reuniões usam captura confirmada e agenda opcional conforme o ADR 0011. Aplicar TDD também na detecção, retenção, agenda e isolamento do áudio de reunião.
+
 ## Regras de arquitetura (não negociáveis)
 
 - Separar as partes de Windows e macOS da lógica de ditado. Manter interface em pt-BR, com teclado, acessibilidade e temas claro e escuro.

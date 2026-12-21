@@ -1,0 +1,11 @@
+# 11 — Reuniões no Windows
+
+Pedro aprovou em 21/12/2026 o alinhamento e os ajustes da [revisão do OpenWhispr](../../research/11-reunioes-e-paridade.md). A meta é acompanhar uma chamada sem trocar de aplicativo, manter anotações e recuperar a conversa mesmo após uma interrupção.
+
+1. Aviso automático opcional por uso sustentado do microfone por outro app, sem coletar fala. Evitar repetir durante ditado e reunião. Dispensar adia avisos, expirar libera reuniões futuras. Permitir iniciar pela bolinha e painel. Nunca iniciar captura apenas pela detecção. Informar sobre terceiros e sons alheios à chamada.
+2. Escolher entrada e saída para a captura local. Controles com tempo, níveis dos dois canais, pausa, mudo independente e fim. Indicar atividade mesmo com painel oculto. Bloquear ditado e perguntas faladas durante a reunião. Encerramento automático em chamadas elegíveis com indicação confiável de fim ou silêncio sustentado. Tratar falha de dispositivo sem gravar outra fonte em segredo.
+3. Transcrever no PC por trechos, sem limite de dez minutos do ditado, com horários e origem do áudio. Nota com título, data e duração, transcrição separada de anotações, histórico pesquisável e salvamento periódico em até 30 segundos do texto disponível. Preservar o já salvo se o app fechar inesperadamente. Não afetar estatísticas. Descartar áudio por padrão, oferecer retenção local separada com prazo inicial de 30 dias, configurável e com exclusão.
+4. Calendários Google e Microsoft opcionais. Fornecer contexto de título e horário e lembretes, sem exigir conta no RustWhisper ou serviço servidor próprio. Sem transmissão de fala. Agenda não é condição para detectar.
+5. Interface em pt-BR com dois temas, teclado e movimento da referência. Validar a entrega no Windows com sinais e textos sintéticos, sem microfone, captura real do computador, agenda pessoal, dados reais ou custo externo.
+
+A fase 12 cobre separação por voz, resumo, decisões, tarefas e chat específico. Não confundir a origem de áudio com a identidade da pessoa. Permanecem aprovadas para etapas próprias as lacunas de envio de arquivos e links, tom por aplicativo e complementos de paridade da revisão. Regras locais de privacidade e escopo pessoal continuam em vigor.

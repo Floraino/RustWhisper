@@ -1,4 +1,7 @@
 pub mod audio;
+pub mod calendar;
+pub mod capture;
+pub mod detection;
 pub mod chat;
 pub mod cloud;
 pub mod correction;

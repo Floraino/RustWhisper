@@ -19,7 +19,7 @@ Pedro quer substituir o OpenWhispr no uso pessoal. Ele dita em outro aplicativo,
 | 07 | Dicionário, trocas exatas, atalhos de voz com data e hora, correção opcional por Ollama e histórico com original |
 | 08 | Troca de modelos, retenção configurável e provedores externos opcionais |
 | 09 e 10 | Notas, importação opcional do OpenWhispr e chat sobre notas e ditados com fontes |
-| 11 e 12 | Reuniões iniciadas manualmente, microfone e som do PC, indicador, transcrição durante a chamada, separação por voz, resumo, decisões, tarefas e chat com fontes |
+| 11 e 12 | Detecção de reuniões, início confirmado, agenda opcional, microfone e som do PC, indicador, transcrição durante a chamada, separação por voz, resumo, decisões, tarefas e chat com fontes |
 | 13 e 14 | Backup completo e restauração entre computadores, versão macOS com integrações e testes próprios |
 
 O quadro define a ordem inicial. Há teste manual de Pedro após cada par de fases. Cada fase maior passa por novo alinhamento antes da implementação. Sem prazo fixo ou servidor pago obrigatório.
@@ -27,6 +27,8 @@ O quadro define a ordem inicial. Há teste manual de Pedro após cada par de fas
 Na fase 09, notas têm pastas e subpastas, formatação, tarefas, busca e salvamento automático. É possível ditar no editor, transformar um ditado em nota e pedir ao Qwen3 4B local para resumir, organizar ou melhorar preservando o original. A importação opcional usa prévia e confirmação, preserva textos e datas, evita duplicatas e mantém as estatísticas separadas. Não traz áudio, contas nem chaves.
 
 Na fase 10, o chat inclui os importados, permite filtrar por período, pasta ou nota e abre as fontes. Conversas locais podem ser pesquisadas, arquivadas e excluídas. Perguntas ditadas são rascunhos fora do histórico de ditados. Ver ADR 0010 para a autorização de cada envio à nuvem.
+
+Na fase 11, acompanhar o uso do microfone por outros aplicativos para oferecer uma reunião, com integração opcional de agendas Google e Microsoft. Iniciar somente após confirmação. Ver [ADR 0011](decisions/0011-reunioes-locais.md). Pedro aprovou também completar as lacunas registradas na [comparação das fases](research/11-reunioes-e-paridade.md), incluindo arquivos e links, tom por aplicativo e modelos de nota, preservando a privacidade local. Conferir o código de referência a cada fase.
 
 ## Dados
 
