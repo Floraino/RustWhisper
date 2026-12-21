@@ -341,15 +341,15 @@ impl Panel {
             } else {
                 Icon::Mic
             },
-            mic.left_center() + vec2(20., 0.),
-            if record {
+            mic.left_center() + vec2(if meeting { 15. } else { 20. }, 0.),
+            if record && !meeting {
                 ui.visuals().text_color()
             } else {
                 BLUE
             },
         );
         ui.painter().text(
-            mic.center() + vec2(9., 0.),
+            mic.center() + vec2(if meeting { 11. } else { 9. }, 0.),
             Align2::CENTER_CENTER,
             text,
             bold(13.),

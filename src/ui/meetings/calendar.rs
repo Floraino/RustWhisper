@@ -54,7 +54,12 @@ impl Panel {
                     if connected{
                         ui.label("Conectado para leitura");
                     }else{
-                        ui.label(if google{"Nas configurações da agenda, abra Integrar agenda e copie o endereço secreto no formato iCal."}else{"Nas opções de calendário compartilhado, use um link ICS de leitura do Outlook. Só prossiga se puder compartilhar essa agenda."});
+                        let tip = if google {
+                            "Em Integrar agenda, copie o endereço secreto no formato iCal."
+                        }else{
+                            "Use um link ICS de leitura do Outlook somente se puder compartilhar a agenda."
+                        };
+                        ui.label(tip);
                         let mut field=egui::TextEdit::singleline(&mut *self.meetings.links[i]).password(true).margin(Margin::symmetric(10,8)).desired_width(f32::INFINITY).hint_text("Cole o link privado").char_limit(2048).show(ui);
                         field.state.clear_undoer();
                         field.response.labelled_by(label.id);

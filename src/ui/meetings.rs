@@ -20,6 +20,7 @@ pub(super) struct Meetings {
     disabled: [bool; 2],
     selected: [Option<String>; 2],
     devices: [Vec<String>; 2],
+    listed: bool,
     loading: Option<mpsc::Receiver<anyhow::Result<[Vec<String>; 2]>>>,
     days: u32,
     transcript: String,
@@ -40,6 +41,68 @@ impl Meetings {
         self.playing = None;
         self.deleting = false;
     }
+    fn sources(&mut self, ui: &mut Ui) {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(title("Fontes de áudio", 15.));
+            if self.loading.is_some() {
+                ui.spinner();
+            } else if ui.small_button("Atualizar dispositivos").clicked() {
+                self.refresh(ui.ctx());
+            }
+        });
+        for (i, source) in ["Microfone", "Áudio do PC"].iter().enumerate() {
+            ui.add_space(5.);
+            ui.horizontal_wrapped(|ui| {
+                let mut enabled = !self.disabled[i];
+                ui.allocate_ui_with_layout(
+                    vec2(130., 30.),
+                    Layout::left_to_right(Align::Center),
+                    |ui| {
+                        ui.set_min_width(118.);
+                        ui.checkbox(&mut enabled, *source);
+                    },
+                );
+                self.disabled[i] = !enabled;
+                ui.add_enabled_ui(enabled, |ui| {
+                    let selected = self.selected[i].as_deref().unwrap_or("Padrão do Windows");
+                    egui::ComboBox::from_id_salt(("dispositivo", i))
+                        .width(ui.available_width().clamp(140., 500.))
+                        .selected_text(selected)
+                        .truncate()
+                        .show_ui(ui, |ui| {
+                            ui.selectable_value(&mut self.selected[i], None, "Padrão do Windows");
+                            for name in &self.devices[i] {
+                                ui.selectable_value(
+                                    &mut self.selected[i],
+                                    Some(name.clone()),
+                                    name,
+                                );
+                            }
+                        })
+                        .response
+                        .on_hover_text(*source);
+                });
+            });
+        }
+        ui.add_space(10.);
+        ui.horizontal_wrapped(|ui| {
+            let mut keep = self.days != 0;
+            if ui
+                .checkbox(&mut keep, "Guardar trechos de áudio neste PC")
+                .changed()
+            {
+                self.days = if keep { 30 } else { 0 };
+            }
+            if keep {
+                ui.add(
+                    egui::DragValue::new(&mut self.days)
+                        .range(1..=90)
+                        .suffix(" dias"),
+                );
+            }
+        });
+    }
+
     fn refresh(&mut self, ctx: &egui::Context) {
         if self.loading.is_some() {
             return;
@@ -62,6 +125,7 @@ impl Panel {
             return;
         }
         self.open(Dialog::None);
+        self.meetings.leave();
         self.page = Page::Meetings;
         self.meetings.tab = 0;
         self.meetings.reveal = Some(Instant::now());
@@ -125,22 +189,14 @@ impl Panel {
             self.active_meeting(ui);
             return;
         }
-        let before = self.meetings.tab;
-        ui.horizontal_wrapped(|ui| {
-            Frame::new()
-                .corner_radius(20)
-                .inner_margin(4)
-                .fill(neutral(ui, 38, 235))
-                .show(ui, |ui| {
-                    for (index, name) in ["Nova reunião", "Histórico", "Calendários"]
-                        .iter()
-                        .enumerate()
-                    {
-                        ui.selectable_value(&mut self.meetings.tab, index, *name);
-                    }
-                });
-        });
-        if before != self.meetings.tab {
+        if let Some(tab) = preferences::selector(
+            ui,
+            "reunioes",
+            &["Iniciar", "Histórico", "Calendários"],
+            self.meetings.tab,
+        ) && self.meetings.tab != tab
+        {
+            self.meetings.tab = tab;
             self.meetings.leave();
             self.meetings.reveal = Some(Instant::now());
         }
@@ -165,9 +221,9 @@ impl Panel {
     fn setup_meeting(&mut self, ui: &mut Ui) {
         self.upcoming(ui);
         let m = &mut self.meetings;
-        if m.loading.is_none() && m.devices.iter().all(Vec::is_empty) && m.reveal.is_some() {
+        if m.loading.is_none() && !m.listed {
             m.refresh(ui.ctx());
-            m.reveal = None;
+            m.listed = true;
         }
         if let Some(rx) = &m.loading
             && let Ok(result) = rx.try_recv()
@@ -180,63 +236,84 @@ impl Panel {
                 }
             }
         }
-        card(ui).inner_margin(20).show(ui,|ui|{
+        m.folder = m
+            .folder
+            .filter(|id| self.notes.folders.iter().any(|f| f.id == *id));
+        card(ui).inner_margin(20).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.label(title("Transcrever uma reunião",19.));
+            ui.label(title("Transcrever uma reunião", 19.));
             ui.add_space(6.);
-            ui.label(RichText::new("O Whisper trabalha neste computador. Você pode fazer anotações enquanto conversa.").color(muted(ui)));
+            let hint =
+                "O Whisper trabalha neste computador. Você pode fazer anotações enquanto conversa.";
+            ui.label(RichText::new(hint).color(muted(ui)));
             ui.add_space(12.);
-            let label=ui.strong("Título");
-            ui.add(egui::TextEdit::singleline(&mut m.title).margin(Margin::symmetric(10,8)).char_limit(120).hint_text("Reunião sem título").desired_width(f32::INFINITY)).labelled_by(label.id);
-            if !self.notes.folders.is_empty(){
+            let label = ui.strong("Título");
+            ui.add(
+                egui::TextEdit::singleline(&mut m.title)
+                    .margin(Margin::symmetric(10, 8))
+                    .char_limit(120)
+                    .hint_text("Reunião sem título")
+                    .desired_width(f32::INFINITY),
+            )
+            .labelled_by(label.id);
+            if !self.notes.folders.is_empty() {
                 ui.add_space(6.);
-                egui::ComboBox::from_label("Pasta da nota").selected_text(self.notes.folders.iter().find(|f| Some(f.id)==m.folder).map_or("Sem pasta",|f|&f.name)).show_ui(ui,|ui|{
-                    ui.selectable_value(&mut m.folder,None,"Sem pasta");
-                    for f in &self.notes.folders{ui.selectable_value(&mut m.folder,Some(f.id),&f.name);}
-                });
-            }else{m.folder=None;}
+                let folder = self.notes.folders.iter().find(|f| Some(f.id) == m.folder);
+                egui::ComboBox::from_label("Pasta da nota")
+                    .selected_text(folder.map_or("Sem pasta", |f| &f.name))
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(&mut m.folder, None, "Sem pasta");
+                        for f in &self.notes.folders {
+                            ui.selectable_value(&mut m.folder, Some(f.id), &f.name);
+                        }
+                    });
+            }
             ui.add_space(16.);
             line(ui);
             ui.add_space(10.);
-            ui.horizontal_wrapped(|ui|{
-                ui.label(title("Fontes de áudio",15.));
-                if m.loading.is_some(){ui.spinner();}else if ui.small_button("Atualizar dispositivos").clicked(){m.refresh(ui.ctx());}
-            });
-            for (i,source) in ["Microfone","Áudio do PC"].iter().enumerate(){
-                ui.add_space(5.);
-                ui.horizontal_wrapped(|ui|{
-                    let mut enabled=!m.disabled[i];
-                    ui.add_sized([130.,30.],egui::Checkbox::new(&mut enabled,*source));
-                    m.disabled[i] = !enabled;
-                    ui.add_enabled_ui(enabled,|ui|{
-                        egui::ComboBox::from_id_salt(("dispositivo",i)).width(ui.available_width().clamp(140.,500.)).selected_text(m.selected[i].as_deref().unwrap_or("Padrão do Windows")).truncate().show_ui(ui,|ui|{
-                            ui.selectable_value(&mut m.selected[i],None,"Padrão do Windows");
-                            for name in &m.devices[i]{ui.selectable_value(&mut m.selected[i],Some(name.clone()),name);}
-                        }).response.on_hover_text(*source);
-                    });
-                });
-            }
-            ui.add_space(10.);
-            ui.horizontal_wrapped(|ui|{
-                let mut keep=m.days!=0;
-                if ui.checkbox(&mut keep,"Guardar trechos de áudio neste PC").changed(){m.days=if keep{30}else{0};}
-                if keep{ui.add(egui::DragValue::new(&mut m.days).range(1..=90).suffix(" dias"));}
-            });
+            m.sources(ui);
             ui.add_space(10.);
             line(ui);
             ui.add_space(10.);
-            ui.label(if m.disabled[1]{"Avise os participantes e peça autorização antes de iniciar."}else{"Avise os participantes e peça autorização. O áudio do PC inclui outras vozes, músicas e notificações da saída escolhida."});
+            let privacy = if m.disabled[1] {
+                "Avise os participantes e peça autorização antes de iniciar."
+            } else {
+                concat!(
+                    "Avise os participantes e peça autorização. O áudio do PC inclui ",
+                    "outras vozes, músicas e notificações da saída escolhida."
+                )
+            };
+            ui.label(privacy);
             ui.add_space(12.);
-            if m.disabled==[true,true]{
+            if m.disabled == [true, true] {
                 ui.label("Ative pelo menos uma fonte de áudio.");
-            }else if self.live.stage!=Stage::Idle{
+            } else if m.title.trim().len() > 320 || m.title.trim().contains(char::is_control) {
+                ui.label("Encurte o título ou remova caracteres de controle.");
+            } else if self.live.stage != Stage::Idle {
                 ui.label("Conclua o ditado antes de iniciar.");
-            }else{
-                let (r,_)=ui.allocate_exact_size(vec2(165.,40.),egui::Sense::hover());
-                if primary(ui,r,"Iniciar reunião"){
-                    let title=m.title.trim();
-                    let options=Options{title:if title.is_empty(){"Reunião sem título".into()}else{title.into()},folder:m.folder,devices:m.selected.clone(),enabled:m.disabled.map(|b|!b),days:m.days};
-                    if self.controller.actions.send(Action::Meeting(Command::Start(options))).is_err(){ui.label("Reabra o aplicativo para iniciar.");}
+            } else {
+                let (r, _) = ui.allocate_exact_size(vec2(165., 40.), egui::Sense::hover());
+                if primary(ui, r, "Iniciar reunião") {
+                    let title = m.title.trim();
+                    let options = Options {
+                        title: if title.is_empty() {
+                            "Reunião sem título".into()
+                        } else {
+                            title.into()
+                        },
+                        folder: m.folder,
+                        devices: m.selected.clone(),
+                        enabled: m.disabled.map(|b| !b),
+                        days: m.days,
+                    };
+                    if self
+                        .controller
+                        .actions
+                        .send(Action::Meeting(Command::Start(options)))
+                        .is_err()
+                    {
+                        ui.label("Reabra o aplicativo para iniciar.");
+                    }
                 }
             }
         });

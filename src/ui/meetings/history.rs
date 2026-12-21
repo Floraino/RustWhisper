@@ -24,15 +24,26 @@ impl Panel {
                 if !v.enabled[i] {
                     continue;
                 }
+                let width = (ui.available_width() - 206.).clamp(60., 400.);
                 ui.horizontal_wrapped(|ui| {
-                    ui.add_sized([93., 24.], egui::Label::new(ch.label()));
-                    let width = (ui.available_width() - 120.).clamp(64., 400.);
-                    let (r, _) = ui.allocate_exact_size(vec2(width, 5.), egui::Sense::hover());
-                    let level = ui.ctx().animate_value_with_time(
-                        ui.id().with(("level", i)),
-                        v.levels[i],
-                        ui.style().animation_time.min(0.08),
+                    ui.allocate_ui_with_layout(
+                        vec2(93., 24.),
+                        Layout::left_to_right(Align::Center),
+                        |ui| {
+                            ui.set_min_width(93.);
+                            ui.label(ch.label());
+                        },
                     );
+                    let (r, _) = ui.allocate_exact_size(vec2(width, 5.), egui::Sense::hover());
+                    let level = if !self.controller.desktop.motion {
+                        v.levels[i]
+                    } else {
+                        ui.ctx().animate_value_with_time(
+                            ui.id().with(("level", i)),
+                            v.levels[i],
+                            ui.style().animation_time.min(0.08),
+                        )
+                    };
                     ui.painter().rect_filled(r, 3., border(ui));
                     ui.painter().rect_filled(
                         Rect::from_min_size(r.min, vec2(width * level, 5.)),
@@ -81,7 +92,23 @@ impl Panel {
                 .max_height((ui.available_height() - 24.).max(144.))
                 .stick_to_bottom(true)
                 .show(ui, |ui| {
-                    ui.label(&self.meetings.transcript);
+                    card(ui).inner_margin(16).show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        for (index, row) in self.meetings.transcript.lines().enumerate() {
+                            if index > 0 {
+                                ui.add_space(12.);
+                                line(ui);
+                                ui.add_space(12.);
+                            }
+                            if let Some((when, text)) = row.split_once(" · ") {
+                                ui.label(RichText::new(when).color(muted(ui)).size(13.));
+                                ui.add_space(4.);
+                                ui.label(RichText::new(text).size(16.));
+                            } else {
+                                ui.label(row);
+                            }
+                        }
+                    });
                 });
         }
     }

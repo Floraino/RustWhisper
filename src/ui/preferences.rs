@@ -213,8 +213,8 @@ impl Panel {
             ui.label(title(labels[self.tab],18.));
             hint(ui,["Ajuste o tema, a bolinha e a correção do ditado.","Escolha como começar e terminar um ditado.","Controle a inicialização e os dados deste computador.","Escolha o modelo do Whisper para ditar neste PC.","Escolha onde finalizar os ditados e gerencie suas chaves."][self.tab]);
             ui.add_space(16.);
-            if self.tab>=2 && self.live.stage!=Stage::Idle{
-                ui.label("Conclua ou cancele o ditado antes de alterar estas opções.");
+            if self.tab>=2 && !self.live.meeting.can_start(self.live.stage){
+                ui.label("Conclua o ditado ou a reunião antes de alterar estas opções.");
                 return;
             }
             let settings=self.live.settings;
@@ -371,7 +371,7 @@ impl Panel {
             for text in [format!("No seu editor, use {key} ou clique na bolinha para começar."),
                 "O quadrado para a gravação para você revisar. O X da bolinha descarta o ditado.".into(),
                 "Colar insere texto. Enviar também pressiona Enter. Confira o campo ativo antes de enviar.".into(),
-                format!("Use Ctrl+{} para pesquisar. Fechar o painel mantém a bolinha. Clique com o botão direito na bolinha para voltar. Para encerrar, escolha Sair na bandeja.",search_key(key).name())]{
+                format!("Use Ctrl+{} para pesquisar. Fechar o painel mantém a bolinha. Clique com o botão direito na bolinha para abrir Reuniões. Para encerrar, escolha Sair na bandeja.",search_key(key).name())]{
                 ui.add_space(9.);
                 ui.label(text);
             }

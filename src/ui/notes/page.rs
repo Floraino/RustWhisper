@@ -130,8 +130,12 @@ impl Panel {
         {
             self.send(Action::StartField(id));
         }
-        if import && self.live.stage == Stage::Idle {
-            self.open(Dialog::Import);
+        if import {
+            if self.live.meeting.can_start(self.live.stage) {
+                self.open(Dialog::Import);
+            } else {
+                self.notify("Conclua o ditado ou a reunião antes de importar notas.");
+            }
         }
     }
 }
@@ -317,6 +321,8 @@ impl Notebook {
                 ui.label(
                     RichText::new(if self.tab == 3 {
                         "Revise a sugestão antes de usar."
+                    } else if self.tab == 2 {
+                        "Transcrição · somente leitura"
                     } else {
                         "Importado do OpenWhispr"
                     })

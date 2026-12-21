@@ -292,7 +292,7 @@ impl Panel {
                                 if let Some(original) = &e.original {
                                     show_original(ui, original);
                                 }
-                                if e.has_audio && self.live.stage == Stage::Idle {
+                                if e.has_audio && self.live.meeting.can_start(self.live.stage) {
                                     ui.add_space(5.);
                                     ui.horizontal_wrapped(|ui| {
                                         let playing = self.live.playing == Some(e.id);
