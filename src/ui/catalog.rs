@@ -21,7 +21,7 @@ impl Drop for Download {
 }
 
 impl Download {
-    fn new(ctx: egui::Context, model: Model) -> Self {
+    fn new(ctx: egui::Context, model: Model, panel: crate::desktop::PanelWindow) -> Self {
         let (tx, result) = mpsc::channel();
         let job = Self {
             model,
@@ -34,10 +34,10 @@ impl Download {
         std::thread::spawn(move || {
             let outcome = model.download(&cancel, |n| {
                 bytes.store(n, Ordering::Relaxed);
-                ctx.request_repaint();
+                panel.wake(&ctx);
             });
             let _ = tx.send(outcome);
-            ctx.request_repaint();
+            panel.wake(&ctx);
         });
         job
     }
@@ -199,7 +199,11 @@ impl Panel {
                             );
                         }
                         if start {
-                            self.catalog.download = Some(Download::new(ui.ctx().clone(), model));
+                            self.catalog.download = Some(Download::new(
+                                ui.ctx().clone(),
+                                model,
+                                self.controller.desktop.panel,
+                            ));
                         }
                         if self.catalog.removing == Some(model) && !active {
                             ui.horizontal_wrapped(|ui| {

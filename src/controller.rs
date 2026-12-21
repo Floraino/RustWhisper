@@ -132,6 +132,7 @@ impl Controller {
             })
         });
         let ctx = cc.egui_ctx.clone();
+        let panel = desktop.panel;
         let state = live.clone();
         let results = actions.clone();
         std::thread::spawn(move || {
@@ -140,7 +141,7 @@ impl Controller {
                 if let Some(w) = overlay.as_ref().and_then(|x| x.upgrade()) {
                     w.wake();
                 }
-                ctx.request_repaint();
+                panel.wake(&ctx);
             };
             if let Err(err) = run(inbox, engine_tx, results, &updates, &mut initial, publish) {
                 let _ = updates.send(Update::Failure(format!("{err:#}")));

@@ -119,6 +119,9 @@ impl Panel {
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
         }
         let controller = Controller::start(cc);
+        if tray {
+            controller.desktop.panel.paint();
+        }
         if tray && !controller.desktop.can_hide() {
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
         }
@@ -407,6 +410,13 @@ impl eframe::App for Panel {
         if ctx.input(|i| i.viewport().close_requested()) {
             self.open(Dialog::None);
             self.controller.desktop.close(ctx);
+        }
+        let panel = self.controller.desktop.panel;
+        if panel.hidden() && ctx.cumulative_pass_nr() > 1 {
+            if ctx.has_requested_repaint() {
+                panel.paint();
+            }
+            return;
         }
         if self.binding {
             self.capture(ctx);

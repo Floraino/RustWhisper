@@ -13,7 +13,35 @@ use std::sync::{
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
+// Janelas ocultas não recebem o WM_PAINT que encerra a espera ativa do eframe.
+// Entregue somente os quadros pendentes, sem manter um temporizador em repouso.
+#[derive(Clone, Copy, Default)]
+pub struct PanelWindow(isize);
+
+impl PanelWindow {
+    pub fn hidden(self) -> bool {
+        self.0 != 0 && unsafe { IsWindowVisible(self.0 as _) == 0 }
+    }
+
+    pub fn paint(self) {
+        if self.0 != 0 {
+            unsafe {
+                PostMessageW(self.0 as _, WM_PAINT, 0, 0);
+            }
+        }
+    }
+
+    pub fn wake(self, ctx: &egui::Context) {
+        if self.hidden() {
+            self.paint()
+        } else {
+            ctx.request_repaint()
+        }
+    }
+}
+
 pub struct Desktop {
+    pub panel: PanelWindow,
     pub window: Option<Arc<Window>>,
     pub motion: bool,
     pub corner_error: Option<String>,
@@ -35,11 +63,13 @@ impl Desktop {
         let quit = close_exits.clone();
         let ctx = cc.egui_ctx.clone();
         let mut corner_error = None;
+        let mut panel = PanelWindow::default();
         let window = (|| {
             let RawWindowHandle::Win32(handle) = cc.window_handle().ok()?.as_raw() else {
                 return None;
             };
             let hwnd = handle.hwnd.get();
+            panel = PanelWindow(hwnd);
             corner_error = rustwhisper::windows::corners::round(hwnd)
                 .err()
                 .map(|e| e.to_string());
@@ -88,6 +118,7 @@ impl Desktop {
             .map(Arc::new)
         })();
         Self {
+            panel,
             window,
             motion,
             corner_error,
@@ -101,6 +132,7 @@ impl Desktop {
         if self.can_hide() {
             ctx.send_viewport_cmd(ViewportCommand::CancelClose);
             ctx.send_viewport_cmd(ViewportCommand::Visible(false));
+            self.panel.paint();
         } else {
             ctx.send_viewport_cmd(ViewportCommand::Close);
         }
