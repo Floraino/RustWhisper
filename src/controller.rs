@@ -1,4 +1,5 @@
 mod processing;
+mod voice;
 use crate::{
     session::{Choice, Session, Stage},
     settings::Settings,
@@ -6,6 +7,9 @@ use crate::{
 use anyhow::{Context, Result};
 use processing::{Draft, Worker};
 use rustwhisper::history::vocabulary::{self, Kind, Rule};
+use rustwhisper::recordings;
+use voice::Final;
+pub use voice::Voice;
 
 use rustwhisper::{
     audio::Recorder,
@@ -24,6 +28,7 @@ use std::{
 #[derive(Default, Clone)]
 pub struct Live {
     pub settings: Settings,
+    pub playing: Option<i64>,
     pub correction_available: bool,
     pub can_insert: bool,
     pub stage: Stage,
@@ -62,6 +67,8 @@ impl Edit {
 }
 
 pub enum Action {
+    Voice(Voice),
+    Cloud(u64, Result<String>, Vec<u8>),
     Edit(Edit),
 
     Correction(bool),
@@ -126,6 +133,7 @@ impl Controller {
         });
         let ctx = cc.egui_ctx.clone();
         let state = live.clone();
+        let results = actions.clone();
         std::thread::spawn(move || {
             let publish = |view: &Live| {
                 *state.lock().unwrap() = view.clone();
@@ -134,7 +142,7 @@ impl Controller {
                 }
                 ctx.request_repaint();
             };
-            if let Err(err) = run(inbox, engine_tx, &updates, &mut initial, publish) {
+            if let Err(err) = run(inbox, engine_tx, results, &updates, &mut initial, publish) {
                 let _ = updates.send(Update::Failure(format!("{err:#}")));
                 initial.stage = Stage::Idle;
                 initial.text = "".into();
@@ -162,6 +170,7 @@ impl Drop for Controller {
 fn run(
     inbox: Receiver<Action>,
     engine: Sender<Request>,
+    results: Sender<Action>,
     updates: &Sender<Update>,
     live: &mut Live,
     publish: impl Fn(&Live),
@@ -198,13 +207,48 @@ fn run(
             .map_err(|_| anyhow::anyhow!("O serviço de ditado foi encerrado."))
     };
 
+    let mut player = recordings::Player::default();
+    let mut cleanup = Instant::now();
+    let mut saved: Option<Vec<u8>> = None;
+    send(Request::Configure(live.settings.model, live.settings.idle))?;
     loop {
+        if session.stage == Stage::Idle {
+            saved = None;
+        }
+        if cleanup.elapsed() >= Duration::from_secs(60) {
+            cleanup = Instant::now();
+            match history.expire_recordings() {
+                Ok(0) => {}
+                Ok(_) => {
+                    if live
+                        .playing
+                        .is_some_and(|id| history.recording(id).is_err())
+                    {
+                        player.stop();
+                    }
+                    refresh(&history)?;
+                }
+                Err(_) => {
+                    let _ = updates.send(Update::Notice(
+                        "Não consegui limpar os áudios vencidos. Vou tentar novamente.".into(),
+                    ));
+                }
+            }
+        }
+        if live.playing.is_some() && !player.playing() {
+            player.stop();
+            live.playing = None;
+        }
         live.stage = session.stage;
         live.can_insert = session.can_insert;
         live.id = session.id;
         publish(live);
         let event = if session.stage == Stage::Idle {
-            inbox.recv().map_err(|_| RecvTimeoutError::Disconnected)
+            inbox.recv_timeout(if live.playing.is_some() {
+                Duration::from_millis(180)
+            } else {
+                Duration::from_secs(60).saturating_sub(cleanup.elapsed())
+            })
         } else {
             let delay = if session.stage == Stage::Recording || draft.is_some() {
                 40
@@ -252,11 +296,30 @@ fn run(
             Ok(Action::Key(down, _)) if session.key_stops(down, live.settings.hold) => {
                 Action::Finish(Choice::Paste)
             }
+            Ok(Action::Cloud(id, result, wav))
+                if id == session.id && session.stage == Stage::Transcribing =>
+            {
+                match result {
+                    Ok(text) => {
+                        send(Request::Cancel)?;
+                        saved = (live.settings.retention > 0).then_some(wav);
+                        Action::Recognized(id, Ok(text))
+                    }
+                    Err(_) => {
+                        live.notice = "A nuvem falhou. Usei o modelo local.".into();
+                        let samples = recordings::decode(&wav)?;
+                        saved = (live.settings.retention > 0).then_some(wav);
+                        send(Request::Finish(samples))?;
+                        continue;
+                    }
+                }
+            }
             Ok(other) => other,
         };
         let mut finish = None;
         match action {
             Action::Start(destination) if session.stage == Stage::Idle => {
+                player.stop();
                 *live = Live {
                     settings: live.settings,
                     correction_available: live.correction_available,
@@ -298,7 +361,25 @@ fn run(
                     Ok(samples) => {
                         duration_ms = (samples.len() * 1000 / RATE) as u64;
                         session.stop(choice);
-                        send(Request::Finish(samples))?;
+                        match voice::finish(live.settings, samples) {
+                            Ok(Final::Local(samples, wav)) => {
+                                saved = wav;
+                                send(Request::Finish(samples))?;
+                            }
+                            Ok(Final::Cloud(provider, wav)) => {
+                                let id = session.id;
+                                let reply = results.clone();
+                                std::thread::spawn(move || {
+                                    let response = provider.transcribe(&wav);
+                                    let _ = reply.send(Action::Cloud(id, response, wav));
+                                });
+                            }
+                            Err(err) => {
+                                send(Request::Cancel)?;
+                                session.cancel();
+                                live.error(err.to_string());
+                            }
+                        }
                     }
                     Err(e) => {
                         session.cancel();
@@ -357,7 +438,20 @@ fn run(
                 };
                 let _ = updates.send(Update::Notice(msg.into()));
             }
+            Action::Voice(action) if session.stage == Stage::Idle => {
+                match action.apply(live, &history, &mut player, &engine) {
+                    Ok(true) => refresh(&history)?,
+                    Ok(false) => {}
+                    Err(e) => {
+                        let _ = updates.send(Update::Notice(e.to_string()));
+                    }
+                }
+            }
             Action::Delete(id) if session.stage == Stage::Idle => {
+                if live.playing == Some(id) {
+                    player.stop();
+                    live.playing = None;
+                }
                 if history.delete(id).is_err() {
                     live.error("Não consegui apagar o ditado.".into());
                 }
@@ -396,7 +490,9 @@ fn run(
         {
             original = draft.take().unwrap().original;
             live.text = text.into();
-            live.notice = warning.into();
+            if !warning.is_empty() {
+                live.notice = format!("{} {warning}", live.notice).trim_start().into();
+            }
             if session.can_insert
                 && live.text.contains(['\n', '\r', '\t'])
                 && !target.is_some_and(|t| t.supports_lines())
@@ -407,7 +503,14 @@ fn run(
         }
         if let Some(choice) = finish {
             let text = std::mem::take(&mut live.text);
-            if !persist(&mut history, updates, &mut original, &text, duration_ms) {
+            if !persist(
+                &mut history,
+                updates,
+                &mut original,
+                &text,
+                duration_ms,
+                saved.as_deref().map(|w| (w, live.settings.retention)),
+            ) {
                 live.error("Falha ao salvar. Copie o texto no painel antes de sair.".into());
                 continue;
             }
@@ -426,9 +529,19 @@ fn persist(
     original: &mut String,
     text: &str,
     duration_ms: u64,
+    audio: Option<(&[u8], u32)>,
 ) -> bool {
     let raw = std::mem::take(original);
-    if history.save_final(&raw, text, duration_ms).is_ok() {
+    if history
+        .save_with_audio(&raw, text, duration_ms, audio)
+        .is_ok()
+    {
+        return true;
+    }
+    if audio.is_some() && history.save_final(&raw, text, duration_ms).is_ok() {
+        let _ = updates.send(Update::Notice(
+            "Texto salvo. Não consegui guardar o áudio.".into(),
+        ));
         return true;
     }
     let _ = updates.send(Update::Unsaved(
@@ -476,7 +589,14 @@ fn failed_save_keeps_both_versions_without_changing_totals() {
     let mut history = History::open(std::path::Path::new(":memory:")).unwrap();
     let (tx, rx) = mpsc::channel();
     let mut original = "atalho".to_owned();
-    assert!(!persist(&mut history, &tx, &mut original, "Equipe\nSul", 0));
+    assert!(!persist(
+        &mut history,
+        &tx,
+        &mut original,
+        "Equipe\nSul",
+        0,
+        None
+    ));
     let Update::Unsaved(text, raw) = rx.try_recv().unwrap() else {
         panic!("Sem cópia da versão final")
     };

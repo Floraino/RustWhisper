@@ -1,0 +1,147 @@
+use super::*;
+use rustwhisper::{cloud::Provider, models::Model, recordings};
+
+pub enum Final {
+    Local(Vec<f32>, Option<Vec<u8>>),
+    Cloud(Provider, Vec<u8>),
+}
+
+pub fn finish(cfg: Settings, samples: Vec<f32>) -> Result<Final> {
+    engine::validate(&samples)?;
+    Ok(match cfg.provider {
+        Some(Provider::OpenRouter) => anyhow::bail!("Este serviço não transcreve áudio."),
+        Some(provider) => Final::Cloud(provider, recordings::encode(&samples)?),
+        None => {
+            let wav = (cfg.retention > 0)
+                .then(|| recordings::encode(&samples))
+                .transpose()?;
+            Final::Local(samples, wav)
+        }
+    })
+}
+
+pub enum Voice {
+    Model(Model),
+    Remove(Model),
+    Idle(u32),
+    Provider(Option<Provider>),
+    Retention(u32, bool),
+    Play(i64),
+    Compare(i64, Model, Sender<Result<String>>),
+    Replace(i64, String),
+}
+
+impl Voice {
+    pub(super) fn apply(
+        self,
+        live: &mut Live,
+        history: &History,
+        player: &mut recordings::Player,
+        engine: &Sender<Request>,
+    ) -> Result<bool> {
+        let mut cfg = live.settings;
+        let mut purge = false;
+        match self {
+            Self::Play(id) => {
+                player.stop();
+                if live.playing.take() != Some(id) {
+                    let wav = history.recording(id).context("Gravação indisponível.")?;
+                    player.play(wav)?;
+                    live.playing = Some(id);
+                }
+                return Ok(false);
+            }
+            Self::Compare(id, model, reply) => {
+                let result = history
+                    .recording(id)
+                    .and_then(|wav| recordings::decode(&wav));
+                match result {
+                    Ok(samples) => {
+                        let hints = vocabulary::hints(&history.rules()?);
+                        engine
+                            .send(Request::Compare(model, samples, hints, reply))
+                            .map_err(|_| anyhow::anyhow!("Motor indisponível."))?;
+                    }
+                    Err(_) => {
+                        let _ = reply
+                            .send(Err(anyhow::anyhow!("A gravação não está mais disponível.")));
+                    }
+                }
+                return Ok(false);
+            }
+            Self::Replace(id, text) => {
+                history.replace(id, &text, &text)?;
+                return Ok(true);
+            }
+            Self::Model(model) => {
+                anyhow::ensure!(model.installed(), "Baixe este modelo primeiro.");
+                cfg.model = model;
+            }
+            Self::Remove(model) => {
+                model.remove(cfg.model)?;
+                return Ok(false);
+            }
+            Self::Idle(minutes) => cfg.idle = minutes,
+            Self::Retention(days, erase) => {
+                cfg.retention = days;
+                purge = erase && days == 0;
+            }
+            Self::Provider(option) => {
+                if let Some(p) = option {
+                    anyhow::ensure!(
+                        p != Provider::OpenRouter && p.has_key()?,
+                        "Salve a chave antes de ativar."
+                    );
+                }
+                cfg.provider = option;
+            }
+        }
+        cfg.save()
+            .context("Não consegui salvar a preferência de voz.")?;
+        let configure = live.settings.model != cfg.model || live.settings.idle != cfg.idle;
+        live.settings = cfg;
+        if configure {
+            engine
+                .send(Request::Configure(cfg.model, cfg.idle))
+                .map_err(|_| anyhow::anyhow!("Reabra o aplicativo para trocar o modelo."))?;
+        }
+        if purge {
+            player.stop();
+            live.playing = None;
+            history
+                .clear_recordings()
+                .context("Desativei a gravação, mas não consegui apagar os áudios.")?;
+        }
+        Ok(purge)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_explicit_cloud_selection_prepares_an_upload() -> Result<()> {
+        let mut cfg = Settings::default();
+        let samples = vec![0.1; 16000];
+        assert!(matches!(
+            finish(cfg, samples.clone())?,
+            Final::Local(_, None)
+        ));
+        cfg.retention = 7;
+        let Final::Local(_, Some(wav)) = finish(cfg, samples.clone())? else {
+            panic!()
+        };
+        assert_eq!(recordings::decode(&wav)?.len(), 16000);
+        cfg.retention = 0;
+        cfg.provider = Some(Provider::Groq);
+        assert!(matches!(
+            finish(cfg, samples.clone())?,
+            Final::Cloud(Provider::Groq, _)
+        ));
+        assert!(finish(cfg, vec![0.; 16000]).is_err());
+        cfg.provider = Some(Provider::OpenRouter);
+        assert!(finish(cfg, samples).is_err());
+        Ok(())
+    }
+}
