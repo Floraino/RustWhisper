@@ -12,10 +12,12 @@
 | [08 — Modelos e retenção](08-modelos/REVIEW.md) | Prévia 0.5.0 instalada | Avanço autorizado por Pedro |
 | [09 — Notas e importação](09-notas/REVIEW.md) | Prévia 0.6.0 instalada | Reabrir após Sair na bandeja e [conferir Notas](../../README.md#notas-e-importação) |
 | [10 — Chat com fontes](10-chat/REVIEW.md) | Prévia 0.7.0 instalada | Sair pela bandeja, reabrir e [testar o chat](../../README.md#chat-com-fontes) |
-| 11 — Reuniões | Avanço autorizado, em alinhamento | Aguardar as escolhas de Pedro sobre captura, controles e privacidade |
+| 11 — Reuniões | [Detecção e registro conferidos no GitHub](../research/11-reunioes-e-paridade.md) | Confirmar com Pedro o aviso automático, o início da gravação e a retenção |
 | 12 — Reuniões | Pendente | Alinhar após a fase 11 |
 
 ## Log
+
+- 2026-12-21 — [Revisão das 14 fases](../research/11-reunioes-e-paridade.md) solicitada por Pedro. Conferidos o GitHub na revisão 34ff0ff e o detector da versão publicada 1.12.7. Passaram 184 testes selecionados do OpenWhispr. O aviso de reunião usa sinais de uso do microfone e pode receber contexto de agenda. Registradas as lacunas de envio de arquivos e links, tom por aplicativo e calendários. O RustWhisper permanece na versão 0.7.0. Sem captura real nem implementação da fase 11 antes da confirmação.
 
 - 2026-12-20 — Pedro autorizou seguir para a fase 11. Conferidos o fluxo de reunião do OpenWhispr 1.12.7, a captura de ditados e o armazenamento de notas do RustWhisper. O resultado do teste manual de 09 e 10 continua sem registro. Nenhuma captura iniciada ou base pessoal consultada.
 
