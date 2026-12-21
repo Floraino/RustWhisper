@@ -374,6 +374,52 @@ impl Dictionary {
 mod tests {
     use super::*;
     #[test]
+    fn paste_and_enter_request_a_batch_only_once() {
+        let ctx = egui::Context::default();
+        fonts(&ctx);
+        apply(&ctx, true, false);
+        let mut d = Dictionary {
+            focus: true,
+            ..Default::default()
+        };
+        let mut commands = vec![];
+        for events in [
+            vec![],
+            vec![egui::Event::Paste("Sol, Lua\nNévoa".into())],
+            vec![egui::Event::Key {
+                key: egui::Key::Enter,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: egui::Modifiers::NONE,
+            }],
+            vec![],
+        ] {
+            let _ = ctx.run(
+                egui::RawInput {
+                    events,
+                    ..Default::default()
+                },
+                |ctx| {
+                    egui::CentralPanel::default().show(ctx, |ui| {
+                        ui.vertical(|ui| {
+                            ui.set_width(430.);
+                            if let Some(edit) = d.show(ui) {
+                                commands.push(edit);
+                            }
+                            assert!(
+                                ui.min_rect().width() <= 431.,
+                                "width {}",
+                                ui.min_rect().width()
+                            );
+                        });
+                    });
+                },
+            );
+        }
+        assert!(matches!(&commands[..],[Edit::Words(s)] if s=="Sol, Lua\nNévoa"));
+    }
+    #[test]
     fn search_includes_content_but_respects_tabs() {
         let word = Rule {
             id: 1,

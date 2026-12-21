@@ -23,6 +23,7 @@ fn review_scrolls_in_place_and_clamps() {
     assert!(action.is_none());
     assert_eq!(bubble.scroll, 1);
     assert_ne!(top.rgba, next.rgba);
+    capture(top, "review-lines7.png");
     bubble.frame(Event::Scroll(120), area(), &live);
     assert_eq!(bubble.scroll, 0);
 }

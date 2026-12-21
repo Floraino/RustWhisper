@@ -90,7 +90,7 @@ pub struct Panel {
     search: history::Search,
     dictionary: dictionary::Dictionary,
     failure: Option<String>,
-    unsaved: Vec<String>,
+    unsaved: Vec<(String, Option<String>)>,
     confirming: Option<i64>,
     binding: bool,
     right_ctrl: bool,
@@ -252,7 +252,7 @@ impl Panel {
                     }
                 }
                 Update::Notice(text) => self.notify(text),
-                Update::Unsaved(text) => self.unsaved.push(text),
+                Update::Unsaved(text, raw) => self.unsaved.push((text, raw)),
                 Update::Failure(msg) => self.failure = Some(msg),
             }
         }
@@ -268,10 +268,15 @@ impl Panel {
         if let Some(msg) = &self.controller.desktop.corner_error {
             ui.label(msg);
         }
-        for text in &self.unsaved {
+        for (text, raw) in &self.unsaved {
             ui.label(text);
             if ui.button("Copiar texto não salvo").clicked() {
                 ui.ctx().copy_text(text.clone());
+            }
+            if let Some(raw) = raw
+                && ui.button("Copiar original não salvo").clicked()
+            {
+                ui.ctx().copy_text(raw.clone());
             }
         }
     }

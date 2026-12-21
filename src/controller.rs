@@ -88,7 +88,7 @@ pub enum Update {
     History(Vec<Entry>, Box<Stats>),
     Matches(Option<String>, usize, Result<Vec<Entry>>),
     Notice(String),
-    Unsaved(String),
+    Unsaved(String, Option<String>),
     Failure(String),
 }
 
@@ -407,11 +407,7 @@ fn run(
         }
         if let Some(choice) = finish {
             let text = std::mem::take(&mut live.text);
-            if history
-                .save_final(&std::mem::take(&mut original), &text, duration_ms)
-                .is_err()
-            {
-                let _ = updates.send(Update::Unsaved(text.to_string()));
+            if !persist(&mut history, updates, &mut original, &text, duration_ms) {
                 live.error("Falha ao salvar. Copie o texto no painel antes de sair.".into());
                 continue;
             }
@@ -422,6 +418,24 @@ fn run(
             refresh(&history)?;
         }
     }
+}
+
+fn persist(
+    history: &mut History,
+    updates: &Sender<Update>,
+    original: &mut String,
+    text: &str,
+    duration_ms: u64,
+) -> bool {
+    let raw = std::mem::take(original);
+    if history.save_final(&raw, text, duration_ms).is_ok() {
+        return true;
+    }
+    let _ = updates.send(Update::Unsaved(
+        text.to_string(),
+        (raw != text).then_some(raw),
+    ));
+    false
 }
 
 impl Live {
@@ -455,4 +469,19 @@ fn deliver(choice: Choice, target: Option<Target>, text: &str) -> Result<&'stati
         }
         _ => Ok("Ditado salvo no histórico."),
     }
+}
+
+#[test]
+fn failed_save_keeps_both_versions_without_changing_totals() {
+    let mut history = History::open(std::path::Path::new(":memory:")).unwrap();
+    let (tx, rx) = mpsc::channel();
+    let mut original = "atalho".to_owned();
+    assert!(!persist(&mut history, &tx, &mut original, "Equipe\nSul", 0));
+    let Update::Unsaved(text, raw) = rx.try_recv().unwrap() else {
+        panic!("Sem cópia da versão final")
+    };
+    assert_eq!(text, "Equipe\nSul");
+    let raw = raw.expect("Sem cópia do original");
+    assert_eq!(raw, "atalho");
+    assert_eq!(history.totals().unwrap().words, 0);
 }
