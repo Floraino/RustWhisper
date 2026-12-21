@@ -14,9 +14,11 @@
 | [10 — Chat com fontes](10-chat/REVIEW.md) | Prévia 0.7.0 instalada | Sair pela bandeja, reabrir e [testar o chat](../../README.md#chat-com-fontes) |
 | [11 — Reuniões](11-reunioes/REVIEW.md) | Prévia 0.8.0 instalada | Sair na bandeja, reabrir e [conferir microfone e áudio do PC em chamada autorizada](../../README.md#reuniões) |
 | [12 — Inteligência de reuniões](12-inteligencia/REVIEW.md) | Prévia 0.9.0 instalada | Avanço solicitado. Sem retorno do teste manual [da chamada](../../README.md#reuniões) e [da revisão da reunião](../../README.md#depois-da-reunião) |
-| 13 — Backup e restauração | Em alinhamento | Confirmar com Pedro a proteção do arquivo, a inclusão de áudios, a substituição dos dados e as preferências do outro PC |
+| [13 — Backup e restauração](13-backup/SPEC.md) | Em desenvolvimento | Validar com dados fictícios o arquivo, a prévia e a substituição protegida |
 
 ## Log
+
+- 2026-12-21 — Pedro confirmou as quatro escolhas da fase 13. [Decisões registradas](../decisions/0013-backup-portatil.md).
 
 - 2026-12-21 — Pedro pediu o avanço para a fase 13. Conferi novamente a [referência do OpenWhispr](../research/11-reunioes-e-paridade.md#L42) no GitHub em `34ff0ff1`. O backup em nuvem depende de conta e plano. No RustWhisper, a base local inclui gravações com vencimento e a escolha do provedor de ditado, que pode reativar o envio de áudio se já houver uma chave no outro PC. Conferência restrita ao código e à documentação, sem abrir dados pessoais ou alterar o aplicativo.
 

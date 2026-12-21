@@ -32,6 +32,8 @@ Na fase 11, acompanhar o uso do microfone por outros aplicativos para oferecer u
 
 Na fase 12, Pedro confirmou modelos locais para separar até oito vozes por reunião, uso temporário do áudio, correção de nomes e junção de pessoas, resumo a pedido, decisões, tarefas, cinco modelos predefinidos e modelos próprios, perguntas com trechos e horários. Ver [ADR 0012](decisions/0012-inteligencia-local.md).
 
+Na fase 13, Pedro confirmou arquivo protegido por senha, gravações opcionais, prévia e substituição com cópia de segurança. Levar conteúdo, estatísticas, atalhos e preferências portáteis. Manter permissões e integrações no computador de destino. Ver [ADR 0013](decisions/0013-backup-portatil.md).
+
 ## Dados
 
 SQLite fora do OneDrive. Textos e notas persistem até exclusão. Quando a retenção de áudio estiver ativa, os prazos iniciais serão 7 dias para ditados e 30 para reuniões, configuráveis. Gravar ditados é opcional e começa desligado. Na fase 08 o prazo vai de 1 a 90 dias. É possível ouvir e refazer a transcrição no PC. Backup manual entre dispositivos antes de sincronização automática futura. Não copiar chaves em backups.
