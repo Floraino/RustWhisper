@@ -24,7 +24,7 @@ Aplicativo nativo em Rust. Histórico local, sem gravação permanente de áudio
 
 ## Brand Commitments
 
-RustWhisper, verde-menta, animações de interação, temas claro e escuro. As três referências de Pedro mostram o controle recolhido, com ponteiro sobre ele e expandido durante a fala.
+O RustWhisper segue a interface do OpenWhispr 1.12.7 no painel e no controle de voz. Preto neutro, azul de ação, Noto Sans e temas claro e escuro. As referências mostram o disco em repouso, o brilho sob o ponteiro e a expansão durante a fala.
 
 ## Accessibility & Inclusion
 

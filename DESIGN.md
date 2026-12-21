@@ -2,127 +2,183 @@
 name: "RustWhisper"
 description: "Ditado em português com painel nativo e controle flutuante no Windows."
 colors:
-  mint: "#71eec6"
-  ink: "#111f23"
-  peach: "#ff9a80"
-  panel: "#151a20"
-  surface: "#20272e"
-  text: "#f2f6f8"
-  muted: "#a5b1bd"
-  border: "#313941"
-  button: "#2d363f"
-  button-hover: "#3c4a52"
-  panel-light: "#f4f8f8"
-  surface-light: "#ffffff"
-  accent-light: "#007057"
-  muted-light: "#4f5e64"
-  border-light: "#d6e0e0"
-  overlay: "#1d222a"
-  overlay-text: "#f9fbff"
-  overlay-mint: "#73efc4"
-  overlay-ink: "#152526"
-  cyan: "#74d8ff"
+  blue: "#4577e9"
+  blue-base: "#3464d6"
+  blue-hover: "#3d6fe0"
+  accent: "#9cbeff"
+  selected: "#1e232e"
+  panel: "#0f0f0f"
+  surface: "#1a1a1a"
+  text: "#ffffff"
+  muted: "#a3a3a3"
+  border: "#303030"
+  divider: "#262626"
+  button: "#202020"
+  button-hover: "#2f2f2f"
+  button-active: "#343434"
+  accent-light: "#2e58b1"
+  selected-light: "#e5edff"
+  panel-light: "#ffffff"
+  surface-light: "#f5f5f5"
+  text-light: "#141414"
+  muted-light: "#5b5b5b"
+  border-light: "#dbdbdb"
+  divider-light: "#e3e3e3"
+  orb-border: "#3d3d3d"
+  orb-glow: "#38bdf8"
+  alert: "#de3b3d"
 typography:
-  status:
-    fontFamily: "Segoe UI, sans-serif"
-    fontSize: "28px"
-    fontWeight: 600
+  title:
+    fontFamily: "Noto Sans, sans-serif"
+    fontSize: "20px"
+    fontWeight: 700
+  section:
+    fontFamily: "Noto Sans, sans-serif"
+    fontSize: "18px"
+    fontWeight: 700
+  banner:
+    fontFamily: "Noto Sans, sans-serif"
+    fontSize: "18px"
+    fontWeight: 500
   total:
-    fontFamily: "Segoe UI, sans-serif"
+    fontFamily: "Noto Sans, sans-serif"
+    fontSize: "29px"
+    fontWeight: 500
+  total-small:
+    fontFamily: "Noto Sans, sans-serif"
     fontSize: "24px"
-    fontWeight: 600
+    fontWeight: 500
   preview:
-    fontFamily: "Segoe UI, sans-serif"
-    fontSize: "19px"
-    fontWeight: 400
-  entry:
-    fontFamily: "Segoe UI, sans-serif"
+    fontFamily: "Noto Sans, sans-serif"
     fontSize: "17px"
     fontWeight: 400
-  tab:
-    fontFamily: "Segoe UI, sans-serif"
-    fontSize: "16px"
-    fontWeight: 600
-  body:
-    fontFamily: "Segoe UI, sans-serif"
+  entry:
+    fontFamily: "Noto Sans, sans-serif"
     fontSize: "16px"
     fontWeight: 400
-  label:
-    fontFamily: "Segoe UI, sans-serif"
-    fontSize: "15px"
-    fontWeight: 600
-  key:
-    fontFamily: "Segoe UI, sans-serif"
+  body:
+    fontFamily: "Noto Sans, sans-serif"
     fontSize: "14px"
-    fontWeight: 600
+    fontWeight: 400
+  label:
+    fontFamily: "Noto Sans, sans-serif"
+    fontSize: "14px"
+    fontWeight: 500
+  nav:
+    fontFamily: "Noto Sans, sans-serif"
+    fontSize: "13.5px"
+    fontWeight: 500
+  time:
+    fontFamily: "Noto Sans, sans-serif"
+    fontSize: "13px"
+    fontWeight: 400
+  caption:
+    fontFamily: "Noto Sans, sans-serif"
+    fontSize: "12px"
+    fontWeight: 400
   overlay-text:
-    fontFamily: "Segoe UI, Arial, sans-serif"
+    fontFamily: "Noto Sans, sans-serif"
     fontSize: "21px"
-    fontWeight: 600
+    fontWeight: 500
   overlay-action:
-    fontFamily: "Segoe UI, Arial, sans-serif"
+    fontFamily: "Noto Sans, sans-serif"
     fontSize: "16.5px"
-    fontWeight: 600
+    fontWeight: 500
+  overlay-notice:
+    fontFamily: "Noto Sans, sans-serif"
+    fontSize: "18px"
+    fontWeight: 500
 rounded:
-  key: "6px"
-  button: "8px"
-  entry: "14px"
+  nav: "6px"
+  button: "7px"
+  metric: "10px"
+  panel: "12px"
+  card: "14px"
   action: "16px"
-  expanded: "19px"
-  orb: "23px"
+  selector: "19px"
+  pill: "20px"
+  expanded: "24px"
 spacing:
   horizontal: "8px"
   vertical: "5px"
-  margin-small: "20px"
-  margin: "37px"
+  margin-small: "16px"
+  margin: "24px"
 components:
   button:
     backgroundColor: "{colors.button}"
     textColor: "{colors.text}"
     typography: "{typography.label}"
     rounded: "{rounded.button}"
-    padding: "7px 14px"
+    padding: "6px 13px"
   button-hover:
     backgroundColor: "{colors.button-hover}"
-  tab-active:
-    textColor: "{colors.mint}"
-    typography: "{typography.tab}"
-    height: "36px"
-  mic:
-    backgroundColor: "{colors.mint}"
-    textColor: "{colors.ink}"
-    size: "84px"
-  mic-recording:
-    backgroundColor: "{colors.peach}"
-  entry:
-    backgroundColor: "{colors.surface}"
+  button-active:
+    backgroundColor: "{colors.button-active}"
+  start:
+    backgroundColor: "{colors.blue-base}"
+    textColor: "{colors.text}"
+    typography: "{typography.label}"
+    width: "106px"
+    height: "40px"
+    rounded: "{rounded.pill}"
+  shortcut:
+    typography: "{typography.label}"
+    width: "130px"
+    height: "40px"
+    rounded: "{rounded.pill}"
+  nav-active:
+    backgroundColor: "{colors.selected}"
+    typography: "{typography.nav}"
+    width: "176px"
+    height: "32px"
+    rounded: "{rounded.nav}"
+  search:
     textColor: "{colors.text}"
     typography: "{typography.entry}"
-    rounded: "{rounded.entry}"
-    padding: "14px 19px"
-  key:
-    backgroundColor: "{colors.surface}"
+    height: "32px"
+  selector:
+    backgroundColor: "{colors.divider}"
+    typography: "{typography.nav}"
+    rounded: "{rounded.selector}"
+    height: "38px"
+    padding: "4px"
+  entry:
     textColor: "{colors.text}"
-    typography: "{typography.key}"
-    rounded: "{rounded.key}"
-    height: "26px"
+    typography: "{typography.entry}"
+    padding: "10px 16px"
+  metric:
+    textColor: "{colors.text}"
+    typography: "{typography.total}"
+    rounded: "{rounded.metric}"
+    height: "116px"
   orb:
-    textColor: "{colors.overlay-text}"
-    size: "46px"
-    rounded: "{rounded.orb}"
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.muted}"
+    size: "40px"
+    rounded: "{rounded.pill}"
+  overlay:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.text}"
+    typography: "{typography.overlay-text}"
+    width: "416px"
+    height: "166px"
+    rounded: "{rounded.expanded}"
   paste:
-    textColor: "{colors.overlay-text}"
+    backgroundColor: "{colors.divider}"
+    textColor: "{colors.text}"
     typography: "{typography.overlay-action}"
     width: "64px"
     height: "32px"
     rounded: "{rounded.action}"
   send:
-    backgroundColor: "{colors.overlay-mint}"
-    textColor: "{colors.overlay-ink}"
+    backgroundColor: "{colors.blue-hover}"
+    textColor: "{colors.text}"
     typography: "{typography.overlay-action}"
     width: "86px"
     height: "32px"
     rounded: "{rounded.action}"
+  send-hover:
+    backgroundColor: "{colors.blue-base}"
 ---
 
 # RustWhisper
@@ -131,54 +187,77 @@ components:
 
 **Ditado no canto da tela**
 
-A voz ocupa o centro do painel. O microfone e a onda ficam na mesma linha, acima do estado do ditado. Em outro aplicativo, a bolinha se abre para dentro da área útil e mantém o texto perto dos controles.
+A bolinha fica perto do aplicativo em uso. Quando o ditado começa, ela se abre para dentro da tela. A onda mostra o nível da voz, as ações ficam na base e o texto aparece acima delas.
 
-A cor indica a ação disponível. O desenho e o rótulo também mudam para que seja possível acompanhar o ditado com as animações desativadas.
+O painel segue a referência visual do OpenWhispr 1.12.7. A faixa de ditado ocupa o topo do Início. Logo abaixo, o histórico agrupa as frases por dia e o resumo mostra a atividade de hoje.
 
-- Cabeçalho integrado com três abas e seleção sublinhada.
-- Microfone central entre duas ondas e medidor compacto no controle flutuante.
-- Prévia legível sobre grafite, com ações na parte inferior.
+- Preto neutro no painel e azul nas ações, no foco e na atividade.
+- Noto Sans para ler o ditado, conferir horários e comparar totais.
+- Menu lateral recolhível e busca pelo teclado com Ctrl+K por padrão.
 
 ## Colors
 
-A menta destaca o microfone e a seleção. No tema claro, o verde profundo realça o texto ativo sobre o fundo claro. O pêssego marca a gravação no painel.
-
-O controle flutuante mantém fundo grafite nos dois temas. Um aro ciano aparece ao passar o ponteiro. O branco destaca a fala e a menta separa **Enviar** de **Colar**.
+- **Azul de ação** marca o ícone da página atual, o foco, a onda do painel e o botão Enviar. Começar usa uma base azul mais escura e um brilho na parte superior.
+- **Preto neutro** ocupa o painel. O fundo da lateral e da busca é um pouco mais claro. Texto branco destaca as frases. Cinza distingue horários e dicas.
+- **Tema claro** usa fundo branco, lateral cinza-clara e texto quase preto. Os links usam azul mais escuro. A bolinha, a prévia e os avisos acompanham o tema.
+- **Atividade** usa cinza para dias sem palavras e quatro intensidades de azul proporcionais ao dia de maior contagem. O aviso de falha combina um ícone vermelho com a mensagem.
 
 ## Typography
 
-O painel usa Segoe UI regular para a leitura e seminegrito para os controles, os totais e o estado do ditado. O histórico exibe o horário em corpo menor que a frase. A prévia flutuante usa Segoe UI Semibold, com alternativas Segoe UI e Arial. As linhas ficam a 23 unidades de distância.
+O aplicativo inclui Noto Sans Regular, Medium e Bold. É a alternativa às fontes comerciais da referência. As medidas em px representam unidades lógicas antes da escala do Windows.
+
+- **Leitura.** A frase do histórico e o campo de busca usam Regular 16. A prévia do painel sobe para 17. Os horários usam 13 e as legendas dos totais usam 12.
+- **Hierarquia.** A saudação usa Bold 20 e as seções das configurações usam Bold 18. A faixa de ditado usa Medium 18, os botões usam Medium 14 e a navegação ativa usa Medium 13,5.
+- **Totais.** A primeira linha de estatísticas usa Medium 29 quando há espaço. Os demais números usam Medium 24.
+- **Controle flutuante.** A prévia usa Medium 21, com 24 entre linhas. Os avisos usam Medium 18, com 20 entre linhas.
 
 ## Layout
 
-As medidas representam unidades lógicas antes da escala do Windows. A janela abre em 840 × 660 e admite 470 × 470. Abaixo de 645 de largura, as abas passam para uma segunda linha e o cabeçalho cresce de 63 para 99. Até 600, as margens laterais usam a medida compacta. Os totais ocupam três colunas.
+A janela abre em 1192 × 800 e admite 490 × 480. A moldura externa mede 8, a lateral mede 192 e a barra de título integrada tem altura 48. Abaixo de 775 de largura da janela, o menu começa recolhido e se sobrepõe ao conteúdo quando aberto.
 
-A janela flutuante ocupa 68 × 68 em repouso e 440 × 190 aberta, incluindo a margem de 11 para a sombra. A posição inicial é o canto inferior direito. A janela respeita a área útil ao crescer nos quatro cantos.
+O corpo fica centralizado e mede até 976. As margens laterais passam de 24 para 16 quando o painel interno tem menos de 695 de largura. As outras mudanças dependem do espaço disponível em cada área.
+
+| Área | Largura disponível | Adaptação |
+|---|---|---|
+| Início | A partir de 810 | O resumo diário ocupa 32,8% da largura, à direita do histórico. Abaixo disso, fica depois da lista. |
+| Faixa de ditado | Abaixo de 760 | Os botões descem e a altura passa de 100 para 144. |
+| Configurações | Abaixo de 740 | As três categorias passam da lateral para o topo da caixa. |
+| Estatísticas | Abaixo de 610 | Os cinco totais passam de duas fileiras para três, com dois, dois e um cartão. |
+
+A bolinha de 40 fica em uma janela transparente de 64 × 64. Aberta, a janela mede 440 × 190 e reserva 12 de cada lado para a sombra. A posição escolhida orienta o crescimento nos quatro cantos da área útil.
 
 ## Elevation & Depth
 
-O painel separa conteúdo e fundo por tom e linhas finas. O controle flutuante ganha uma sombra desenhada em cinco camadas, com deslocamento vertical de 3 unidades. A opacidade da base aumenta de 211/255 para 241/255 durante a abertura.
+Linhas de uma unidade separam painel, grupos por dia e totais. Ao abrir uma caixa de diálogo, o fundo escurece e a caixa ganha opacidade. A bolinha projeta uma sombra de duas unidades para baixo. Na prévia aberta, cinco camadas de sombra se deslocam três unidades para baixo.
 
 ## Shapes
 
-O disco se expande em um retângulo arredondado. Os botões de ícone são circulares. As áreas de clique de **Colar** e **Enviar** acompanham as extremidades curvas. Cada entrada do histórico tem cantos mais suaves que os botões internos.
+O painel interno e os diálogos têm raio 12. O histórico agrupa as frases do mesmo dia em uma única moldura de raio 14. Os totais usam raio 10 e o calendário usa 16. A bolinha passa de um disco de raio 20 para uma prévia com cantos de raio 24.
 
 ## Components
 
-- **Cabeçalho.** A aba ativa recebe um traço de 3 unidades que desliza entre Ditado, Histórico e Preferências. O título serve para arrastar a janela.
-- **Gravação.** O microfone vira um quadrado para parar. Três pontos indicam a finalização e uma marca de confirmação identifica a revisão. Durante a fala, a onda responde ao áudio.
-- **Controle flutuante.** O clique começa o ditado. O arrasto reposiciona a bolinha. A prévia acompanha as quatro últimas linhas. Na revisão, a roda do mouse percorre o texto desde o início. Ações sem destino ficam atenuadas e a dica orienta a copiar.
-- **Histórico.** A confirmação de exclusão ocupa o lugar das ações da entrada. A cópia muda o rótulo para “Copiado” por 1,5 segundo.
-- **Preferências.** O modo de gravação e o tema usam seletores de duas opções. Quatro miniaturas da tela mostram os cantos disponíveis.
+- **Navegação.** Início e Estatísticas ficam no alto da lateral. Configurações e Ajuda ficam na base. O menu desliza em 300 ms. O item atual recebe fundo azulado, ícone azul e texto mais forte.
+- **Busca.** A barra integrada abre a pesquisa com um clique ou Ctrl+K. Se Ctrl+K inicia o ditado, a busca usa Ctrl+F. A caixa surge em 200 ms com o cursor no campo. Os resultados usam os mesmos grupos por dia do Início. Esc fecha a caixa.
+- **Ditado.** Começar escurece em 150 ms sob o ponteiro e encolhe uma unidade ao pressionar. Alterar atalho usa fundo translúcido. Durante a fala, a faixa dá lugar ao tempo, à onda, à prévia e às ações de revisão.
+- **Histórico.** O horário fica à esquerda, com Copiar e Excluir à direita. Uma marca de confirmação substitui o ícone de cópia por cerca de 1,5 s. A confirmação de exclusão aparece na própria linha.
+- **Estatísticas.** O seletor alterna entre Hoje, Semana, Mês e Tudo. No calendário de seis meses, as setas percorrem os dias na vertical e as semanas na horizontal.
+- **Configurações.** O seletor de tema ou modo de gravação desliza em 150 ms. Quatro miniaturas indicam a posição da bolinha. O interruptor de início com o Windows leva 180 ms para mudar de posição.
+- **Bolinha.** Ao passar o ponteiro, um arco azul se ilumina em 220 ms. A abertura dura 645 ms. Primeiro aparece a onda, depois as ações e por fim o texto. O recolhimento dura 280 ms.
+- **Prévia flutuante.** As quatro últimas linhas acompanham a fala. Na revisão, a rolagem começa no topo. Sem destino, Colar e Enviar ficam atenuados e a dica orienta a usar Copiar.
+- **Avisos.** A mensagem flutuante aparece ao lado da bolinha por 3 a 5 s, conforme o tamanho do texto. O aviso do painel dura 3,5 s. A entrada e a saída levam 200 ms cada.
+
+Com o movimento reduzido no Windows, os controles mudam de estado imediatamente. A onda continua mostrando o nível da voz, sem deslizar. O texto fica visível sem pulsar.
 
 ## Do's and Don'ts
 
 ### Do
 
-- Mantenha os nomes das ações em português e o contorno de foco no painel.
-- Preserve os botões, o texto e o nível do áudio com movimento reduzido.
+- Mantenha os rótulos em português e o contorno de foco nos controles do painel.
+- Preserve o texto, as ações e o nível da voz com o movimento reduzido.
+- Mostre a data e a contagem de palavras junto com a cor de cada dia em foco.
 
 ### Don't
 
-- Não transforme arrasto em início de gravação.
-- Não associe Enter a Colar nem permita envio para um destino que perdeu o foco.
+- Não inicie uma gravação ao arrastar a bolinha.
+- Não acrescente Enter ao colar. Apenas Enviar inclui essa tecla.
+- Não permita Colar ou Enviar quando o destino perder o foco.
