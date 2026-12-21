@@ -102,6 +102,7 @@ pub enum Action {
 }
 
 pub enum Update {
+    OpenMeeting(Option<String>),
     Question(i64, String),
     IntoNote(i64, String),
     Imported(bool),
@@ -404,6 +405,14 @@ fn run(
                         if live.settings.detect && live.meeting.can_start(session.stage) =>
                     {
                         live.meeting.prompt.get_or_insert_with(Instant::now);
+                    }
+                    Command::Open => {
+                        let title = live
+                            .agenda
+                            .imminent(jiff::Timestamp::now().as_second())
+                            .map(|e| e.title.clone());
+                        live.meeting.prompt = None;
+                        let _ = updates.send(Update::OpenMeeting(title));
                     }
                     Command::Dismiss => {
                         live.meeting.prompt = None;

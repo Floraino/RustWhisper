@@ -2,6 +2,7 @@ mod art;
 mod draw;
 mod input;
 mod layout;
+mod meeting;
 mod toast;
 mod wave;
 use crate::{
@@ -35,6 +36,7 @@ pub struct Bubble {
     still: Instant,
     cursor: Option<(i32, i32)>,
     press: Option<Press>,
+    meeting_press: Option<meeting::Button>,
     position: [f32; 2],
     saved: [f32; 2],
 }
@@ -61,6 +63,7 @@ impl Bubble {
             still: now,
             cursor: None,
             press: None,
+            meeting_press: None,
             position: [1.; 2],
             saved: [1.; 2],
         })
@@ -120,6 +123,15 @@ impl Bubble {
             self.saved = live.settings.pos;
             self.position = self.saved;
         }
+        let card = meeting::card(live);
+        if card != meeting::card(&self.previous) {
+            // Soltar o mouse após uma troca de painel não deve iniciar ditado nem encerrar a próxima reunião.
+            self.press = None;
+            self.meeting_press = None;
+            self.cursor = None;
+            self.expanded = 0.;
+            self.reveal = 0.;
+        }
         if self.previous.text != live.text {
             self.reveal = 0.;
         }
@@ -130,6 +142,12 @@ impl Bubble {
             .min(area.width as f32 / 440.)
             .min(area.height as f32 / 190.)
             .max(0.1);
+        if card.is_some() {
+            self.alert_until = now;
+            let result = self.meeting_frame(event, area, scale, live);
+            self.previous = live.clone();
+            return result;
+        }
         let toast_rows = if toast {
             toast::rows(&self.font, &live.notice)
         } else {

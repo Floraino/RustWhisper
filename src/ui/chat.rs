@@ -168,6 +168,10 @@ impl Chat {
 
 impl Panel {
     pub(super) fn start_question(&mut self) {
+        if self.live.meeting.id.is_some() {
+            self.notify("Encerre a reunião antes de ditar uma pergunta.");
+            return;
+        }
         if self.chat.voice_target() == i64::MIN {
             self.notify("Conclua a consulta ou abra um novo chat para ditar.");
             return;

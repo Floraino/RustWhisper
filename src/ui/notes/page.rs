@@ -114,7 +114,7 @@ impl Panel {
                 start = self.notes.document(
                     ui,
                     self.live.correction_available,
-                    self.live.stage == Stage::Idle,
+                    self.live.meeting.can_start(self.live.stage),
                 );
             });
         });

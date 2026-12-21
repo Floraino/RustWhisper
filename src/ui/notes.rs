@@ -53,6 +53,16 @@ pub(super) fn display(name: &str) -> &str {
 }
 
 impl Notebook {
+    pub(super) fn sync_transcript(&mut self, id: i64) {
+        if let Some(current) = &mut self.current
+            && current.id == id
+            && let Some(db) = &self.db
+            && let Ok(saved) = db.note(id)
+        {
+            current.transcript = saved.transcript;
+        }
+    }
+
     pub(super) fn id(&self) -> Option<i64> {
         self.current.as_ref().map(|n| n.id)
     }

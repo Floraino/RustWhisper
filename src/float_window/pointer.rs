@@ -32,7 +32,7 @@ impl Pointer {
                 self.last = None;
                 Some(Event::Leave)
             }
-            WM_RBUTTONUP => Some(Event::Open),
+            WM_RBUTTONUP => Some(Event::Meeting),
             _ => None,
         }
     }

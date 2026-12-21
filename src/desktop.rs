@@ -116,8 +116,12 @@ impl Desktop {
             let mut bubble = Bubble::new(motion)?;
             Window::open(ui::icon().rgba, move |event, area| {
                 let hwnd = hwnd as *mut _;
+                if event == Event::Meeting {
+                    let _ =
+                        actions.send(Action::Meeting(crate::controller::meeting::Command::Open));
+                }
                 match event {
-                    Event::Open | Event::TrayLost => {
+                    Event::Meeting | Event::Open | Event::TrayLost => {
                         if event == Event::TrayLost {
                             quit.store(true, Ordering::Release);
                         }
@@ -150,6 +154,25 @@ impl Desktop {
                 let view = state.lock().unwrap().clone();
                 let (frame, action) = bubble.frame(event, area, &view);
                 if let Some(action) = action {
+                    if matches!(
+                        action,
+                        Action::Meeting(crate::controller::meeting::Command::Open)
+                    ) {
+                        unsafe {
+                            ShowWindowAsync(
+                                hwnd,
+                                if IsIconic(hwnd) != 0 {
+                                    SW_RESTORE
+                                } else {
+                                    SW_SHOW
+                                },
+                            );
+                            SetForegroundWindow(hwnd);
+                        }
+                        ctx.send_viewport_cmd(ViewportCommand::Visible(true));
+                        ctx.send_viewport_cmd(ViewportCommand::Focus);
+                        ctx.request_repaint();
+                    }
                     let action = if matches!(action, Action::Start(None))
                         && let Some(id) = crate::controller::note::input_target(
                             false,

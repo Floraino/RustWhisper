@@ -335,3 +335,132 @@ fn notices_keep_their_corner_and_respect_reduced_motion() {
         capture(frame, &format!("toast-{dark}.png"));
     }
 }
+
+use crate::controller::meeting::Command;
+
+fn meeting_click(
+    bubble: &mut Bubble,
+    live: &Live,
+    screen: Area,
+    x: i32,
+    up: i32,
+) -> Option<Action> {
+    let (frame, _) = bubble.frame(Event::Draw, screen, live);
+    let scale = |v: i32| (v as f32 * screen.scale).round() as i32;
+    let y = frame.y + scale(86);
+    let (_, down) = bubble.frame(Event::Down(frame.x + scale(x), y), screen, live);
+    assert!(down.is_none());
+    bubble
+        .frame(Event::Up(frame.x + scale(up), y), screen, live)
+        .1
+}
+
+#[test]
+fn meeting_invitation_can_only_open_or_dismiss_and_releases_the_orb() {
+    for dark in [false, true] {
+        let mut bubble = Bubble::new(false).unwrap();
+        let mut live = Live::default();
+        live.settings.dark = dark;
+        live.settings.pos = if dark { [1., 1.] } else { [0., 0.] };
+        live.meeting.prompt = Some(bubble.born);
+        let screen = Area {
+            x: -1300,
+            y: 30,
+            scale: 1.5,
+            ..area()
+        };
+        let (frame, result) = bubble.frame(Event::Draw, screen, &live);
+        assert!(result.is_none() && !frame.animate);
+        assert_eq!((frame.width, frame.height), (558, 180));
+        if dark {
+            assert_eq!((frame.x + 558, frame.y + 180), (-20, 710));
+        } else {
+            assert_eq!((frame.x, frame.y), (-1300, 30));
+        }
+        capture(frame, &format!("meeting-invite-{dark}.png"));
+        let mut click = |x, up| meeting_click(&mut bubble, &live, screen, x, up);
+        assert!(matches!(
+            click(296, 296),
+            Some(Action::Meeting(Command::Open))
+        ));
+        assert!(matches!(
+            click(186, 186),
+            Some(Action::Meeting(Command::Dismiss))
+        ));
+        assert!(click(186, 296).is_none() && click(74, 74).is_none());
+        live.meeting.prompt = None;
+        let (orb, _) = bubble.frame(Event::Draw, screen, &live);
+        assert_eq!(orb.width, 96);
+    }
+}
+
+#[test]
+fn meeting_buttons_track_the_current_call_and_finish_disables_stop() {
+    let mut bubble = Bubble::new(false).unwrap();
+    let mut live = Live::default();
+    live.meeting.id = Some(8);
+    live.meeting.enabled = [true, true];
+    live.meeting.seconds = 300;
+    live.meeting.levels = [0.7, 0.35];
+    let (frame, _) = bubble.frame(Event::Draw, area(), &live);
+    bubble.frame(Event::Down(frame.x + 296, frame.y + 86), area(), &live);
+    live.meeting.id = Some(9);
+    assert!(
+        bubble
+            .frame(Event::Up(frame.x + 296, frame.y + 86), area(), &live)
+            .1
+            .is_none()
+    );
+    capture(frame, "meeting-active.png");
+    let mut click = |x, up| meeting_click(&mut bubble, &live, area(), x, up);
+    assert!(matches!(
+        click(74, 74),
+        Some(Action::Meeting(Command::Open))
+    ));
+    assert!(matches!(
+        click(186, 186),
+        Some(Action::Meeting(Command::Pause))
+    ));
+    assert!(matches!(
+        click(296, 296),
+        Some(Action::Meeting(Command::Stop))
+    ));
+    assert!(click(186, 296).is_none());
+    live.meeting.paused = true;
+    live.settings.dark = false;
+    assert!(matches!(
+        meeting_click(&mut bubble, &live, area(), 186, 186),
+        Some(Action::Meeting(Command::Pause))
+    ));
+    capture(
+        bubble.frame(Event::Leave, area(), &live).0,
+        "meeting-paused.png",
+    );
+    live.meeting.finishing = true;
+    assert!(meeting_click(&mut bubble, &live, area(), 296, 296).is_none());
+    assert!(meeting_click(&mut bubble, &live, area(), 186, 186).is_none());
+    capture(
+        bubble.frame(Event::Leave, area(), &live).0,
+        "meeting-finish.png",
+    );
+    live.meeting = Default::default();
+    live.notice = "Reunião salva em Notas.".into();
+    assert_eq!(bubble.frame(Event::Draw, area(), &live).0.width, 440);
+}
+
+#[test]
+fn meeting_motion_stops_at_rest_and_dictation_takes_precedence() {
+    let mut bubble = Bubble::new(true).unwrap();
+    let mut live = Live::default();
+    live.meeting.prompt = Some(bubble.born);
+    let mut frames = Vec::new();
+    for n in 0..=6 {
+        let now = bubble.born + Duration::from_millis(50 * n);
+        frames.push(bubble.at(Event::Draw, area(), &live, now).0);
+    }
+    assert!(frames[0].animate && !frames[6].animate);
+    assert_ne!(frames[1].rgba, frames[6].rgba);
+    live.stage = Stage::Recording;
+    let mut bubble = Bubble::new(false).unwrap();
+    assert_eq!(bubble.frame(Event::Draw, area(), &live).0.width, 440);
+}

@@ -4,6 +4,7 @@ use egui::Pos2;
 #[derive(Copy, Clone)]
 pub(super) enum Icon {
     Home,
+    Meeting,
     Chat,
     Stats,
     Book,
@@ -46,6 +47,10 @@ pub(super) fn glyph(ui: &Ui, icon: Icon, c: Pos2, color: Color32) {
         );
     };
     match icon {
+        Icon::Meeting => {
+            rect(-2., 0., 10., 9.);
+            path(&[(3, -1), (7, -4), (7, 4), (3, 1)]);
+        }
         Icon::Stop => rect(0., 0., 9., 9.),
         Icon::Cloud => path(&[
             (-4, 5),

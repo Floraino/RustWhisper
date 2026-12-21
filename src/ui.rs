@@ -7,6 +7,7 @@ mod dictionary;
 mod editor;
 mod history;
 mod icons;
+mod meetings;
 mod notes;
 mod preferences;
 mod providers;
@@ -75,6 +76,7 @@ enum Page {
     Stats,
     Chat,
     Notes,
+    Meetings,
     Dictionary,
 }
 #[derive(PartialEq, Eq, Copy, Clone)]
@@ -100,6 +102,7 @@ pub struct Panel {
     search: history::Search,
     dictionary: dictionary::Dictionary,
     notes: notes::Notebook,
+    meetings: meetings::Meetings,
     chat: chat::Chat,
     transfer: notes::Transfer,
     catalog: catalog::Catalog,
@@ -149,6 +152,7 @@ impl Panel {
             search: Default::default(),
             dictionary: Default::default(),
             notes: Default::default(),
+            meetings: Default::default(),
             chat: chat::Chat::default(),
             transfer: Default::default(),
             catalog: Default::default(),
@@ -236,6 +240,7 @@ impl Panel {
         {
             self.notify(&live.notice);
         }
+        self.receive_meeting(ctx, &live);
         self.live = live;
         if changed {
             if self.live.stage != Stage::Idle {
@@ -258,6 +263,7 @@ impl Panel {
         }
         while let Ok(event) = self.controller.updates.try_recv() {
             match event {
+                Update::OpenMeeting(title) => self.open_meeting(title),
                 Update::Imported(ok) => {
                     self.transfer.writing = false;
                     self.notes.reload();
@@ -435,6 +441,13 @@ impl Panel {
     }
 
     fn close_panel(&mut self, ctx: &egui::Context) {
+        self.meetings.leave();
+        if self.live.meeting.id.is_some() && !self.controller.desktop.can_hide() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.meetings.quitting = true;
+            self.send(Action::Meeting(crate::controller::meeting::Command::Stop));
+            return;
+        }
         if !self.notes.save() || (self.transfer.writing && !self.controller.desktop.can_hide()) {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));

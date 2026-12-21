@@ -33,7 +33,7 @@ fn release_outside_ends_drag_only_once() {
     );
     assert_eq!(pointer.event(WM_LBUTTONUP, 4, 8), None);
     assert_eq!(pointer.event(WM_MOUSELEAVE, 0, 0), Some(Event::Leave));
-    assert_eq!(pointer.event(WM_RBUTTONUP, 1, 1), Some(Event::Open));
+    assert_eq!(pointer.event(WM_RBUTTONUP, 1, 1), Some(Event::Meeting));
 }
 
 #[test]

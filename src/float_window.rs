@@ -27,6 +27,7 @@ pub enum Event {
     Down(i32, i32),
     Up(i32, i32),
     Open,
+    Meeting,
     TrayLost,
     Scroll(i16),
     Quit,

@@ -12,7 +12,20 @@ impl Panel {
             20.,
         ));
         ui.add_space(6.);
-        if self.live.stage == Stage::Idle {
+        if self.live.meeting.id.is_some() {
+            card(ui).inner_margin(18).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(title("Reunião em andamento", 17.));
+                    ui.label(rustwhisper::history::meetings::elapsed(
+                        self.live.meeting.seconds,
+                    ));
+                    if ui.button("Ver reunião").clicked() {
+                        self.open_meeting(None);
+                    }
+                });
+            });
+        } else if self.live.stage == Stage::Idle {
             self.banner(ui);
         } else {
             self.recorder(ui);

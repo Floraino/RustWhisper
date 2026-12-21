@@ -59,6 +59,7 @@ impl Panel {
                         Page::Home => self.home(ui),
                         Page::Stats => self.statistics(ui),
                         Page::Dictionary => self.vocabulary(ui),
+                        Page::Meetings => self.meetings_page(ui),
                         Page::Notes | Page::Chat => unreachable!(),
                     }
                     ui.add_space(32.);
@@ -94,8 +95,9 @@ impl Panel {
                 (82., "Estatísticas", Icon::Stats, self.page == Page::Stats),
                 (116., "Chat", Icon::Chat, self.page == Page::Chat),
                 (150., "Notas", Icon::Note, self.page == Page::Notes),
+                (184., "Reuniões", Icon::Meeting, self.page == Page::Meetings),
                 (
-                    184.,
+                    218.,
                     "Dicionário",
                     Icon::Book,
                     self.page == Page::Dictionary,
@@ -154,8 +156,9 @@ impl Panel {
                             self.page = Page::Notes;
                             self.notes.ready();
                         }
-                        4 => self.page = Page::Dictionary,
-                        5 => self.open(Dialog::Settings),
+                        4 => self.open_meeting(None),
+                        5 => self.page = Page::Dictionary,
+                        6 => self.open(Dialog::Settings),
                         _ => self.open(Dialog::Help),
                     }
                 }
@@ -213,6 +216,7 @@ impl Panel {
             Page::Stats => "Estatísticas",
             Page::Chat => "Chat",
             Page::Notes => "Notas",
+            Page::Meetings => "Reuniões",
             Page::Dictionary => "Dicionário",
         };
         ui.painter().text(
@@ -306,7 +310,10 @@ impl Panel {
         let mic = center(add.right() + 52., 88.);
         let record = self.live.stage == Stage::Idle;
         let playing = self.live.playing.is_some();
-        let text = if playing {
+        let meeting = self.live.meeting.id.is_some();
+        let text = if meeting {
+            "Reunião"
+        } else if playing {
             "Parar"
         } else if record {
             "Ditar"
@@ -327,7 +334,13 @@ impl Panel {
         );
         glyph(
             ui,
-            if playing { Icon::Stop } else { Icon::Mic },
+            if meeting {
+                Icon::Meeting
+            } else if playing {
+                Icon::Stop
+            } else {
+                Icon::Mic
+            },
             mic.left_center() + vec2(20., 0.),
             if record {
                 ui.visuals().text_color()
@@ -343,6 +356,10 @@ impl Panel {
             ui.visuals().text_color(),
         );
         if r.clicked() {
+            if meeting {
+                self.open_meeting(None);
+                return;
+            }
             if playing {
                 self.send(Action::Voice(crate::controller::Voice::Stop));
                 return;
