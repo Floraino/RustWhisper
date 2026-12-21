@@ -28,6 +28,16 @@ pub fn choose_database(panel: PanelWindow) -> anyhow::Result<Option<std::path::P
     )
 }
 
+pub fn choose_media(panel: PanelWindow) -> anyhow::Result<Option<std::path::PathBuf>> {
+    choose_file(
+        panel,
+        "Escolha um arquivo de áudio ou vídeo",
+        "Áudio e vídeo\0*.wav;*.mp3;*.m4a;*.ogg;*.opus;*.mp4;*.mov;*.webm\0\0",
+        None,
+        false,
+    )
+}
+
 pub fn choose_backup(panel: PanelWindow, save: bool) -> anyhow::Result<Option<std::path::PathBuf>> {
     let dir = rustwhisper::engine::data_dir()?.join("backups");
     if save {

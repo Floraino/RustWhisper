@@ -55,11 +55,17 @@ intptr_t rw_choose(int kind, const char *folder, const char *name, uint8_t *out,
     } else {
         NSOpenPanel *open = NSOpenPanel.openPanel;
         open.resolvesAliases = NO;
-        open.message = kind == 0 ? @"Escolha uma cópia de transcriptions.db" : @"Abrir backup do RustWhisper";
+        switch (kind) {
+        case 0: open.message = @"Escolha uma cópia de transcriptions.db"; break;
+        case 3: open.message = @"Escolha um arquivo de áudio ou vídeo"; break;
+        default: open.message = @"Abrir backup do RustWhisper"; break;
+        }
         panel = open;
     }
     NSMutableArray<UTType *> *types = [NSMutableArray array];
-    NSArray *extensions = kind == 0 ? @[@"db", @"sqlite", @"sqlite3"] : @[@"rwb"];
+    NSArray *extensions = @[@"rwb"];
+    if (kind == 0) extensions = @[@"db", @"sqlite", @"sqlite3"];
+    if (kind == 3) extensions = @[@"wav", @"mp3", @"m4a", @"ogg", @"opus", @"mp4", @"mov", @"webm"];
     for (NSString *extension in extensions) {
         UTType *type = [UTType typeWithFilenameExtension:extension];
         if (type) [types addObject:type];

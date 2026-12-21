@@ -56,6 +56,10 @@ pub fn choose_database(_: PanelWindow) -> Result<Option<PathBuf>> {
     choose_file(0)
 }
 
+pub fn choose_media(_: PanelWindow) -> Result<Option<PathBuf>> {
+    choose_file(3)
+}
+
 pub fn choose_backup(_: PanelWindow, save: bool) -> Result<Option<PathBuf>> {
     choose_file(if save { 2 } else { 1 })
 }
