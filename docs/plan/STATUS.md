@@ -13,9 +13,11 @@
 | [09 — Notas e importação](09-notas/REVIEW.md) | Prévia 0.6.0 instalada | Reabrir após Sair na bandeja e [conferir Notas](../../README.md#notas-e-importação) |
 | [10 — Chat com fontes](10-chat/REVIEW.md) | Prévia 0.7.0 instalada | Sair pela bandeja, reabrir e [testar o chat](../../README.md#chat-com-fontes) |
 | [11 — Reuniões](11-reunioes/REVIEW.md) | Prévia 0.8.0 instalada | Sair na bandeja, reabrir e [conferir microfone e áudio do PC em chamada autorizada](../../README.md#reuniões) |
-| 12 — Inteligência de reuniões | Em alinhamento | Confirmar uso temporário do áudio, nomes por reunião, resumos, tarefas e fontes do chat |
+| [12 — Inteligência de reuniões](12-inteligencia/SPEC.md) | Em desenvolvimento | Validar as seis escolhas com material sintético |
 
 ## Log
+
+- 2026-12-21 — Pedro aprovou as seis escolhas da fase 12, incluindo modelos locais, áudio temporário e rótulos limitados a cada reunião.
 
 - 2026-12-21 — Pedro pediu a fase 12. O GitHub e a cópia de referência seguem em `34ff0ff`. Conferidos o [uso de áudio temporário para separar vozes](https://github.com/OpenWhispr/openwhispr/blob/34ff0ff1f924b51e448237483fc3c46e6e3b1b23/src/helpers/ipcHandlers.js#L23684-L23695), os [controles de participantes](https://github.com/OpenWhispr/openwhispr/blob/34ff0ff1f924b51e448237483fc3c46e6e3b1b23/src/components/notes/MeetingSpeakerControls.tsx#L207-L246), o [resumo sob demanda](https://github.com/OpenWhispr/openwhispr/blob/34ff0ff1f924b51e448237483fc3c46e6e3b1b23/src/components/notes/NoteEditor.tsx#L866-L904), os [modelos de resumo](https://github.com/OpenWhispr/openwhispr/blob/34ff0ff1f924b51e448237483fc3c46e6e3b1b23/src/helpers/builtinActions.js#L152-L198) e a [busca por fala e horário](https://github.com/OpenWhispr/openwhispr/blob/34ff0ff1f924b51e448237483fc3c46e6e3b1b23/src/utils/transcriptEvidence.ts#L166-L219). O RustWhisper 0.8.0 registra a origem do áudio e por padrão descarta os trechos. A consulta desta rodada foi só ao código e à documentação. Sem alteração no aplicativo ou em dados pessoais. Teste manual da fase 11 ainda sem retorno.
 

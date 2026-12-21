@@ -5,6 +5,7 @@ pub mod chat;
 pub mod cloud;
 pub mod correction;
 pub mod detection;
+pub mod diarization;
 pub mod engine;
 #[cfg(windows)]
 pub mod float_window;

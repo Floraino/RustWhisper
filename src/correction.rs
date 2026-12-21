@@ -6,6 +6,8 @@ use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 pub mod notes;
+pub mod minutes;
+pub mod meeting_chat;
 
 #[cfg(windows)]
 mod windows;

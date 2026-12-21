@@ -30,6 +30,8 @@ Na fase 10, o chat inclui os importados, permite filtrar por período, pasta ou 
 
 Na fase 11, acompanhar o uso do microfone por outros aplicativos para oferecer uma reunião, com integração opcional de agendas Google e Microsoft. Iniciar somente após confirmação. Ver [ADR 0011](decisions/0011-reunioes-locais.md). Pedro aprovou também completar as lacunas registradas na [comparação das fases](research/11-reunioes-e-paridade.md), incluindo arquivos e links, tom por aplicativo e modelos de nota, preservando a privacidade local. Conferir o código de referência a cada fase.
 
+Na fase 12, Pedro confirmou modelos locais para separar até oito vozes por reunião, uso temporário do áudio, correção de nomes e junção de pessoas, resumo a pedido, decisões, tarefas, cinco modelos predefinidos e modelos próprios, perguntas com trechos e horários. Ver [ADR 0012](decisions/0012-inteligencia-local.md).
+
 ## Dados
 
 SQLite fora do OneDrive. Textos e notas persistem até exclusão. Quando a retenção de áudio estiver ativa, os prazos iniciais serão 7 dias para ditados e 30 para reuniões, configuráveis. Gravar ditados é opcional e começa desligado. Na fase 08 o prazo vai de 1 a 90 dias. É possível ouvir e refazer a transcrição no PC. Backup manual entre dispositivos antes de sincronização automática futura. Não copiar chaves em backups.
