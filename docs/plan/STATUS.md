@@ -13,9 +13,12 @@
 | [09 — Notas e importação](09-notas/REVIEW.md) | Prévia 0.6.0 instalada | Reabrir após Sair na bandeja e [conferir Notas](../../README.md#notas-e-importação) |
 | [10 — Chat com fontes](10-chat/REVIEW.md) | Prévia 0.7.0 instalada | Sair pela bandeja, reabrir e [testar o chat](../../README.md#chat-com-fontes) |
 | [11 — Reuniões](11-reunioes/REVIEW.md) | Prévia 0.8.0 instalada | Sair na bandeja, reabrir e [conferir microfone e áudio do PC em chamada autorizada](../../README.md#reuniões) |
-| [12 — Inteligência de reuniões](12-inteligencia/REVIEW.md) | Prévia 0.9.0 instalada | Parada para Pedro testar [a chamada](../../README.md#reuniões) e [a revisão da reunião](../../README.md#depois-da-reunião) |
+| [12 — Inteligência de reuniões](12-inteligencia/REVIEW.md) | Prévia 0.9.0 instalada | Avanço solicitado. Sem retorno do teste manual [da chamada](../../README.md#reuniões) e [da revisão da reunião](../../README.md#depois-da-reunião) |
+| 13 — Backup e restauração | Em alinhamento | Confirmar com Pedro a proteção do arquivo, a inclusão de áudios, a substituição dos dados e as preferências do outro PC |
 
 ## Log
+
+- 2026-12-21 — Pedro pediu o avanço para a fase 13. Conferi novamente a [referência do OpenWhispr](../research/11-reunioes-e-paridade.md#L42) no GitHub em `34ff0ff1`. O backup em nuvem depende de conta e plano. No RustWhisper, a base local inclui gravações com vencimento e a escolha do provedor de ditado, que pode reativar o envio de áudio se já houver uma chave no outro PC. Conferência restrita ao código e à documentação, sem abrir dados pessoais ou alterar o aplicativo.
 
 - 2026-12-21 — Fase 12 entregue no executável local com cópia 0.8.0 verificada e sessão anterior preservada. Separação local de até oito vozes, nomes editáveis, resumo sob demanda, tarefas, modelos pessoais e consulta com horários. O áudio temporário é removido após análise e há limpeza ao reiniciar. Três revisões independentes, 289 testes Rust e duas verificações nativas aprovados. Qwen e Sherpa instalados, dados de teste fictícios, sem captura pessoal. [Detalhes e limites](12-inteligencia/REVIEW.md). Parada para testar as fases 11 e 12 antes da fase 13.
 
