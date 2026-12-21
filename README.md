@@ -1,6 +1,6 @@
 # RustWhisper
 
-A prévia 0.4.0 para Windows 11 reúne as fases 01 a 07. O reconhecimento é local e em português. Use a bolinha ou o atalho para iniciar. A fala ambiente sozinha não liga o microfone.
+A prévia 0.5.0 para Windows 11 reúne as fases 01 a 08. Por padrão, o reconhecimento é local e em português. Use a bolinha ou o atalho para iniciar. A fala ambiente sozinha não liga o microfone.
 
 ## Primeiro teste
 
@@ -30,11 +30,27 @@ Alguns editores, campos web da mesma janela, jogos e aplicativos com privilégio
 5. Em **Configurações → Preferências**, ative **Correção com IA local** se quiser revisar pontuação e repetições com o Qwen3 4B. A opção começa desligada. O carregamento ocorre em segundo plano e pode demorar na primeira vez. Se a revisão demorar mais de três segundos, falhar, mudar palavras protegidas ou exceder 1.500 caracteres de entrada, o ditado segue com as regras locais. Confira a pontuação antes de enviar mensagens importantes.
 6. Se a frase mudar, **Ver original** permite ler e copiar o que o Whisper reconheceu. A busca considera as duas versões. Excluir apaga as duas juntas. Apagar uma regra não muda ditados anteriores.
 
+## Modelos e gravações
+
+1. Em **Configurações → Voz**, o Large V3 Turbo Q5 já está selecionado na primeira abertura. Para comparar outro modelo, baixe o Tiny e espere a verificação. Use **Usar** se quiser mudar o modelo dos próximos ditados. O botão de lixeira só remove modelos inativos, após confirmação.
+2. Em **Voz**, escolha quando liberar a memória do Whisper. As opções são 1, 5, 15 ou 30 minutos sem uso. **Nunca** mantém o modelo pronto após o primeiro ditado até sair ou trocar de modelo. O padrão é 5 minutos.
+3. Em **Configurações → Sistema**, ative **Guardar gravações** se quiser ouvir seus ditados. A opção começa desligada. Para ajustar o prazo de 7 dias, arraste ou edite o número entre 1 e 90. Cada novo áudio guarda o prazo escolhido no dia da gravação. Desativar permite apagar os áudios imediatamente ou mantê-los até vencer.
+4. Dite uma frase de teste e salve. Em **Início**, use **Ouvir**, **Parar áudio** e **Transcrever novamente**. Selecione o Tiny e clique em **Transcrever**. Compare os textos. **Cancelar** preserva a entrada atual. **Substituir texto** troca o texto e o original pela nova leitura do Whisper local, sem aplicar snippets ou a revisão do Qwen. As estatísticas ficam iguais. Nada é colado em outro aplicativo.
+5. Excluir o ditado apaga também a gravação. O vencimento apaga apenas o áudio. O aplicativo verifica os prazos ao abrir e a cada minuto. Quando o aplicativo está fechado, a limpeza aguarda a próxima abertura.
+
+## Nuvem opcional
+
+O ditado funciona sem chave. Em **Configurações → Nuvem**, você pode salvar uma chave de API no cofre do Windows. Salvar uma chave é uma ação separada de ativar um serviço. OpenRouter fica reservado para o chat futuro.
+
+Ao ativar [Groq](https://console.groq.com/docs/speech-to-text) ou [OpenAI](https://developers.openai.com/api/docs/guides/speech-to-text), a prévia continua local. Ao parar de falar pelo atalho ou por um controle do ditado, o aplicativo envia o áudio completo ao provedor escolhido, inclusive ao parar para revisar ou atingir o limite da gravação. Isso pode gerar cobrança mesmo que você descarte o texto depois. Cancelar durante a gravação evita o envio. Uma vez iniciado o envio, cancelar interrompe novas leituras, mas os dados já transmitidos podem ter chegado ao serviço.
+
+Se a nuvem falhar, o aplicativo tenta terminar com o modelo local. Para desativar, escolha **Usar só este PC**. Volte à aba do provedor para trocar ou excluir a chave. As gravações salvas e a transcrição de comparação permanecem no PC.
+
 ## Onde ficam os dados
 
-O programa guarda o dicionário, os textos, as preferências e os totais diários em `%LOCALAPPDATA%\RustWhisper\history.sqlite3`. A base é local e não tem senha própria. Excluir um texto mantém os totais. A lista mostra 50 registros por página. Zerar estatísticas em **Configurações → Sistema** pede confirmação, apaga os totais e preserva os textos. A prévia descarta o áudio após o ditado e limita cada gravação a dez minutos. O motor permanece pronto por cinco minutos de inatividade.
+O programa guarda o dicionário, os textos, as preferências e os totais diários em `%LOCALAPPDATA%\RustWhisper\history.sqlite3`. A base é local e não tem senha própria. Excluir um texto mantém os totais. A lista mostra 50 registros por página. Zerar estatísticas em **Configurações → Sistema** pede confirmação, apaga os totais e preserva os textos. Cada ditado dura até dez minutos. Se a gravação estiver ativa, o áudio aceito fica na mesma base, sem senha adicional. Cada minuto usa cerca de 1,92 MB. Após exclusão, o SQLite pode reutilizar o espaço sem reduzir o arquivo.
 
-Não há envio à nuvem, cadastro ou cobrança. O teste sintético usa um arquivo independente em `bench\pt.wav`. O OpenWhispr não precisa ser fechado nem ter seus dados importados.
+O teste sintético usa um arquivo independente em `bench\pt.wav`. O OpenWhispr não precisa ser fechado nem ter seus dados importados.
 
 ## Compilar e verificar
 
@@ -49,7 +65,7 @@ Copy-Item -LiteralPath "$env:CARGO_TARGET_DIR\release\rustwhisper.exe" -Destinat
 
 Para instalar a revisão opcional pelo PowerShell 7, rode `.\scripts\setup-correction.ps1` com internet. O script verifica o pacote portátil do [Ollama 0.40.25](https://github.com/ollama/ollama/releases/tag/v0.40.25) e a versão de [Qwen3 4B](https://ollama.com/library/qwen3:4b) em `%LOCALAPPDATA%\RustWhisper`. Nenhum serviço de inicialização é criado. O teste `local_corrector` requer essa instalação.
 
-Use **Sair** na bandeja antes de substituir o executável. O teste de voz artificial requer uma voz pt-BR do Windows e o teste da ponte usa Python 3.
+Use **Sair** na bandeja antes de substituir o executável. O teste de voz artificial requer uma voz pt-BR do Windows e o teste da ponte usa Python 3. O conjunto completo baixa o Tiny em uma pasta temporária. Os testes da nuvem usam um servidor local e uma chave artificial em um registro temporário do cofre.
 
 ```powershell
 $env:CARGO_TARGET_DIR = "$env:LOCALAPPDATA\RustWhisper\target"
@@ -57,7 +73,7 @@ cargo fmt --check
 cargo clippy --release --all-targets -- -D warnings
 python -X utf8 native/test_engine.py
 .\scripts\bench.ps1
-cargo test --release -- --include-ignored
+cargo test --release --locked -- --include-ignored --test-threads=1
 ```
 
-Consulte [escopo](docs/ESCOPO.md), [resultados do motor](docs/plan/01-motor/REVIEW.md), [resultados do ditado](docs/plan/02-ditado/REVIEW.md), [prévia ao vivo](docs/plan/03-ao-vivo/REVIEW.md), [novo painel](docs/plan/04-painel/REVIEW.md), [interface e busca](docs/plan/05-interface/REVIEW.md), [estatísticas](docs/plan/06-estatisticas/REVIEW.md), [dicionário](docs/plan/07-dicionario/REVIEW.md) e [estado do projeto](docs/plan/STATUS.md).
+Consulte [escopo](docs/ESCOPO.md), [resultados do motor](docs/plan/01-motor/REVIEW.md), [resultados do ditado](docs/plan/02-ditado/REVIEW.md), [prévia ao vivo](docs/plan/03-ao-vivo/REVIEW.md), [novo painel](docs/plan/04-painel/REVIEW.md), [interface e busca](docs/plan/05-interface/REVIEW.md), [estatísticas](docs/plan/06-estatisticas/REVIEW.md), [dicionário](docs/plan/07-dicionario/REVIEW.md), [modelos e gravações](docs/plan/08-modelos/REVIEW.md) e [estado do projeto](docs/plan/STATUS.md).

@@ -23,12 +23,13 @@ Ditado pessoal em português que insere texto no aplicativo em uso. Histórico, 
 |---|---|---|
 | Baixar modelo e motor | Hugging Face e GitHub | Nenhuma |
 | IA local | Whisper e Ollama (opcional) | Nenhuma |
-| IA externa opcional futura | Groq, OpenAI, OpenRouter | Chaves do usuário no cofre do sistema |
+| Transcrição externa opcional | Groq e OpenAI, apenas áudio final | Chaves do usuário no cofre do Windows |
+| Chat futuro | OpenRouter, apenas gestão da chave em 08 | Cofre do Windows |
 
 ## Regras de arquitetura (não negociáveis)
 
 - Separar as partes de Windows e macOS da lógica de ditado. Manter interface em pt-BR, com teclado, acessibilidade e temas claro e escuro.
-- Áudio e texto ficam locais por padrão. Nunca enviar automaticamente à nuvem, mesmo após erro.
+- Áudio e texto ficam locais por padrão. A nuvem para o áudio final exige ativação explícita após aviso. Prévia e comparação são locais. Nunca usar a nuvem para recuperar uma falha local.
 - Não registrar fala, texto ditado ou segredos em logs. Dados, modelos e binários ficam fora da árvore sincronizada do OneDrive.
 - A importação futura lê uma cópia do OpenWhispr sem alterar o original. Nunca acessar a base real em testes.
 
