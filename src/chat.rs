@@ -9,6 +9,7 @@ pub enum Origin {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Source {
+    pub revision: i64,
     pub origin: Origin,
     pub title: String,
     pub stamp: String,
@@ -102,6 +103,7 @@ mod tests {
         db.save("O protótipo chega amanhã.", 900)?;
         let entry = db.recent()?.remove(0);
         let sources = vec![Source {
+            revision: 0,
             origin: Origin::Dictation(entry.id),
             title: "Ditado".into(),
             stamp: entry.stamp,

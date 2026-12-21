@@ -123,6 +123,12 @@ fn send(
         INVALID
     );
     ensure!(!cancelled.load(Ordering::Relaxed), CANCELLED);
+    // O conteúdo pode usar escapes JSON para representar caracteres da chave.
+    let inner: Value = serde_json::from_str(text).map_err(|_| anyhow!(INVALID))?;
+    ensure!(
+        !inner["resposta"].as_str().context(INVALID)?.contains(key),
+        INVALID
+    );
     Ok(text.to_owned())
 }
 

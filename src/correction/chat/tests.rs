@@ -3,6 +3,7 @@ use crate::chat::Origin;
 
 fn garden() -> Source {
     Source {
+        revision: 0,
         origin: Origin::Note(938127),
         title: "Jardim".into(),
         stamp: "29/02/2024 08:30".into(),
@@ -98,6 +99,7 @@ fn requires_one_to_five_distinct_records() {
 
 fn bike() -> Source {
     Source {
+        revision: 0,
         origin: Origin::Dictation(7),
         title: "Ditado".into(),
         stamp: "18/04/2024 09:00".into(),

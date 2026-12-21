@@ -13,6 +13,7 @@ fn finds_final_dictations_by_full_portuguese_words_only() -> Result<()> {
     assert_eq!(
         h.chat_sources("O que falei sobre ACAO?", all)?,
         [Source {
+            revision: 0,
             origin: Origin::Dictation(entry.id),
             title: "Ditado".into(),
             stamp: entry.stamp,
@@ -66,6 +67,7 @@ fn searches_imported_columns_without_mixing_drafts_or_records() -> Result<()> {
         assert_eq!(
             h.chat_sources(query, all)?,
             [Source {
+                revision: 0,
                 origin: Origin::Note(note.id),
                 title: note.title.clone(),
                 stamp: "29/02/2024 08:00".into(),
@@ -291,5 +293,20 @@ fn a_generic_word_in_common_does_not_confirm_an_unrelated_topic() -> Result<()> 
         1
     );
     assert_eq!(h.chat_sources("Qual é o prazo?", all)?.len(), 1);
+    Ok(())
+}
+#[test]
+fn keeps_whole_numbers_and_prioritizes_open_tasks() -> Result<()> {
+    let h = History::open(":memory:".as_ref())?;
+    h.create_note(None, &format!("{} Limite 100.", "a".repeat(990)))?;
+    let result = h.chat_sources("Qual o limite?", Filter::default())?;
+    assert!(result[0].excerpt.contains("Limite 100"));
+    let text = format!(
+        "Tarefas pendentes\n- [x] Concluída\n{}\n- [ ] Regar a horta",
+        "Folhas ".repeat(230)
+    );
+    h.create_note(None, &text)?;
+    let result = h.chat_sources("Quais são as tarefas pendentes?", Filter::default())?;
+    assert!(result[0].excerpt.contains("Regar a horta"));
     Ok(())
 }

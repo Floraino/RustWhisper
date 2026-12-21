@@ -9,13 +9,19 @@ fn current(db: &Connection, source: &Source) -> Result<bool> {
         "Fonte inválida."
     );
     let (sql,id)=match source.origin {
-        Origin::Note(n)=>("SELECT EXISTS(SELECT 1 FROM notes WHERE id=?1 AND (instr(body,?2)>0 OR instr(enhanced,?2)>0 OR instr(transcript,?2)>0)
+        Origin::Note(n)=>("SELECT EXISTS(SELECT 1 FROM notes WHERE id=?1 AND coalesce((SELECT version FROM source_edits WHERE note=?1),0)=?5 AND (instr(body,?2)>0 OR (trim(body||enhanced||transcript)='' AND instr(title,?2)>0) OR instr(enhanced,?2)>0 OR instr(transcript,?2)>0)
             AND strftime('%d/%m/%Y %H:%M',created_at)=?3 AND (instr(title,?4)=1 OR (?4='Sem título' AND trim(title)='')))",n),
-        Origin::Dictation(d)=>("SELECT EXISTS(SELECT 1 FROM dictations WHERE id=?1 AND instr(text,?2)>0 AND strftime('%d/%m/%Y %H:%M',created_at)=?3 AND ?4='Ditado')",d)
+        Origin::Dictation(d)=>("SELECT EXISTS(SELECT 1 FROM dictations WHERE id=?1 AND coalesce((SELECT version FROM source_edits WHERE dictation=?1),0)=?5 AND instr(text,?2)>0 AND strftime('%d/%m/%Y %H:%M',created_at)=?3 AND ?4='Ditado')",d)
     };
     Ok(db.query_row(
         sql,
-        params![id, source.excerpt, source.stamp, source.title],
+        params![
+            id,
+            source.excerpt,
+            source.stamp,
+            source.title,
+            source.revision
+        ],
         |r| r.get(0),
     )?)
 }
@@ -48,7 +54,26 @@ impl History {
                 created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
             );
             CREATE INDEX IF NOT EXISTS by_chat ON turns(chat);
+            CREATE TABLE IF NOT EXISTS source_edits(
+                note INTEGER UNIQUE REFERENCES notes(id) ON DELETE CASCADE,
+                dictation INTEGER UNIQUE REFERENCES dictations(id) ON DELETE CASCADE,
+                version INTEGER NOT NULL DEFAULT 1
+            );
+            CREATE TRIGGER IF NOT EXISTS note_edited AFTER UPDATE OF title,body,enhanced,transcript,folder ON notes
+            WHEN NEW.title!=OLD.title OR NEW.body!=OLD.body OR NEW.enhanced!=OLD.enhanced OR
+                 NEW.transcript!=OLD.transcript OR NEW.folder IS NOT OLD.folder
+            BEGIN
+                INSERT INTO source_edits(note) VALUES(NEW.id)
+                ON CONFLICT(note) DO UPDATE SET version=version+1;
+            END;
+            CREATE TRIGGER IF NOT EXISTS dictation_edited AFTER UPDATE OF text ON dictations
+            WHEN NEW.text!=OLD.text
+            BEGIN
+                INSERT INTO source_edits(dictation) VALUES(NEW.id)
+                ON CONFLICT(dictation) DO UPDATE SET version=version+1;
+            END;
             CREATE TABLE IF NOT EXISTS citations (
+                revision INTEGER NOT NULL,
                 turn INTEGER NOT NULL REFERENCES turns(id) ON DELETE CASCADE,
                 note INTEGER REFERENCES notes(id) ON DELETE CASCADE,
                 dictation INTEGER REFERENCES dictations(id) ON DELETE CASCADE,
@@ -105,8 +130,8 @@ impl History {
                 Origin::Note(n) => (Some(n), None),
                 Origin::Dictation(d) => (None, Some(d)),
             };
-            tx.execute("INSERT INTO citations(turn,note,dictation,title,stamp,excerpt) VALUES(?1,?2,?3,?4,?5,?6)",
-                params![turn,note,dictation,source.title,source.stamp,source.excerpt])?;
+            tx.execute("INSERT INTO citations(turn,note,dictation,title,stamp,excerpt,revision) VALUES(?1,?2,?3,?4,?5,?6,?7)",
+                params![turn,note,dictation,source.title,source.stamp,source.excerpt,source.revision])?;
         }
         tx.commit()?;
         Ok(id)
@@ -191,7 +216,7 @@ impl History {
             .0
             .prepare("SELECT id,question,answer,refs FROM turns WHERE chat=?1 ORDER BY id")?;
         let mut refs = self.0.prepare(
-            "SELECT note,dictation,title,stamp,excerpt FROM citations WHERE turn=?1 ORDER BY rowid",
+            "SELECT note,dictation,title,stamp,excerpt,revision FROM citations WHERE turn=?1 ORDER BY rowid",
         )?;
         let mut rows = stmt.query([id])?;
         let mut turns = Vec::new();
@@ -199,6 +224,7 @@ impl History {
             let sources = refs
                 .query_map([row.get::<_, i64>(0)?], |r| {
                     Ok(Source {
+                        revision: r.get(5)?,
                         origin: match r.get::<_, Option<i64>>(0)? {
                             Some(n) => Origin::Note(n),
                             None => Origin::Dictation(r.get(1)?),

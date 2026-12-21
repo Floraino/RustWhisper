@@ -5,6 +5,7 @@ fn example(h: &History) -> Result<Answer> {
     Ok(Answer {
         text: "Às oito.".into(),
         sources: vec![Source {
+            revision: 0,
             origin: Origin::Note(n.id),
             stamp: n.created,
             title: n.title,
@@ -63,5 +64,35 @@ fn deleting_note_can_preserve_or_remove_related_chats_even_archived() -> Result<
     h.archive_chat(second, false)?;
     h.delete_chat(second)?;
     assert!(h.turns(second)?.is_empty());
+    Ok(())
+}
+#[test]
+fn source_cannot_be_extended_or_moved_between_review_and_acceptance() -> Result<()> {
+    use crate::chat::Filter;
+    let h = History::open(":memory:".as_ref())?;
+    let mut n = h.create_note(None, "Limite 10")?;
+    n.title = "Rota".into();
+    h.save_note(&n)?;
+    let s = h.chat_sources("rota", Filter::default())?.remove(0);
+    assert!(h.source_current(&s)?);
+    n.body.push('0');
+    h.save_note(&n)?;
+    assert!(!h.source_current(&s)?);
+    let s = h.chat_sources("rota", Filter::default())?.remove(0);
+    n.folder = Some(h.add_folder(None, "Nova")?);
+    h.save_note(&n)?;
+    assert!(!h.source_current(&s)?);
+    Ok(())
+}
+
+#[test]
+fn title_only_is_a_valid_source() -> Result<()> {
+    let h = History::open(":memory:".as_ref())?;
+    let mut n = h.create_note(None, "")?;
+    n.title = "Regar a horta".into();
+    h.save_note(&n)?;
+    let sources = h.chat_sources("horta", Default::default())?;
+    assert_eq!(sources.len(), 1);
+    assert!(h.source_current(&sources[0])?);
     Ok(())
 }

@@ -52,12 +52,32 @@ impl Tasks {
     }
 }
 
+// O texto enviado deve respeitar a mesma fronteira usada para pontuar.
+// Nunca corte um valor numérico no meio, inclusive se tiver vírgula decimal.
+fn window(text: &str, at: usize, limit: usize) -> &str {
+    let start = text.floor_char_boundary(at);
+    let end = text.floor_char_boundary(start + limit);
+    let mut part = &text[start..end];
+    if start > 0 && !text[..start].ends_with(char::is_whitespace) {
+        part = part.trim_start_matches(|c: char| !c.is_whitespace());
+    }
+    if end < text.len() && !text[end..].starts_with(char::is_whitespace) {
+        part = part.trim_end_matches(|c: char| !c.is_whitespace());
+    }
+    part.trim()
+}
+
 fn passage<'a>(
-    title: &str,
+    title: &'a str,
     fields: [&'a str; 3],
     terms: &HashSet<&str>,
     tasks: Option<Tasks>,
 ) -> Option<(usize, &'a str)> {
+    let fields = if fields.iter().all(|t| t.trim().is_empty()) {
+        [title, "", ""]
+    } else {
+        fields
+    };
     let title = fold(title);
     let title_hits: HashSet<_> = words(&title).filter(|w| terms.contains(w)).collect();
     let needs_topic = terms.iter().any(|w| specific(w)) && !title_hits.iter().any(|w| specific(w));
@@ -65,21 +85,18 @@ fn passage<'a>(
     for field in fields {
         let text = field.trim();
         if terms.is_empty() && tasks.is_none() && !text.is_empty() {
-            return Some((1, &text[..text.floor_char_boundary(1000)]));
+            let summary = window(text, 0, 1000);
+            if !summary.is_empty() {
+                return Some((1, summary));
+            }
         }
         // Sobrepor trechos preserva frases na divisa sem contar palavras cortadas.
         for at in (0..text.len()).step_by(700) {
-            let start = text.floor_char_boundary(at);
-            let end = text.floor_char_boundary(start + 1000);
-            let excerpt = &text[start..end];
-            let mut complete = excerpt;
-            if start > 0 {
-                complete = complete.trim_start_matches(word_char);
+            let excerpt = window(text, at, 1000);
+            if excerpt.is_empty() {
+                continue;
             }
-            if end < text.len() {
-                complete = complete.trim_end_matches(word_char);
-            }
-            let normalized = fold(complete);
+            let normalized = fold(excerpt);
             if tasks.is_some_and(|t| !t.matches(&normalized) && !t.matches(&title)) {
                 continue;
             }
@@ -88,14 +105,21 @@ fn passage<'a>(
                 continue;
             }
             let score = if terms.is_empty() {
-                1 + usize::from(normalized.contains("[ ]") || normalized.contains("[x]"))
+                1 + usize::from(
+                    normalized.contains("[ ]")
+                        || (matches!(tasks, Some(Tasks::Any)) && normalized.contains("[x]")),
+                )
             } else {
                 2 * title_hits.union(&hits).count() + usize::from(!hits.is_empty())
             };
-            if score > best.map_or(0, |(score, _)| score) {
+            let final_part = at + 1000 >= text.len();
+            if score > 0
+                && (score > best.map_or(0, |(s, _)| s)
+                    || (final_part && at > 0 && best.is_some_and(|(s, _)| s == score)))
+            {
                 best = Some((score, excerpt));
             }
-            if end == text.len() {
+            if final_part {
                 break;
             }
         }
@@ -163,7 +187,9 @@ impl History {
                 SELECT 0,id,'',text,'','',created_at FROM dictations
                 WHERE ?1 IS NULL AND ?2 IS NULL
              )
-             SELECT is_note,id,title,body,transcript,enhanced,strftime('%d/%m/%Y %H:%M',created_at),unixepoch(created_at)
+             SELECT is_note,id,title,body,transcript,enhanced,strftime('%d/%m/%Y %H:%M',created_at),unixepoch(created_at),
+                 CASE WHEN is_note THEN coalesce((SELECT version FROM source_edits WHERE note=records.id),0)
+                 ELSE coalesce((SELECT version FROM source_edits WHERE dictation=records.id),0) END
              FROM records
              WHERE (?5 IS NULL OR is_note=?5)
                AND (?3 IS NULL OR julianday(date('now','localtime')) - julianday(date(created_at))
@@ -202,6 +228,7 @@ impl History {
             };
             let source = Source {
                 origin,
+                revision: row.get(8)?,
                 title: title.into(),
                 stamp: row.get(6)?,
                 excerpt: excerpt.to_owned(),

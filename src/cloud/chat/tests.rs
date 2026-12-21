@@ -157,6 +157,10 @@ fn refuses_invalid_truncated_sensitive_or_action_responses() {
         ("/choices/0/message/content", json!("  ")),
         ("/choices/0/message/content", json!("a\0b")),
         ("/choices/0/message/content", json!(KEY)),
+        (
+            "/choices/0/message/content",
+            json!(r#"{"resposta":"\u0061rtificial-api-key_123","usadas":[1]}"#),
+        ),
         ("/choices/1", json!({})),
     ] {
         let mut body = reply();
