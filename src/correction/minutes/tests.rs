@@ -1,6 +1,41 @@
 use super::*;
 
 #[test]
+fn cloud_summary_uses_only_reviewed_parts_and_stops_on_invalid_response() -> Result<()> {
+    let parts = messages(
+        "Pauta reservada",
+        &"Água.\n".repeat(5000),
+        "Pessoal",
+        "Confira decisões.",
+    )?;
+    assert!(parts.len() > 2);
+    assert!(
+        parts[0][1]["content"]
+            .as_str()
+            .unwrap()
+            .contains("Pauta reservada")
+    );
+    let mut seen = 0;
+    let result = summarize_parts(parts, |pair| {
+        assert!(
+            pair[0]["content"]
+                .as_str()
+                .unwrap()
+                .contains("Confira decisões.")
+        );
+        seen += 1;
+        let mut reply = example();
+        if seen == 2 {
+            reply["tarefas"] = json!([{"acao":"Enviar","responsavel":"Falso","prazo":""}]);
+        }
+        Ok(reply.to_string())
+    });
+    assert!(result.is_err());
+    assert_eq!(seen, 2);
+    Ok(())
+}
+
+#[test]
 fn empty_meeting_explains_why_no_summary_can_be_generated() {
     let err = generate(" \n", "\t", "Geral", "").unwrap_err();
     assert!(err.to_string().contains("sem conteúdo"));

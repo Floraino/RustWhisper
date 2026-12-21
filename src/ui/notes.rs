@@ -1,4 +1,7 @@
 use super::*;
+use crate::controller::Cancel;
+use anyhow::{Context, Result, ensure};
+use rustwhisper::cloud::{Route, chat::complete};
 use rustwhisper::correction::notes as ai;
 use rustwhisper::history::{
     History,
@@ -38,11 +41,30 @@ pub(super) struct Notebook {
     tab: usize,
     focus: bool,
     job: Option<Job>,
+    preview: Option<Preview>,
+    ai_error: Option<String>,
     reveal: Option<Instant>,
+}
+
+#[derive(PartialEq)]
+pub(super) struct Preview {
+    pub id: i64,
+    pub route: Route,
+    pub messages: Vec<serde_json::Value>,
+}
+
+enum Request {
+    Local(ai::Action),
+    Confirmed(Preview),
+}
+
+pub(super) fn selected_route() -> Result<Route> {
+    Route::selected()?.context("Escolha um destino em Configurações → IA e consumo.")
 }
 
 struct Job {
     id: i64,
+    cancel: Option<Cancel>,
     output: Receiver<(String, anyhow::Result<String>)>,
 }
 
@@ -56,7 +78,7 @@ pub(super) fn display(name: &str) -> &str {
 
 impl Notebook {
     pub(super) fn processing(&self) -> bool {
-        self.job.is_some()
+        self.job.is_some() || self.preview.is_some()
     }
 
     pub(super) fn sync_transcript(&mut self, id: i64) {
@@ -122,6 +144,8 @@ impl Notebook {
     }
 
     fn activate(&mut self, n: Note, focus: bool) {
+        self.preview = None;
+        self.ai_error = None;
         self.meeting = self
             .db
             .as_ref()
@@ -169,27 +193,76 @@ impl Notebook {
         false
     }
 
-    fn ask(&mut self, action: ai::Action, ctx: &egui::Context) {
-        if self.job.is_some() || !self.save() {
+    fn preview(&mut self, action: ai::Action, route: Route) -> Result<()> {
+        ensure!(
+            !self.processing() && self.save(),
+            "Aguarde a gravação da nota."
+        );
+        let n = self.current.as_ref().context("Nota indisponível.")?;
+        self.preview = Some(Preview {
+            id: n.id,
+            route,
+            messages: vec![ai::messages(action, &n.body)?],
+        });
+        Ok(())
+    }
+
+    fn saved_body_matches(&self, id: i64, text: &str) -> bool {
+        self.db
+            .as_ref()
+            .and_then(|db| db.note(id).ok())
+            .is_some_and(|saved| saved.body == text)
+    }
+
+    fn confirm(&mut self, selected: Option<Route>) -> Result<Preview> {
+        let preview = self.preview.take().context("Confira a prévia da nota.")?;
+        let n = self.current.as_ref().context("Nota indisponível.")?;
+        ensure!(
+            selected == Some(preview.route)
+                && n.id == preview.id
+                && preview.messages[0][1]["content"] == n.body
+                && self.saved_body_matches(n.id, &n.body),
+            "A nota ou o destino mudou. Confira uma nova prévia."
+        );
+        Ok(preview)
+    }
+
+    fn ask(&mut self, choice: Request, ctx: &egui::Context) {
+        if self.processing() || !self.save() {
             return;
         }
         let Some(n) = &self.current else { return };
+        self.ai_error = None;
         let input = n.body.clone();
         let (tx, output) = mpsc::channel();
-        self.job = Some(Job { id: n.id, output });
+        let cancel = Cancel::default();
+        let flag = cancel.0.clone();
+        let cancel = matches!(choice, Request::Confirmed(_)).then_some(cancel);
+        self.job = Some(Job {
+            id: n.id,
+            cancel,
+            output,
+        });
         let ctx = ctx.clone();
         std::thread::spawn(move || {
-            let result = ai::suggest(action, &input);
+            let result = match choice {
+                Request::Local(action) => ai::suggest(action, &input),
+                Request::Confirmed(mut preview) => {
+                    complete(preview.route, preview.messages.remove(0), &flag)
+                        .and_then(|response| ai::parse(&input, &response))
+                }
+            };
             let _ = tx.send((input, result));
             ctx.request_repaint();
         });
     }
 
     fn suggested(&mut self, id: i64, input: &str, text: String) -> bool {
-        if let Some(n) = self
-            .current
-            .as_mut()
-            .filter(|n| n.id == id && n.body == input)
+        if self.saved_body_matches(id, input)
+            && let Some(n) = self
+                .current
+                .as_mut()
+                .filter(|n| n.id == id && n.body == input)
         {
             n.suggestion = text;
             self.tab = 3;
@@ -226,11 +299,8 @@ impl Notebook {
                         self.error = Some("A nota mudou. Peça novamente para usar a versão atual.");
                     }
                 }
-                _ => {
-                    self.error = Some(
-                        "A IA local não terminou. Confira o modelo e tente com um texto menor.",
-                    )
-                }
+                Ok((_, Err(error))) => self.ai_error = Some(error.to_string()),
+                Err(_) => self.error = Some("A IA não terminou. Tente novamente."),
             }
         }
     }

@@ -1,4 +1,33 @@
 use super::*;
+
+#[test]
+fn note_preview_is_single_use_and_bound_to_the_saved_text_and_route() -> anyhow::Result<()> {
+    let mut b = book();
+    b.create("Texto de teste");
+    let route = Route::RouterFree;
+    let action = ai::Action::Improve;
+    assert!(b.confirm(Some(route)).is_err());
+    b.preview(action, route)?;
+    assert!(b.job.is_none());
+    assert!(b.confirm(Some(Route::GroqFree)).is_err());
+    assert!(b.confirm(Some(route)).is_err());
+    b.preview(action, route)?;
+    b.current.as_mut().unwrap().body = "Texto diferente".into();
+    assert!(b.confirm(Some(route)).is_err());
+    b.changed();
+    b.preview(action, route)?;
+    let mut saved = b.db.as_ref().unwrap().note(b.id().unwrap())?;
+    saved.body = "Outra versão".into();
+    b.db.as_ref().unwrap().save_note(&saved)?;
+    assert!(b.confirm(Some(route)).is_err());
+    b.select(saved.id);
+    b.preview(action, route)?;
+    let grant = b.confirm(Some(route))?;
+    assert_eq!(grant.messages[0][1]["content"], "Outra versão");
+    assert!(b.confirm(Some(route)).is_err());
+    Ok(())
+}
+
 fn book() -> Notebook {
     Notebook {
         db: Some(History::open(std::path::Path::new(":memory:")).unwrap()),
@@ -54,6 +83,19 @@ fn late_ai_or_dictation_cannot_edit_another_note() {
 }
 
 #[test]
+fn a_late_suggestion_never_replaces_a_newer_saved_body() -> anyhow::Result<()> {
+    let mut b = book();
+    b.create("Primeiro");
+    let id = b.id().unwrap();
+    let mut saved = b.db.as_ref().unwrap().note(id)?;
+    saved.body = "Segundo".into();
+    b.db.as_ref().unwrap().save_note(&saved)?;
+    assert!(!b.suggested(id, "Primeiro", "Sugestão atrasada".into()));
+    assert_eq!(b.db.as_ref().unwrap().note(id)?.body, "Segundo");
+    Ok(())
+}
+
+#[test]
 fn failed_ai_does_not_disable_autosave() {
     let mut b = book();
     b.create("Antes");
@@ -61,7 +103,11 @@ fn failed_ai_does_not_disable_autosave() {
     b.current.as_mut().unwrap().body = "Depois".into();
     b.changed();
     let (tx, output) = mpsc::channel();
-    b.job = Some(Job { id, output });
+    b.job = Some(Job {
+        id,
+        cancel: None,
+        output,
+    });
     tx.send(("Antes".into(), Err(anyhow::anyhow!("Erro de teste"))))
         .unwrap();
     let ctx = egui::Context::default();

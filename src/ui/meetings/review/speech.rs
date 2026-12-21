@@ -179,6 +179,7 @@ impl Review {
         let id = r.note.id;
         let rows: Vec<_> = r.note.transcript.lines().collect();
         let mut ask = false;
+        let mut cloud = false;
         let question_id = egui::Id::new(("meeting-question", id));
         let frame = card(ui).inner_margin(16);
         frame.show(ui, |ui| {
@@ -188,31 +189,43 @@ impl Review {
                 RichText::new(if rows.is_empty() {
                     "Não há falas para consultar."
                 } else if !local {
-                    "O Qwen local está indisponível. Confira a instalação do modelo de linguagem."
+                    "O Qwen local está indisponível. A nuvem exige confirmação."
                 } else {
-                    "O Qwen usa as falas da reunião. Clique em um horário para ver o original."
+                    "A resposta usa as falas da reunião. Clique em um horário para ver o original."
                 })
                 .color(muted(ui)),
             );
             ui.add_space(9.);
-            ui.add_enabled_ui(ready && local && !rows.is_empty(), |ui| {
-                ui.horizontal(|ui| {
-                    let field = ui
-                        .add(
-                            egui::TextEdit::singleline(&mut self.question)
-                                .id(question_id)
-                                .hint_text("O que ficou decidido?")
-                                .margin(Margin::symmetric(10, 8))
-                                .desired_width((ui.available_width() - 142.).max(90.)),
+            ui.add_enabled_ui(ready && !rows.is_empty(), |ui| {
+                let field = ui
+                    .add(
+                        egui::TextEdit::singleline(&mut self.question)
+                            .id(question_id)
+                            .hint_text("O que ficou decidido?")
+                            .margin(Margin::symmetric(10, 8))
+                            .desired_width(f32::INFINITY),
+                    )
+                    .labelled_by(label.id);
+                let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                ui.horizontal_wrapped(|ui| {
+                    let valid = !self.question.trim().is_empty();
+                    ask = ui
+                        .add_enabled(
+                            local && valid,
+                            egui::Button::new("Perguntar no dispositivo"),
                         )
-                        .labelled_by(label.id);
-                    let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                    let (rect, _) = ui.allocate_exact_size(vec2(108., 36.), egui::Sense::hover());
-                    ask = (primary(ui, rect, "Perguntar") || enter)
-                        && !self.question.trim().is_empty();
+                        .clicked()
+                        || (enter && local && valid);
+                    cloud = ui
+                        .add_enabled(valid, egui::Button::new("Perguntar na nuvem…"))
+                        .clicked();
                 });
             });
         });
+        if cloud {
+            self.preview(true, notes::selected_route()?)?;
+            return Ok(());
+        }
         let mut jump = None;
         if !self.answers.is_empty() {
             ui.add_space(14.);
@@ -269,7 +282,7 @@ impl Review {
             self.jump(index);
         }
         if ask {
-            self.launch(ui.ctx(), true);
+            self.launch(ui.ctx(), true, None);
         }
         Ok(())
     }

@@ -13,6 +13,7 @@ impl Review {
         let empty = r.note.transcript.is_empty() && r.note.body.trim().is_empty();
         let has_summary = !r.summary.is_empty();
         let mut run = false;
+        let mut cloud = false;
         let frame = card(ui).inner_margin(16);
         frame.show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -21,11 +22,11 @@ impl Review {
             let message = if empty {
                 "Nenhuma fala transcrita. Abra a nota e escreva uma anotação para resumir."
             } else if !local {
-                "O Qwen local está indisponível. Confira a instalação do modelo de linguagem."
+                "O Qwen local está indisponível. A nuvem exige confirmação."
             } else if r.stale && has_summary {
                 "Os nomes ou as anotações mudaram. Gere outro resumo para atualizar o texto."
             } else {
-                "Confira os nomes, as decisões e os prazos gerados pelo Qwen neste dispositivo."
+                "Confira os nomes, as decisões e os prazos no resumo."
             };
             ui.label(RichText::new(message).color(muted(ui)));
             ui.add_space(10.);
@@ -64,9 +65,9 @@ impl Review {
                             ui,
                             rect,
                             if has_summary {
-                                "Gerar novamente"
+                                "Refazer no dispositivo"
                             } else {
-                                "Gerar resumo"
+                                "Gerar no dispositivo"
                             },
                         ) {
                             if has_summary {
@@ -76,6 +77,9 @@ impl Review {
                             }
                         }
                     });
+                    cloud = ui
+                        .add_enabled(ready && !empty, egui::Button::new("Resumir na nuvem…"))
+                        .clicked();
                 }
             });
             if self.confirm {
@@ -104,7 +108,10 @@ impl Review {
             self.edit_template(ui, db)?;
         }
         if run {
-            self.launch(ui.ctx(), false);
+            self.launch(ui.ctx(), false, None);
+        } else if cloud {
+            self.preview(false, notes::selected_route()?)?;
+            return Ok(());
         }
         if !has_summary {
             return Ok(());

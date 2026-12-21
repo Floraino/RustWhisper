@@ -1,6 +1,9 @@
 use super::*;
-use anyhow::{Result, ensure};
+use crate::controller::Cancel;
+use anyhow::{Context, Result, ensure};
+use preview::Pending;
 use rustwhisper::{
+    cloud::{Route, chat::complete},
     correction::{meeting_chat, minutes},
     history::{
         History,
@@ -8,6 +11,7 @@ use rustwhisper::{
     },
 };
 
+mod preview;
 mod speech;
 mod summary;
 #[cfg(test)]
@@ -33,11 +37,13 @@ pub(in crate::ui) struct Review {
     scroll: bool,
     rename: Option<(usize, String)>,
     job: Option<Job>,
+    preview: Option<Pending>,
 }
 
 struct Job {
     id: i64,
     state: &'static str,
+    cancel: Option<Cancel>,
     result: mpsc::Receiver<(String, String, Result<Output>)>,
 }
 enum Output {
@@ -92,14 +98,17 @@ impl Review {
         self.rename = None;
     }
 
-    fn launch(&mut self, ctx: &egui::Context, question: bool) {
+    fn launch(&mut self, ctx: &egui::Context, question: bool, cloud: Option<Pending>) {
         let Some(record) = &self.record else { return };
-        if self.busy() {
+        if self.busy() || self.preview.is_some() {
             return;
         }
         let (send, result) = mpsc::channel();
+        let cancel = Cancel::default();
+        let flag = cancel.0.clone();
         self.job = Some(Job {
             id: record.note.id,
+            cancel: cloud.is_some().then_some(cancel),
             state: if question {
                 "Conferindo as falas…"
             } else {
@@ -121,7 +130,9 @@ impl Review {
             .map(|t| t.1.clone())
             .unwrap_or_default();
         std::thread::spawn(move || {
-            let reply = if question {
+            let reply = if let Some(pending) = cloud {
+                pending.send(query, template, &flag)
+            } else if question {
                 meeting_chat::ask(&query, &transcript, &notes, &summary)
                     .map(|a| Output::Question(query, a))
             } else {
@@ -243,6 +254,13 @@ impl Panel {
             }
             return;
         }
+        let db = self.notes.db.as_ref().unwrap();
+        if review.preview.is_some() {
+            if let Err(e) = review.review_cloud(ui, db) {
+                self.notify(e.to_string());
+            }
+            return;
+        }
         if let Some(i) = preferences::selector(
             ui,
             "meeting-review",
@@ -256,6 +274,7 @@ impl Panel {
         ui.add_space(16.);
         let analyzing = self.live.analyzing.contains(&id);
         if analyzing || review.busy() {
+            let mut cancel = false;
             ui.horizontal_wrapped(|ui| {
                 ui.spinner();
                 ui.label(if analyzing {
@@ -267,7 +286,15 @@ impl Panel {
                 } else {
                     "Terminando outra reunião…"
                 });
+                if review.job.as_ref().is_some_and(|j| j.cancel.is_some()) {
+                    cancel = ui.button("Interromper envio").clicked();
+                }
             });
+            if cancel {
+                review.job = None;
+                self.notify("O serviço pode já ter recebido parte do texto.");
+                return;
+            }
             ui.add_space(10.);
         }
         if self.controller.desktop.motion
@@ -280,7 +307,6 @@ impl Panel {
                 ui.ctx().request_repaint();
             }
         }
-        let db = self.notes.db.as_ref().unwrap();
         let ready = !analyzing && !review.busy();
         let output = match review.tab {
             0 => review.summary(ui, db, ready, self.live.correction_available),

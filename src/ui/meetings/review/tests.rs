@@ -1,4 +1,37 @@
 use super::*;
+
+#[test]
+fn meeting_preview_is_single_use_and_bound_to_question_speaker_and_instructions() -> Result<()> {
+    let mut db = History::open(std::path::Path::new(":memory:"))?;
+    let id = db.begin_meeting("Bosque", None, 0)?;
+    db.meeting_chunk(id, 2, 0, Channel::Pc, "Iniciar caminhada", &[])?;
+    db.end_meeting(id, 3, false)?;
+    db.put_template("Trilha", "Quem participou?")?;
+    let mut review = Review::default();
+    review.open(&db, id)?;
+    let route = Route::RouterFree;
+    review.question = "Quando começa a caminhada?".into();
+    assert!(review.confirm(&db, Some(route)).is_err());
+    review.preview(true, route)?;
+    assert!(!review.busy());
+    review.question = "Onde começa a caminhada?".into();
+    assert!(review.confirm(&db, Some(route)).is_err());
+    review.preview(true, route)?;
+    assert!(review.confirm(&db, Some(Route::GroqFree)).is_err());
+    review.preview(true, route)?;
+    review.confirm(&db, Some(route))?;
+    assert!(review.confirm(&db, Some(route)).is_err());
+    review.template = "Trilha".into();
+    review.preview(false, route)?;
+    db.put_template("Trilha", "Quais eram as tarefas?")?;
+    assert!(review.confirm(&db, Some(route)).is_err());
+    review.preview(true, route)?;
+    db.speakers(id, &["Lia".into()])?;
+    assert!(review.confirm(&db, Some(route)).is_err());
+    assert!(db.questions(id)?.is_empty() && db.insight(id)?.summary.is_empty());
+    Ok(())
+}
+
 #[test]
 fn late_summary_cannot_overwrite_names_or_another_meeting() -> Result<()> {
     let mut db = History::open(std::path::Path::new(":memory:"))?;
@@ -11,6 +44,7 @@ fn late_summary_cannot_overwrite_names_or_another_meeting() -> Result<()> {
     review.job = Some(Job {
         id,
         state: "",
+        cancel: None,
         result,
     });
     let other = db.begin_meeting("Rio", None, 0)?;

@@ -1,6 +1,21 @@
 use super::*;
 use Action::*;
 
+#[test]
+fn cloud_note_shares_only_the_body_and_cannot_complete_tasks() -> Result<()> {
+    let body = "- [ ] Preparar o chá";
+    let messages = messages(Organize, body)?;
+    assert_eq!(messages[1], json!({"role":"user", "content":body}));
+    assert!(messages[0]["content"].as_str().unwrap().contains("JSON"));
+    assert_eq!(
+        parse(body, r#"{"texto":"- [ ] Preparar chá"}"#)?,
+        "- [ ] Preparar chá"
+    );
+    assert!(parse(body, r#"{"texto":"- [x] Preparar chá"}"#).is_err());
+    assert!(parse(body, r#"{"texto":"chá","ação":"apagar"}"#).is_err());
+    Ok(())
+}
+
 fn answer(text: &str) -> Value {
     json!({
         "model": MODEL, "done": true, "done_reason": "stop",

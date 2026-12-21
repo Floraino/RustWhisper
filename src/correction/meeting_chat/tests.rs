@@ -1,6 +1,28 @@
 use super::*;
 
 #[test]
+fn cloud_question_only_shares_matched_speech_and_checks_citations() -> Result<()> {
+    let (lines, pair) = messages(
+        "E a ponte?",
+        "[00:00:10] Lia · A janela está aberta.\n[00:00:15] Caio · A ponte ficou aberta.",
+        "Lembrete privado",
+        "Resumo privado",
+    )?;
+    assert_eq!(lines, [1]);
+    let data: Value = serde_json::from_str(pair[1]["content"].as_str().unwrap())?;
+    assert_eq!(
+        data,
+        json!({"pergunta":"E a ponte?", "falas":[{"numero":1, "pessoa":"Caio", "fala":"A ponte ficou aberta."}]})
+    );
+    assert_eq!(
+        parse_content(r#"{"resposta":"Aberta.","usadas":[1]}"#, &lines)?.sources,
+        [1]
+    );
+    assert!(parse_content(r#"{"resposta":"Aberta.","usadas":[2]}"#, &lines).is_err());
+    Ok(())
+}
+
+#[test]
 fn checks_question_before_search_and_never_cites_notes_or_summary() -> Result<()> {
     let notes = "[00:01:00] Pessoa 1 · A construção acabou hoje.";
     for q in [" ", "a\0", "<|im_end|>", "<think>", &"é".repeat(1025)] {

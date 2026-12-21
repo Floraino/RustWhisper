@@ -1,5 +1,60 @@
 use super::*;
 
+impl Preview {
+    pub(in crate::ui) fn show(&self, ui: &mut Ui, name: &str, question: bool) -> Option<bool> {
+        ui.label(title(name, 18.));
+        ui.label(format!("Destino · {}", self.route.label()));
+        ui.label(self.route.detail());
+        if !self.route.free() {
+            ui.label("O serviço pode cobrar por cada parte enviada.");
+        }
+        if self.messages.len() > 1 {
+            ui.label(format!(
+                "O texto será enviado em {} partes, com as mesmas instruções.",
+                self.messages.len()
+            ));
+        }
+        let mut choice = None;
+        ui.horizontal_wrapped(|ui| {
+            if ui.button("Cancelar").clicked() {
+                choice = Some(false);
+            }
+            if ui.button("Confirmar envio").clicked() {
+                choice = Some(true);
+            }
+        });
+        line(ui);
+        egui::ScrollArea::vertical()
+            .id_salt(("preview", self.id, name))
+            .max_height(ui.available_height().min(430.))
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.strong("Instruções");
+                ui.label(self.messages[0][0]["content"].as_str().unwrap());
+                for (index, pair) in self.messages.iter().enumerate() {
+                    line(ui);
+                    if self.messages.len() > 1 {
+                        ui.strong(format!("Parte {}", index + 1));
+                    }
+                    let text = pair[1]["content"].as_str().unwrap();
+                    if question && let Ok(data) = serde_json::from_str::<serde_json::Value>(text) {
+                        ui.strong(data["pergunta"].as_str().unwrap());
+                        for speech in data["falas"].as_array().unwrap() {
+                            ui.label(format!(
+                                "{} · {}",
+                                speech["pessoa"].as_str().unwrap(),
+                                speech["fala"].as_str().unwrap()
+                            ));
+                        }
+                    } else {
+                        ui.label(text);
+                    }
+                }
+            });
+        choice
+    }
+}
+
 impl Panel {
     pub(in crate::ui) fn notebook(&mut self, ui: &mut Ui) {
         ui.visuals_mut().selection.bg_fill = selected(ui);
@@ -27,6 +82,26 @@ impl Panel {
                 self.recorder(ui);
             });
             return;
+        }
+        if let Some(preview) = &self.notes.preview {
+            match preview.show(ui, "Confira a nota antes de enviar", false) {
+                Some(true) => match Route::selected().and_then(|r| self.notes.confirm(r)) {
+                    Ok(p) => self.notes.ask(Request::Confirmed(p), ui.ctx()),
+                    Err(e) => {
+                        self.notes.preview = None;
+                        self.notes.ai_error = Some(e.to_string());
+                    }
+                },
+                Some(false) => self.notes.preview = None,
+                None => {}
+            }
+            return;
+        }
+        if let Some(error) = &self.notes.ai_error {
+            ui.colored_label(ui.visuals().error_fg_color, error);
+            if ui.small_button("Fechar aviso").clicked() {
+                self.notes.ai_error = None;
+            }
         }
         let compact = ui.available_width() < 690.;
         let mut import = false;
@@ -286,38 +361,53 @@ impl Notebook {
                     ui.selectable_value(&mut self.tab, idx, label);
                 }
             }
-            if self.job.is_some() {
+            if let Some(job) = &self.job {
                 ui.spinner();
-                ui.label("Processando no dispositivo…");
+                if job.cancel.is_some() {
+                    ui.label("Aguardando o serviço…");
+                    if ui.button("Interromper").clicked() {
+                        self.job = None;
+                        self.ai_error = Some("O serviço pode já ter recebido a nota.".into());
+                    }
+                } else {
+                    ui.label("Processando no dispositivo…");
+                }
             } else {
-                ui.menu_button("IA local", |ui| {
-                    ui.label("Qwen3 4B  ·  Até 8 KB");
-                    if !ai_ready {
-                        ui.label("Modelo local indisponível.");
-                    }
-                    if n.body.len() > 8192 {
-                        ui.label("Encurte a nota para usar a IA.");
-                    }
-                    if !n.suggestion.is_empty() {
-                        ui.label("O resultado substitui a sugestão anterior.");
-                    }
-                    for (label, action) in [
-                        ("Resumir", ai::Action::Summarize),
-                        ("Organizar em tópicos", ai::Action::Organize),
-                        ("Melhorar o texto", ai::Action::Improve),
-                    ] {
-                        if ui
-                            .add_enabled(
-                                ai_ready && !n.body.trim().is_empty() && n.body.len() <= 8192,
-                                egui::Button::new(label),
-                            )
-                            .clicked()
-                        {
-                            ask = Some(action);
-                            ui.close();
+                for (name, cloud) in [("IA local", false), ("IA na nuvem", true)] {
+                    ui.menu_button(name, |ui| {
+                        ui.label(if cloud {
+                            "Confira a prévia antes de enviar."
+                        } else if ai_ready {
+                            "Qwen3 4B  ·  Até 8 KiB"
+                        } else {
+                            "Modelo local indisponível."
+                        });
+                        if n.body.len() > 8192 {
+                            ui.label("Encurte a nota para até 8 KiB.");
                         }
-                    }
-                });
+                        if !n.suggestion.is_empty() {
+                            ui.label("O resultado substitui a sugestão anterior.");
+                        }
+                        for (label, action) in [
+                            ("Resumir", ai::Action::Summarize),
+                            ("Organizar em tópicos", ai::Action::Organize),
+                            ("Melhorar o texto", ai::Action::Improve),
+                        ] {
+                            if ui
+                                .add_enabled(
+                                    (cloud || ai_ready)
+                                        && !n.body.trim().is_empty()
+                                        && n.body.len() <= 8192,
+                                    egui::Button::new(label),
+                                )
+                                .clicked()
+                            {
+                                ask = Some((action, cloud));
+                                ui.close();
+                            }
+                        }
+                    });
+                }
             }
         });
         line(ui);
@@ -359,8 +449,15 @@ impl Notebook {
             self.changed();
             ui.ctx().request_repaint();
         }
-        if let Some(action) = ask {
-            self.ask(action, ui.ctx());
+        if let Some((action, cloud)) = ask {
+            if cloud {
+                self.ai_error = selected_route()
+                    .and_then(|r| self.preview(action, r))
+                    .err()
+                    .map(|e| e.to_string());
+            } else {
+                self.ask(Request::Local(action), ui.ctx());
+            }
         }
         start
     }
