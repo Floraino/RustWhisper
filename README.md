@@ -1,6 +1,6 @@
 # RustWhisper
 
-A prévia 0.9.0 para Windows 11 reúne as fases 01 a 12. Por padrão, o reconhecimento é local e em português. Use a bolinha ou o atalho para iniciar. A fala ambiente sozinha não liga o microfone.
+A prévia 0.10.0 para Windows 11 reúne as fases 01 a 13. Por padrão, o reconhecimento é local e em português. Use a bolinha ou o atalho para iniciar. A fala ambiente sozinha não liga o microfone.
 
 ## Primeiro teste
 
@@ -88,6 +88,22 @@ A lista traz horários e títulos dos próximos sete dias e atualiza a cada 15 m
 4. Escolha **Geral**, **Individual**, **Diária**, **Vendas** ou **Entrevista**. Em **+ Modelo**, salve instruções pessoais de até 2 KiB. Clique em **Gerar resumo**, confira o resultado e marque as ações concluídas. Gerar de novo pede confirmação e substitui as marcações. O texto gerado fica separado da nota. Alterar nomes ou anotações pode deixar o resumo desatualizado.
 5. Em **Perguntar**, faça uma pergunta completa sobre o que foi dito. Clique em um horário da resposta para ir ao trecho original. Cada pergunta usa uma seleção de até 20 trechos, com até oito referências na resposta. Anotações e resumo ajudam a escolher falas. Só as falas servem de fonte. A busca pode deixar trechos de fora. Confira as respostas antigas depois de editar nomes. Use **Limpar perguntas** para excluir todas as perguntas e respostas da reunião, inclusive as que não aparecem entre as 50 mais recentes.
 6. O resumo e as perguntas da reunião usam o Qwen3 4B local. Nunca enviam a transcrição à nuvem. Cada pergunta aceita até 2 KiB. Para o resumo, as falas e as anotações juntas aceitam até 256 KiB. O modelo trabalha em partes e pode errar, repetir ou perder relações entre elas. A geração espera até cinco minutos e uma falha mantém o resumo anterior. Confira sempre os prazos e responsáveis nas falas. Excluir a nota apaga também a reunião, os trechos guardados, as atribuições, o resumo e as perguntas da reunião. Conversas do Chat geral têm opção separada de exclusão.
+
+## Backup e restauração
+
+1. Termine o ditado ou reunião e aguarde a análise das vozes. Abra **Configurações → Privacidade e dados**. Em janelas estreitas, a aba se chama **Dados**.
+2. Em **Criar backup**, escolha se quer incluir gravações. Digite e repita uma senha de 8 a 256 caracteres. Use uma frase longa e única e guarde a senha separadamente. **Se perder a senha, não será possível abrir o arquivo.**
+3. Clique em **Salvar backup…** e escolha um nome novo. Aguarde a confirmação da verificação. Guarde o arquivo `.rwb` em outro dispositivo para ter uma cópia caso o PC falhe. Uma pasta sincronizada poderá enviar o arquivo ao serviço que você usa.
+4. No computador de destino com o RustWhisper instalado, salve seus rascunhos. Em **Restaurar → Escolher backup…**, selecione o arquivo, digite a senha e clique em **Ver prévia**. Compare os números. Você pode cancelar aqui.
+5. Para **substituir todo o histórico** do destino, marque a confirmação e clique em **Substituir dados**. O aplicativo verifica uma cópia dos dados anteriores antes de efetuar a troca. Se houver alterações desde a prévia, abra uma nova prévia. Ao terminar, use **Sair do RustWhisper** e abra de novo.
+
+Para desfazer a troca, restaure o arquivo `Antes-de-restaurar-…rwb` em `%LOCALAPPDATA%\RustWhisper\backups` usando a mesma senha da restauração. O botão **Copiar caminho** ajuda a localizá-lo.
+
+O arquivo inclui ditados e originais, estatísticas, pastas e notas, conversas e fontes, dicionário, reuniões, tarefas, resumos, perguntas, modelos pessoais, tema, posição da bolinha, atalho, modo de ditado e tempo de repouso. A conta de nuvem, chaves, calendários, permissões, detecção de reuniões, retenção, correção local e escolha de motor continuam como estavam no destino. Instale os modelos de IA nesse PC se precisar.
+
+**Atenção aos áudios.** O backup manual começa sem gravações. A cópia automática antes da troca inclui as gravações vigentes do destino. Restaurar preserva os vencimentos e ignora os áudios já vencidos. Os próprios arquivos de backup continuam com o que continham quando foram criados. Apague as cópias antigas quando não precisar mais delas.
+
+O formato desta versão aceita até 512 MiB para textos e estrutura dos registros, 64 MiB por campo de texto e 250 mil falas por reunião. Pode haver limites menores no editor. O áudio é lido uma gravação por vez. Reserve espaço para o perfil, a cópia e a restauração.
 
 ## Onde ficam os dados
 
