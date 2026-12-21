@@ -5,6 +5,7 @@ use rusqlite::{Connection, params};
 use std::path::Path;
 
 pub mod chats;
+pub mod insights;
 pub mod meetings;
 pub mod notes;
 pub mod openwhispr;
@@ -59,6 +60,7 @@ impl History {
         history.init_notes()?;
         history.init_chats()?;
         history.init_meetings()?;
+        history.init_insights()?;
         history.init_vocabulary()?;
         history.init_recordings()?;
         Ok(history)
