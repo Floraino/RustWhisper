@@ -1,8 +1,8 @@
 # RustWhisper
 
-A prévia 0.12.0 para Windows 11 inicia no modo econômico. Por padrão, o reconhecimento é local e em português. Use a bolinha ou o atalho para iniciar. A fala ambiente sozinha não liga o microfone.
+A prévia 0.13.0 para Windows 11 inicia no modo econômico. Por padrão, o reconhecimento é local e em português. Use a bolinha ou o atalho para iniciar. A fala ambiente sozinha não liga o microfone.
 
-A [prévia 0.12.0 para Mac](MACOS.md) inclui o código e o instalador local. A compilação no aparelho e o teste de microfone, janela, Globo/Fn, colagem e reuniões ainda estão pendentes.
+A [prévia 0.13.0 para Mac](MACOS.md) inclui o código e o instalador local. A compilação no aparelho e o teste de microfone, janela, Globo/Fn, colagem, arquivos e reuniões ainda estão pendentes.
 
 ## Primeiro teste
 
@@ -68,6 +68,13 @@ Se a nuvem falhar, o aplicativo tenta terminar com o modelo local. Para desativa
 4. **Ctrl+K** pesquisa notas, transcrições e ditados, mesmo sem acentos. Use **Ctrl+F** se Ctrl+K estiver reservado para ditado. Em **IA local** ou **IA na nuvem**, escolha **Resumir**, **Organizar em tópicos** ou **Melhorar o texto**. As duas opções aceitam até 8 KiB. A nuvem exige que você confira o destino e o texto antes de enviar. Revise o resultado na aba **Sugestão da IA**. A próxima sugestão substitui apenas a anterior.
 5. Para importar, encerre o OpenWhispr pela bandeja. Em **Notas → Importar do OpenWhispr**, clique em **Conferir neste PC** ou escolha o arquivo `transcriptions.db` do OpenWhispr 1.12.7. Se usar um arquivo copiado, faça a cópia depois de encerrar o programa. O RustWhisper cria uma cópia temporária em memória e mostra as quantidades e exemplos. Você pode cancelar. Apenas **Confirmar importação** grava os itens.
 6. A importação considera uma área pessoal identificável. Contas ou áreas ambíguas bloqueiam a leitura. Registros apagados, compartilhados, incompletos ou de autoria incerta podem ficar de fora. Limites de 512 MiB no arquivo, 100 mil registros e 64 MiB de textos. As datas usam o horário local. Áudios, contas, chaves e estatísticas ficam de fora. Repetir traz registros novos, preserva suas edições e não restaura textos já importados e apagados.
+
+## Transcrever arquivos em Notas
+
+1. Abra **Notas**, selecione a pasta desejada e use **Transcrever arquivo…** ou arraste um arquivo para essa página. Escolha um WAV, MP3, M4A, OGG/Opus, MP4, MOV ou WebM com áudio compatível e até duas horas. Cada vídeo precisa ter uma faixa de áudio que o aplicativo consiga ler.
+2. O Whisper usa o modelo local escolhido em **Configurações → Voz**. O app lê trechos de 20 segundos e dá prioridade ao ditado e às reuniões. Você pode navegar pelo painel ou usar **Cancelar transcrição** antes de salvar. Vídeo sem áudio, silêncio e erros de leitura detectados geram um aviso. Um arquivo já cortado pode terminar sem erro quando o contêiner não informa a duração esperada.
+3. Ao aparecer **Transcrição salva**, clique em **Abrir nota**. Você pode editar o texto, pesquisar na biblioteca e consultar o conteúdo no chat. Os horários indicam o início aproximado de cada trecho. Em MP4 e MOV com cortes definidos por metadados, os horários podem divergir do vídeo.
+4. O RustWhisper abre o arquivo escolhido para leitura. Guarda só a nota e usa o modelo de voz no seu dispositivo. Antes de escolher o arquivo, deixe-o disponível offline se a pasta vier de um serviço de sincronização.
 
 ## Chat com fontes
 

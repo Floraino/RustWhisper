@@ -1,6 +1,6 @@
-# RustWhisper 0.12.0 no Mac
+# RustWhisper 0.13.0 no Mac
 
-Esta é a primeira prévia para teste. O pacote inclui o código e o instalador. O próprio Mac cria e assina o aplicativo para uso pessoal. A compilação no Mac ainda precisa de confirmação.
+O pacote inclui o código e o instalador. O próprio Mac cria e assina o aplicativo para uso pessoal. A compilação no Mac ainda precisa de confirmação.
 
 ## Instalar
 
@@ -10,7 +10,7 @@ Use um Mac com chip M1 ou posterior, macOS 14.2 ou mais recente e o Terminal nat
 2. Abra o Terminal e execute os comandos abaixo. O primeiro entra na pasta. O segundo prepara o app com o Whisper em português, separação de vozes e chat local. Para instalar só o ditado e as funções que dispensam o Qwen e a identificação de vozes, retire `--completo`.
 
 ```sh
-cd ~/Downloads/RustWhisper-0.12.0
+cd ~/Downloads/RustWhisper-0.13.0
 python3 scripts/setup_macos.py --completo
 ```
 
@@ -26,6 +26,7 @@ O app usa `~/Library/Application Support/RustWhisper` para dados e modelos. Os a
 4. Arraste a bolinha para os quatro cantos. O X do painel deve manter o controle visível. Reabra pelo menu na barra superior. Confira os temas, a animação e a opção de iniciar com o sistema. Autorize em Itens de Início se o Mac pedir.
 5. Abra uma chamada de teste autorizada. O uso externo do microfone é uma pista, inclusive se for outro tipo de app. O convite pode aparecer sem gravar. Abra **Reuniões** pelo menu se não houver convite. Só clique em **Iniciar** com consentimento dos participantes. O som da saída pode incluir outros apps. Libere o áudio do sistema quando solicitado e, se necessário, reabra e tente de novo. Observe os dois medidores, teste silenciar cada fonte, finalize e confira a nota. Em saídas com vários fluxos, só o primeiro é usado.
 6. Teste um resumo e uma pergunta sobre uma nota fictícia. Encerre pelo menu e confira que o Ollama privado foi encerrado. Um encerramento forçado do sistema pode impedir a limpeza.
+7. Reabra e vá a **Notas → Transcrever arquivo**. Escolha um áudio curto e arraste um vídeo de teste. Confira se a nota tem título e horários. Teste também cancelar antes de salvar. [Guia de mídia](README.md#transcrever-arquivos-em-notas).
 
 ## Transferir os dados
 
