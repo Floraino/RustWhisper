@@ -40,7 +40,7 @@ impl Default for Settings {
 }
 
 impl Settings {
-    fn db() -> Result<Connection> {
+    pub(crate) fn db() -> Result<Connection> {
         let root = engine::data_dir()?;
         std::fs::create_dir_all(&root)?;
         Ok(Connection::open(root.join("history.sqlite3"))?)
@@ -119,6 +119,23 @@ impl Settings {
         )? {
             db.execute_batch("ALTER TABLE settings ADD COLUMN detect INTEGER NOT NULL DEFAULT 1")?;
         }
+        // As permissões da versão antiga não valem para o modo econômico.
+        if !db.table_exists(None, "text_policy")? {
+            let tx = db
+                .is_autocommit()
+                .then(|| db.unchecked_transaction())
+                .transpose()?;
+            db.execute_batch(
+                "CREATE TABLE text_policy (
+                    id INTEGER PRIMARY KEY CHECK(id=1), route TEXT NOT NULL,
+                    automatic INTEGER NOT NULL CHECK(automatic IN (0,1)), binding BLOB NOT NULL
+                );
+                UPDATE settings SET correct=0,provider='';",
+            )?;
+            if let Some(tx) = tx {
+                tx.commit()?;
+            }
+        }
         let row = db
             .query_row(
                 "SELECT shortcut,hold,x,y,dark,correct,model,idle,retention,provider,detect FROM settings WHERE id=1",
@@ -194,6 +211,24 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn upgrade_keeps_preferences_but_stops_automatic_qwen_and_audio_upload_once() -> Result<()> {
+        let db = Connection::open_in_memory()?;
+        db.execute_batch("CREATE TABLE settings(id INTEGER PRIMARY KEY,shortcut INTEGER,hold INTEGER,x REAL,y REAL,dark INTEGER,correct INTEGER,model TEXT,idle INTEGER,retention INTEGER,provider TEXT,detect INTEGER)")?;
+        db.execute(
+            "INSERT INTO settings VALUES(1,?1,1,1,0,0,1,'tiny',15,14,'groq',0)",
+            [Shortcut::default().code()],
+        )?;
+        let mut cfg = Settings::read(&db)?;
+        assert_eq!(cfg.provider, None);
+        assert!(!cfg.correct && cfg.hold && !cfg.dark && !cfg.detect);
+        assert_eq!((cfg.model.id, cfg.idle, cfg.retention), ("tiny", 15, 14));
+        cfg.correct = true;
+        cfg.write(&db)?;
+        assert_eq!(Settings::read(&db)?, cfg);
+        Ok(())
+    }
 
     #[test]
     fn phase_13_shortcuts_keep_their_wire_format() -> Result<()> {
