@@ -20,9 +20,9 @@ pub(super) fn database() -> anyhow::Result<History> {
 
 #[derive(Default)]
 pub(super) struct Notebook {
-    db: Option<History>,
-    folders: Vec<Folder>,
-    list: Vec<Summary>,
+    pub(super) db: Option<History>,
+    pub(super) folders: Vec<Folder>,
+    pub(super) list: Vec<Summary>,
     current: Option<Note>,
     dirty: Option<Instant>,
     save_failed: bool,
@@ -32,6 +32,7 @@ pub(super) struct Notebook {
     new_folder: Option<library::FolderEdit>,
     remove: bool,
     remove_chats: bool,
+    ask_chat: bool,
     tab: usize,
     focus: bool,
     job: Option<Job>,

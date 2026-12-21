@@ -21,3 +21,37 @@ fn a_late_spoken_question_cannot_land_in_the_next_chat() {
     assert!(!chat.accept_voice(field, "Antes?"));
     assert_eq!(chat.draft, "");
 }
+#[test]
+fn chat_enter_submits_and_shift_enter_keeps_editing() {
+    use egui::{Event, Key, Modifiers, RawInput};
+    let ctx = egui::Context::default();
+    fonts(&ctx);
+    apply(&ctx, true, false);
+    let mut chat = chat::Chat::default();
+    chat.new_chat();
+    chat.draft = "Quando?".into();
+    let mut press = |modifiers: Option<Modifiers>| {
+        let mut input = RawInput::default();
+        if let Some(m) = modifiers {
+            input.modifiers = m;
+            input.events.push(Event::Key {
+                key: Key::Enter,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: m,
+            });
+        }
+        let mut send = false;
+        let _ = ctx.run(input, |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                send |= chat.editor(ui);
+            });
+        });
+        send
+    };
+    assert!(!press(None));
+    assert!(!press(Some(Modifiers::SHIFT)));
+    assert!(press(Some(Modifiers::NONE)));
+    assert!(chat.draft.contains('\n'));
+}

@@ -149,7 +149,7 @@ impl Panel {
             search: Default::default(),
             dictionary: Default::default(),
             notes: Default::default(),
-            chat: Default::default(),
+            chat: chat::Chat::default(),
             transfer: Default::default(),
             catalog: Default::default(),
             comparison: None,
@@ -220,6 +220,9 @@ impl Panel {
     }
 
     fn receive(&mut self, ctx: &egui::Context) {
+        if self.page != Page::Chat {
+            self.chat.leave();
+        }
         self.poll_download();
         self.notes.poll(ctx);
         let live = self.controller.live.lock().unwrap().clone();
@@ -280,6 +283,7 @@ impl Panel {
                     }
                 }
                 Update::History(entries, stats) => {
+                    self.chat.stale = true;
                     self.entries = entries;
                     self.stats = stats;
                     self.offset = 0;
@@ -505,6 +509,8 @@ impl eframe::App for Panel {
                 self.open(Dialog::None);
             } else if self.live.stage != Stage::Idle {
                 self.send(Action::Cancel);
+            } else if self.page == Page::Chat && self.chat.busy() {
+                self.chat.cancel();
             } else if self.page == Page::Dictionary {
                 self.dictionary.cancel();
             }

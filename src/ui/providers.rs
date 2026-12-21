@@ -43,17 +43,17 @@ impl Panel {
             return;
         }
         ui.add_space(12.);
-        let future = selected == Provider::OpenRouter;
+        let chat_only = selected == Provider::OpenRouter;
         let model = match selected {
             Provider::Groq => "Whisper Large V3 Turbo",
             Provider::OpenAI => "GPT Transcribe",
-            Provider::OpenRouter => "Chat futuro",
+            Provider::OpenRouter => "Chat com OpenRouter",
         };
         ui.label(title(model, 15.));
-        if future {
+        if chat_only {
             preferences::hint(
                 ui,
-                "Você pode guardar uma chave para o chat. O OpenRouter não recebe áudio.",
+                "No chat, cada envio pede confirmação. O OpenRouter encaminha a pergunta e os trechos à OpenAI. O áudio permanece no PC.",
             );
         } else {
             preferences::hint(
@@ -126,7 +126,7 @@ impl Panel {
                 };
             }
             if saved && !typed && !self.cloud.removing {
-                if !future && {
+                if !chat_only && {
                     let (rect, _) = ui.allocate_exact_size(vec2(138., 34.), egui::Sense::hover());
                     primary(ui, rect, &format!("Ativar {}", selected.name()))
                 } {

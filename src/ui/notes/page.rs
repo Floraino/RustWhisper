@@ -118,6 +118,13 @@ impl Panel {
                 );
             });
         });
+        if std::mem::take(&mut self.notes.ask_chat)
+            && self.notes.save()
+            && let Some(id) = self.notes.id()
+        {
+            self.chat.ask_about(id);
+            self.page = Page::Chat;
+        }
         if let Some(id) = start
             && self.notes.save()
         {
@@ -179,6 +186,13 @@ impl Notebook {
                 .clicked()
             {
                 start = Some(id);
+            }
+            if ui
+                .add_enabled(idle, egui::Button::new("Perguntar"))
+                .on_hover_text("Abrir o chat sobre esta nota")
+                .clicked()
+            {
+                self.ask_chat = true;
             }
             if ui.button("Excluir").clicked() {
                 self.remove_chats = false;
