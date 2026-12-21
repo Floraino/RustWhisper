@@ -4,6 +4,7 @@ use rusqlite::{Connection, params};
 use std::path::Path;
 
 mod stats;
+pub mod vocabulary;
 pub use stats::{Day, Stats};
 
 pub struct History(Connection);
@@ -46,7 +47,9 @@ impl History {
         )? {
             db.execute_batch("ALTER TABLE dictations ADD COLUMN original TEXT")?;
         }
-        Ok(Self(db))
+        let history = Self(db);
+        history.init_vocabulary()?;
+        Ok(history)
     }
 
     pub fn save(&mut self, text: &str, duration_ms: u64) -> Result<()> {
