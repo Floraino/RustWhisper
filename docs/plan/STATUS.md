@@ -16,8 +16,11 @@
 | [12 — Inteligência de reuniões](12-inteligencia/REVIEW.md) | Prévia 0.9.0 instalada | Avanço solicitado. Sem retorno do teste manual [da chamada](../../README.md#reuniões) e [da revisão da reunião](../../README.md#depois-da-reunião) |
 | [13 — Backup e restauração](13-backup/REVIEW.md) | Prévia 0.10.0 instalada | Avanço solicitado. Sem retorno do teste manual da [prévia de backup](../../README.md#backup-e-restauração) |
 | [14 — macOS](14-macos/REVIEW.md) | Prévia 0.11.0 em código, teste físico pendente | Checkpoint 13–14. [Montar no Mac e testar ditado, chamada e backup nos dois sentidos](../../MACOS.md) |
+| Memória do Qwen3 4B no Windows | Liberação automática observada | Para evitar carregar o Qwen no ditado, desativar a opção de [correção com IA local](../../README.md#dicionário-e-atalhos-de-voz) |
 
 ## Log
+
+- 2026-12-21 — O Ollama do RustWhisper identificou apenas `qwen3:4b` em `/api/ps`. Com ele carregado, o Windows mediu 1.452, 566 e 432 MiB de RAM privada residente em três leituras do `llama-server`, com 3.164 MiB de memória dedicada da GPU. Após o [prazo de cinco minutos](../../src/correction.rs#L143), a lista ficou vazia e o processo encerrou. O motor de voz também já havia encerrado. Restaram 24,7 MiB de RAM privada no RustWhisper e 13,5 MiB no Ollama. Medições pontuais, sem acesso ao conteúdo, mudança de configuração ou chamada de IA externa.
 
 - 2026-12-21 — Fase 14 integrada e ZIP pessoal verificado. Passaram 315 testes Rust em Windows, 13 de lógica Mac isolada e 3 do instalador. Compilação do motor no Windows e testes de protocolo aprovados. Conferência de tipos para Apple Silicon sem compilar as bibliotecas nativas. Aguardando instalação, permissões, uso real no Mac e ida e volta do backup. A instalação do Windows não mudou. [Resultados e limites](14-macos/REVIEW.md).
 
