@@ -19,6 +19,16 @@ impl Panel {
             ui.label("Confira os avisos no painel e copie os textos não salvos antes de reabrir o aplicativo.");
             return;
         }
+        if self.backup.preview.is_some() {
+            if self.downloading() {
+                ui.label("Para restaurar, aguarde o download do modelo ou cancele na aba Voz.");
+                return;
+            }
+            if self.meetings.connecting {
+                ui.label("Aguarde a atualização do calendário antes de restaurar.");
+                return;
+            }
+        }
         let panel = self.controller.desktop.panel;
         if let Some(task) = self
             .backup
@@ -81,6 +91,20 @@ impl Form {
         self.pending.is_some()
     }
 
+    pub(super) fn progress(&self, ctx: &egui::Context) {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            ui.add_space(ui.available_height() * 0.35);
+            ui.vertical_centered(|ui| {
+                if ui.style().animation_time > 0. {
+                    ui.add(egui::Spinner::new().size(32.).color(accent(ui)));
+                    ui.add_space(16.);
+                }
+                ui.label(title(self.pending.unwrap_or_default(), 17.));
+                preferences::hint(ui, "Aguarde a conclusão antes de sair.");
+            });
+        });
+    }
+
     pub(super) fn complete(&mut self, result: Result<Outcome, String>) {
         self.pending = None;
         self.confirmed = false;
@@ -132,13 +156,7 @@ impl Form {
         choose: impl Fn(bool) -> anyhow::Result<Option<PathBuf>>,
     ) -> Option<Task> {
         use preferences::{hint, selector, toggle};
-        if let Some(message) = self.pending {
-            ui.horizontal_wrapped(|ui| {
-                if ui.style().animation_time > 0. {
-                    ui.spinner();
-                }
-                ui.label(message);
-            });
+        if self.busy() {
             return None;
         }
         if let Some(preview) = &self.preview {

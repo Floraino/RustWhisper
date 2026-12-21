@@ -6,7 +6,8 @@ pub(crate) fn input_target(external: bool, foreground: bool, focused: i64) -> Op
     if external {
         return None;
     }
-    (foreground && focused != 0).then_some(focused)
+    // O seletor nativo pertence ao processo, mas tem outra janela em primeiro plano.
+    (focused == i64::MIN || (foreground && focused != 0)).then_some(focused)
 }
 
 impl Live {
@@ -40,6 +41,13 @@ pub(super) fn send_note(
         return updates.send(Update::IntoNote(id, text.to_owned())).is_ok();
     }
     false
+}
+
+#[test]
+fn backup_picker_blocks_the_voice_shortcut_but_external_editors_still_work() {
+    assert_eq!(input_target(false, false, i64::MIN), Some(i64::MIN));
+    assert_eq!(input_target(false, true, i64::MIN), Some(i64::MIN));
+    assert_eq!(input_target(true, false, i64::MIN), None);
 }
 
 #[test]

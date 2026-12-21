@@ -51,6 +51,10 @@ pub(super) struct Catalog {
 }
 
 impl Panel {
+    pub(super) fn downloading(&self) -> bool {
+        self.catalog.download.is_some()
+    }
+
     pub(super) fn poll_download(&mut self) {
         let Some(job) = &self.catalog.download else {
             return;

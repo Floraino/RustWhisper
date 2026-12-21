@@ -1,4 +1,3 @@
-
 use super::*;
 
 #[test]
@@ -76,4 +75,99 @@ fn keyboard_switch_clears_secrets_and_audio_opt_in() {
         });
     }
     assert!(form.restore && !form.audio && form.password.is_empty() && form.repeat.is_empty());
+}
+
+#[test]
+#[ignore = "Abre arquivos com o custo de produção em modo otimizado"]
+fn confirmation_is_required_and_cancel_does_not_write() -> anyhow::Result<()> {
+    use egui::{Event, PointerButton, RawInput, Shape};
+    use rustwhisper::history::History;
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path();
+    let mut db = History::open(":memory:".as_ref())?;
+    let path = root.join("perfil de exemplo.rwb");
+    let password = || Zeroizing::new("Frase de teste fictícia".to_owned());
+    db.backup(
+        Task::Create {
+            path: path.clone(),
+            password: password(),
+            audio: false,
+        },
+        root,
+    )?;
+    db.save("Este texto deve permanecer", 500)?;
+    for (width, dark) in [(392., false), (672., true)] {
+        let ctx = egui::Context::default();
+        fonts(&ctx);
+        apply(&ctx, dark, false);
+        let mut form = Form::default();
+        form.complete(Ok(db.backup(
+            Task::Preview {
+                path: path.clone(),
+                password: password(),
+            },
+            root,
+        )?));
+        let mut draw = |events| {
+            let mut task = None;
+            let output = ctx.run(
+                RawInput {
+                    events,
+                    ..Default::default()
+                },
+                |ctx| {
+                    egui::CentralPanel::default().show(ctx, |ui| {
+                        ui.vertical(|ui| {
+                            ui.set_width(width);
+                            if let Some(command) = form.show(ui, |_| panic!()) {
+                                task = Some(command);
+                            }
+                            assert!(
+                                ui.min_rect().width() <= width + 1.,
+                                "Largura {} para {width}",
+                                ui.min_rect().width()
+                            );
+                        });
+                    });
+                },
+            );
+            (output, task)
+        };
+        draw(vec![]);
+        let mut click = |text: &str| {
+            let (output, _) = draw(vec![]);
+            let pos = output
+                .shapes
+                .iter()
+                .find_map(|s| match &s.shape {
+                    Shape::Text(t) if t.galley.text().starts_with(text) => {
+                        Some(t.pos + vec2(6., 7.))
+                    }
+                    _ => None,
+                })
+                .unwrap_or_else(|| panic!("Controle não encontrado {text}"));
+            let event = |pressed| Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::NONE,
+            };
+            assert!(
+                draw(vec![Event::PointerMoved(pos), event(true)])
+                    .1
+                    .is_none()
+            );
+            draw(vec![event(false)]).1
+        };
+        assert!(click("Substituir dados").is_none());
+        assert!(click("Quero substituir").is_none());
+        if dark {
+            assert!(matches!(click("Substituir dados"), Some(Task::Restore(_))));
+        } else {
+            assert!(click("Cancelar").is_none());
+            assert!(form.preview.is_none() && !form.confirmed);
+        }
+        assert_eq!(db.recent()?[0].text, "Este texto deve permanecer");
+    }
+    Ok(())
 }

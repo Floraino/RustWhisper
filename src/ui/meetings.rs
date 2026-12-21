@@ -27,7 +27,7 @@ pub(super) struct Meetings {
     days: u32,
     transcript: String,
     links: [Zeroizing<String>; 2],
-    connecting: bool,
+    pub(super) connecting: bool,
     player: Player,
     playing: Option<i64>,
     clips: Option<i64>,

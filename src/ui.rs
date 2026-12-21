@@ -274,6 +274,9 @@ impl Panel {
         while let Ok(event) = self.controller.updates.try_recv() {
             match event {
                 Update::Backup(Ok(Outcome::Restored(safety))) => {
+                    self.controller.hotkey.take();
+                    self.controller.desktop.window.take();
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
                     self.restored = Some(safety);
                     self.backup = Default::default();
                     return;
@@ -536,8 +539,12 @@ impl eframe::App for Panel {
             backup::finished(ctx, path);
             return;
         }
-        if self.backup.busy() && ctx.input(|i| i.viewport().close_requested()) {
-            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+        if self.backup.busy() {
+            if ctx.input(|i| i.viewport().close_requested()) {
+                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            }
+            // O histórico pode estar bloqueado para escrita. Evite consultas das páginas ao fundo.
+            self.backup.progress(ctx);
             return;
         }
         if self.live.stage == Stage::Idle
