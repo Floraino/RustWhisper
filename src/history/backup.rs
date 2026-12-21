@@ -3,6 +3,10 @@ use zeroize::Zeroizing;
 
 mod archive;
 mod rows;
+#[cfg(all(test, windows))]
+mod tests;
+#[cfg(windows)]
+mod transfer;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct Counts {
@@ -21,6 +25,7 @@ pub struct Preview {
     pub path: PathBuf,
     password: Zeroizing<String>,
     digest: [u8; 32],
+    revision: (u64, i64),
 }
 
 pub enum Task {

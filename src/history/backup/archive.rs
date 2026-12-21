@@ -15,6 +15,7 @@ pub(super) fn write(
     path: &Path,
     password: &str,
     encode: impl FnOnce(&mut dyn Write) -> Result<()>,
+    verify: impl FnOnce(&Path) -> Result<()>,
 ) -> Result<()> {
     ensure!(!path.try_exists()?, "Já existe um arquivo com esse nome.");
     let mut temp = NamedTempFile::new_in(path.parent().unwrap_or(Path::new(".")))?;
@@ -24,6 +25,7 @@ pub(super) fn write(
         Encryptor::with_recipients(std::iter::once(&key as _))?.wrap_output(temp.as_file_mut())?;
     encode(&mut encrypted)?;
     encrypted.finish()?.sync_all()?;
+    verify(temp.path())?;
     temp.persist_noclobber(path).map_err(|e| e.error)?;
     Ok(())
 }
@@ -72,6 +74,14 @@ mod tests {
     use std::fs;
 
     const PASSPHRASE: &str = "frase de teste sintética";
+
+    fn write(
+        path: &Path,
+        password: &str,
+        encode: impl FnOnce(&mut dyn Write) -> Result<()>,
+    ) -> Result<()> {
+        super::write(path, password, encode, |_| Ok(()))
+    }
 
     fn contents(input: &mut dyn Read) -> Result<Vec<u8>> {
         let mut bytes = Vec::new();

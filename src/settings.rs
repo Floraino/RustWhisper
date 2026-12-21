@@ -97,14 +97,20 @@ impl Settings {
             [],
             |r| r.get::<_, bool>(0),
         )? {
-            let tx = db.unchecked_transaction()?;
-            tx.execute_batch(
+            // A restauração já protege a migração com a transação do histórico.
+            let tx = db
+                .is_autocommit()
+                .then(|| db.unchecked_transaction())
+                .transpose()?;
+            db.execute_batch(
                 "ALTER TABLE settings ADD COLUMN model TEXT NOT NULL DEFAULT 'turbo-q5';
             ALTER TABLE settings ADD COLUMN idle INTEGER NOT NULL DEFAULT 5;
             ALTER TABLE settings ADD COLUMN retention INTEGER NOT NULL DEFAULT 0;
             ALTER TABLE settings ADD COLUMN provider TEXT NOT NULL DEFAULT '';",
             )?;
-            tx.commit()?;
+            if let Some(tx) = tx {
+                tx.commit()?;
+            }
         }
         if !db.query_row(
             "SELECT EXISTS(SELECT 1 FROM pragma_table_info('settings') WHERE name='detect')",
