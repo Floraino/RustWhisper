@@ -1,3 +1,4 @@
+pub(crate) mod media;
 pub(crate) mod meeting;
 pub(crate) mod note;
 mod processing;
@@ -82,6 +83,7 @@ impl Edit {
 pub enum Action {
     Backup(backup::Task),
     BackupShown,
+    Media(media::Command),
     Meeting(meeting::Command),
     Speakers(i64, Result<Vec<String>>),
     Agenda(Arc<meeting::agenda::Agenda>),
@@ -278,6 +280,7 @@ fn run(
     let mut upload: Option<voice::Cancel> = None;
     let mut saved: Option<Vec<u8>> = None;
     let mut transferring = false;
+    let mut files = media::Slot::default();
     send(Request::Configure(live.settings.model, live.settings.idle))?;
     loop {
         if session.stage == Stage::Idle {
@@ -454,6 +457,14 @@ fn run(
         };
         let mut finish = None;
         match action {
+            Action::Media(command) => files.handle(
+                command,
+                session.stage != Stage::Idle || call.is_some(),
+                transferring,
+                &engine,
+                &history,
+                || vocabulary::hints(&rules),
+            ),
             Action::Backup(task) => {
                 if !live.backup_ready() {
                     let _ = updates.send(Update::Backup(Err(
@@ -515,6 +526,7 @@ fn run(
                         }
                         match meeting::Call::start(options, &mut live.meeting, &mut history) {
                             Ok(active) => {
+                                files.interrupt();
                                 call = Some(active);
                                 live.notice.clear();
                                 live.alert = false;
@@ -556,6 +568,7 @@ fn run(
                     live.remote_review(rustwhisper::cloud::Route::configuration().ok().flatten());
                 match Recorder::start() {
                     Ok(mic) => {
+                        files.interrupt();
                         target = destination;
                         started = Instant::now();
                         last = started;
