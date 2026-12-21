@@ -1,0 +1,266 @@
+use super::*;
+use rustwhisper::{capture::Capture, detection::AutoEnd, history::meetings::Channel};
+use std::collections::VecDeque;
+
+pub mod agenda;
+mod stream;
+#[cfg(test)]
+mod tests;
+
+#[derive(Clone, Default)]
+pub struct View {
+    pub id: Option<i64>,
+    pub title: String,
+    pub days: u32,
+    pub seconds: u64,
+    pub enabled: [bool; 2],
+    pub muted: [bool; 2],
+    pub levels: [f32; 2],
+    pub paused: bool,
+    pub finishing: bool,
+    pub version: u64,
+    pub warning: String,
+    pub prompt: Option<Instant>,
+    pub dismissed: Option<Instant>,
+}
+
+impl View {
+    pub fn can_start(&self, stage: Stage) -> bool {
+        stage == Stage::Idle && self.id.is_none()
+    }
+}
+
+pub struct Options {
+    pub title: String,
+    pub folder: Option<i64>,
+    pub devices: [Option<String>; 2],
+    pub enabled: [bool; 2],
+    pub days: u32,
+}
+
+pub enum Command {
+    Start(Options),
+    Pause,
+    Mute(usize),
+    Stop,
+    Open,
+    Dismiss,
+    Detect,
+    Monitor(Option<bool>),
+}
+
+pub(super) struct Service<'a> {
+    pub db: &'a mut History,
+    pub engine: &'a Sender<Request>,
+    pub model: rustwhisper::models::Model,
+}
+
+struct Pending {
+    at: u64,
+    channel: Channel,
+    audio: Vec<f32>,
+    reply: Receiver<Result<String>>,
+}
+
+pub(super) struct Call {
+    capture: [Option<Capture>; 2],
+    changed: Instant,
+    total: Duration,
+    frozen: bool,
+    tracks: [stream::Track; 2],
+    queue: VecDeque<Pending>,
+    auto: AutoEnd,
+    checkpoint: u64,
+}
+
+impl Default for Call {
+    fn default() -> Self {
+        Self {
+            capture: [None, None],
+            changed: Instant::now(),
+            total: Duration::ZERO,
+            frozen: false,
+            tracks: Default::default(),
+            queue: VecDeque::new(),
+            auto: AutoEnd::default(),
+            checkpoint: 0,
+        }
+    }
+}
+
+impl Call {
+    pub fn start(options: Options, view: &mut View, db: &mut History) -> Result<Self> {
+        anyhow::ensure!(
+            options.enabled.contains(&true),
+            "Escolha uma fonte de áudio."
+        );
+        let mut call = Self::default();
+        for (i, slot) in call.capture.iter_mut().enumerate() {
+            if options.enabled[i] {
+                *slot = Some(Capture::open(i == 1, options.devices[i].as_deref())?);
+            }
+        }
+        let id = db.begin_meeting(&options.title, options.folder, options.days)?;
+        *view = View {
+            id: Some(id),
+            enabled: options.enabled,
+            title: options.title,
+            days: options.days,
+            ..Default::default()
+        };
+        call.changed = Instant::now();
+        Ok(call)
+    }
+
+    fn elapsed(&self, now: Instant) -> Duration {
+        if self.frozen {
+            self.total
+        } else {
+            self.total + now.duration_since(self.changed)
+        }
+    }
+
+    pub fn control(&mut self, cmd: Command, v: &mut View, now: Instant) {
+        if v.finishing {
+            return;
+        }
+        match cmd {
+            Command::Pause => v.paused = !v.paused,
+            Command::Mute(i) if i < 2 => v.muted[i] = !v.muted[i],
+            Command::Stop => v.finishing = true,
+            Command::Monitor(external) if !v.paused && v.enabled[1] && !v.muted[1] => {
+                let [mic, pc] = &mut self.tracks;
+                if !self.auto.tick(
+                    now,
+                    external,
+                    std::mem::take(&mut mic.heard),
+                    std::mem::take(&mut pc.heard),
+                    v.muted[0] || !v.enabled[0],
+                ) {
+                    return;
+                }
+                v.finishing = true;
+            }
+            _ => return,
+        }
+        self.total = self.elapsed(now);
+        self.changed = now;
+        self.frozen = v.paused || v.finishing;
+        self.auto = AutoEnd::default();
+        for (i, slot) in self.capture.iter_mut().enumerate() {
+            if let Some(source) = slot {
+                source.mute(self.frozen || v.muted[i]);
+            }
+            self.tracks[i].heard = false;
+        }
+    }
+
+    fn enqueue(
+        &mut self,
+        v: &View,
+        service: &Service,
+        i: usize,
+        (at, samples): (u64, Vec<f32>),
+    ) -> Result<()> {
+        anyhow::ensure!(
+            self.queue.len() < 16,
+            "O motor local não acompanhou o áudio. A reunião foi interrompida."
+        );
+        let (tx, reply) = mpsc::channel();
+        let audio = if v.days == 0 {
+            Vec::new()
+        } else {
+            samples.clone()
+        };
+        self.queue.push_back(Pending {
+            at,
+            channel: [Channel::Mic, Channel::Pc][i],
+            audio,
+            reply,
+        });
+        let _ = service.engine.send(Request::Compare(
+            service.model,
+            samples,
+            String::new(),
+            tx,
+            Default::default(),
+        ));
+        Ok(())
+    }
+
+    fn save(&mut self, v: &mut View, db: &mut History) -> Result<()> {
+        while let Some(first) = self.queue.front() {
+            let text = match first.reply.try_recv() {
+                Err(mpsc::TryRecvError::Empty) => break,
+                Ok(Ok(text)) => text,
+                Ok(Err(e)) if e.to_string() == "Não foi possível identificar a fala." => {
+                    String::new()
+                }
+                _ => {
+                    v.warning = "Falha ao transcrever um trecho. Confira o modelo local.".into();
+                    self.control(Command::Stop, v, Instant::now());
+                    String::new()
+                }
+            };
+            let chunk = self.queue.pop_front().unwrap();
+            db.meeting_chunk(
+                v.id.unwrap(),
+                v.seconds,
+                chunk.at,
+                chunk.channel,
+                &text,
+                &chunk.audio,
+            )?;
+            v.version += 1;
+        }
+        Ok(())
+    }
+
+    pub fn tick(&mut self, v: &mut View, service: &mut Service) -> Result<bool> {
+        let time = self.elapsed(Instant::now());
+        v.seconds = time.as_secs();
+        for i in 0..2 {
+            let chunk = if self.frozen || v.muted[i] {
+                v.levels[i] = 0.;
+                self.tracks[i].flush()
+            } else if let Some(source) = &mut self.capture[i] {
+                match source.drain() {
+                    Ok(samples) => {
+                        let chunk = self.tracks[i].push(samples, time);
+                        v.levels[i] = self.tracks[i].level;
+                        chunk
+                    }
+                    Err(err) => {
+                        v.warning = err.to_string();
+                        self.control(Command::Stop, v, Instant::now());
+                        self.tracks[i].flush()
+                    }
+                }
+            } else {
+                None
+            };
+            if let Some(chunk) = chunk
+                && let Err(err) = self.enqueue(v, service, i, chunk)
+            {
+                v.warning = err.to_string();
+                self.control(Command::Stop, v, Instant::now());
+            }
+        }
+        let drained = v.finishing && self.tracks.iter().all(|t| !t.pending());
+        self.save(v, service.db)?;
+        let id = v.id.unwrap();
+        if drained && self.queue.is_empty() {
+            service
+                .db
+                .end_meeting(id, v.seconds, !v.warning.is_empty())?;
+            return Ok(true);
+        }
+        if v.seconds >= self.checkpoint + 20 {
+            self.checkpoint = v.seconds;
+            service
+                .db
+                .meeting_chunk(id, v.seconds, v.seconds, Channel::Mic, "", &[])?;
+        }
+        Ok(false)
+    }
+}

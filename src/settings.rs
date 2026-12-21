@@ -14,6 +14,7 @@ pub struct Settings {
     pub hold: bool,
     pub pos: [f32; 2],
     pub dark: bool,
+    pub detect: bool,
     pub correct: bool,
     pub model: Model,
     pub idle: u32,
@@ -28,6 +29,7 @@ impl Default for Settings {
             hold: false,
             pos: [1., 1.],
             dark: true,
+            detect: true,
             correct: false,
             model: models::DEFAULT,
             idle: 5,
@@ -79,9 +81,16 @@ impl Settings {
             )?;
             tx.commit()?;
         }
+        if !db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM pragma_table_info('settings') WHERE name='detect')",
+            [],
+            |r| r.get::<_, bool>(0),
+        )? {
+            db.execute_batch("ALTER TABLE settings ADD COLUMN detect INTEGER NOT NULL DEFAULT 1")?;
+        }
         let row = db
             .query_row(
-                "SELECT shortcut,hold,x,y,dark,correct,model,idle,retention,provider FROM settings WHERE id=1",
+                "SELECT shortcut,hold,x,y,dark,correct,model,idle,retention,provider,detect FROM settings WHERE id=1",
                 [],
                 |r| {
                     Ok((
@@ -98,24 +107,28 @@ impl Settings {
                             "openai"=>Some(Provider::OpenAI),
                             _=>None
                         },
+                        r.get::<_,i64>(10)?==1,
                     ))
                 },
             )
             .optional()?;
         match row {
             None => Ok(Self::default()),
-            Some((code, hold, pos, dark, correct, model, idle, retention, provider)) => Self {
-                shortcut: Shortcut::from_code(code)?,
-                hold,
-                pos,
-                dark,
-                correct,
-                model,
-                idle,
-                retention,
-                provider,
+            Some((code, hold, pos, dark, correct, model, idle, retention, provider, detect)) => {
+                Self {
+                    shortcut: Shortcut::from_code(code)?,
+                    hold,
+                    pos,
+                    dark,
+                    correct,
+                    model,
+                    idle,
+                    retention,
+                    provider,
+                    detect,
+                }
+                .checked()
             }
-            .checked(),
         }
     }
     fn checked(self) -> Result<Self> {
@@ -134,13 +147,13 @@ impl Settings {
     fn write(self, db: &Connection) -> Result<()> {
         self.checked()?;
         db.execute(
-            "INSERT OR REPLACE INTO settings (id,shortcut,hold,x,y,dark,correct,model,idle,retention,provider) VALUES (1,?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)",
+            "INSERT OR REPLACE INTO settings (id,shortcut,hold,x,y,dark,correct,model,idle,retention,provider,detect) VALUES (1,?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)",
             params![
                 self.shortcut.code(),
                 self.hold,
                 self.pos[0],
                 self.pos[1],
-                self.dark,self.correct,self.model.id,self.idle,self.retention,match self.provider{Some(Provider::Groq)=>"groq",Some(Provider::OpenAI)=>"openai",_=>""}
+                self.dark,self.correct,self.model.id,self.idle,self.retention,match self.provider{Some(Provider::Groq)=>"groq",Some(Provider::OpenAI)=>"openai",_=>""},self.detect
             ],
         )?;
         Ok(())
@@ -204,9 +217,12 @@ mod tests {
         let mut prefs = Settings::read(&db)?;
         assert!(prefs.hold && !prefs.dark && !prefs.correct);
         assert_eq!((prefs.retention, prefs.provider), (0, None));
+        assert!(prefs.detect);
+        prefs.detect = false;
         prefs.correct = true;
         prefs.write(&db)?;
         assert!(Settings::read(&db)?.correct);
+        assert!(!Settings::read(&db)?.detect);
         Ok(())
     }
 

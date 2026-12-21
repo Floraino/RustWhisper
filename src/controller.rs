@@ -1,3 +1,4 @@
+pub(crate) mod meeting;
 pub(crate) mod note;
 mod processing;
 mod voice;
@@ -29,6 +30,8 @@ use std::{
 #[derive(Default, Clone)]
 pub struct Live {
     pub settings: Settings,
+    pub meeting: meeting::View,
+    pub agenda: Arc<meeting::agenda::Agenda>,
     pub playing: Option<i64>,
     pub correction_available: bool,
     pub can_insert: bool,
@@ -70,6 +73,9 @@ impl Edit {
 }
 
 pub enum Action {
+    Meeting(meeting::Command),
+    Agenda(Arc<meeting::agenda::Agenda>),
+    Detection(bool),
     Voice(Voice),
     Cloud(u64, Result<String>, Vec<u8>),
     Edit(Edit),
@@ -112,6 +118,7 @@ pub struct Controller {
     pub actions: Sender<Action>,
     pub focused_field: Arc<std::sync::atomic::AtomicI64>,
     pub updates: Receiver<Update>,
+    pub calendar: Sender<meeting::agenda::Edit>,
     pub hotkey: Option<windows::Hotkey>,
     pub live: Arc<Mutex<Live>>,
     pub desktop: crate::desktop::Desktop,
@@ -127,6 +134,8 @@ impl Controller {
             Err(_) => initial.notice = "Não consegui ler as preferências. Usando o padrão.".into(),
         }
         let live = Arc::new(Mutex::new(initial.clone()));
+        meeting::agenda::watch(Arc::downgrade(&live), actions.clone());
+        let calendar = meeting::agenda::worker(actions.clone());
         let focused_field = Arc::new(std::sync::atomic::AtomicI64::new(0));
         let desktop =
             crate::desktop::Desktop::new(cc, live.clone(), actions.clone(), focused_field.clone());
@@ -164,6 +173,7 @@ impl Controller {
             if let Err(err) = run(inbox, engine_tx, results, &updates, &mut initial, publish) {
                 let _ = updates.send(Update::Failure(format!("{err:#}")));
                 initial.stage = Stage::Idle;
+                initial.meeting = Default::default();
                 initial.text = "".into();
                 initial.notice = "O ditado parou. Reabra o aplicativo.".into();
                 initial.alert = true;
@@ -174,6 +184,7 @@ impl Controller {
             actions,
             focused_field,
             updates: output,
+            calendar,
             hotkey,
             live,
             desktop,
@@ -198,6 +209,8 @@ fn run(
     let root = engine::data_dir()?;
     let mut history =
         History::open(&root.join("history.sqlite3")).context("Falha ao abrir o histórico.")?;
+    history.recover_meetings()?;
+    let mut call: Option<meeting::Call> = None;
     let refresh = |history: &History| -> Result<()> {
         let _ = updates.send(Update::History(
             history.recent()?,
@@ -241,7 +254,10 @@ fn run(
         }
         if cleanup.elapsed() >= Duration::from_secs(60) {
             cleanup = Instant::now();
-            match history.expire_recordings() {
+            match history
+                .expire_meeting_audio()
+                .and_then(|_| history.expire_recordings())
+            {
                 Ok(0) => {}
                 Ok(_) => {
                     if live
@@ -263,12 +279,44 @@ fn run(
             player.stop();
             live.playing = None;
         }
+        if let Some(active) = call.as_mut() {
+            let mut service = meeting::Service {
+                db: &mut history,
+                engine: &engine,
+                model: live.settings.model,
+            };
+            match active.tick(&mut live.meeting, &mut service) {
+                Ok(false) => {}
+                result => {
+                    call = None;
+                    let v = std::mem::take(&mut live.meeting);
+                    live.alert = result.is_err() || !v.warning.is_empty();
+                    live.notice = if result.is_err() {
+                        let _ = history.end_meeting(v.id.unwrap(), v.seconds, true);
+                        "Erro ao salvar a reunião. Confira a nota e o espaço em disco.".into()
+                    } else if live.alert {
+                        format!("{} A nota contém os trechos salvos.", v.warning)
+                    } else {
+                        "Reunião salva em Notas.".into()
+                    };
+                }
+            }
+        }
+        if live
+            .meeting
+            .prompt
+            .is_some_and(|t| t.elapsed() >= Duration::from_secs(30))
+        {
+            live.meeting.prompt = None;
+        }
         live.stage = session.stage;
         live.can_insert = session.can_insert;
         live.id = session.id;
         publish(live);
         let event = if session.stage == Stage::Idle {
-            inbox.recv_timeout(if live.playing.is_some() {
+            inbox.recv_timeout(if call.is_some() {
+                Duration::from_millis(75)
+            } else if live.playing.is_some() || live.meeting.prompt.is_some() {
                 Duration::from_millis(180)
             } else {
                 Duration::from_secs(60).saturating_sub(cleanup.elapsed())
@@ -348,11 +396,61 @@ fn run(
         };
         let mut finish = None;
         match action {
-            Action::Start(_) if requested_field == Some(i64::MIN) => continue,
+            Action::Agenda(snapshot) => live.agenda = snapshot,
+            Action::Meeting(command) => {
+                use meeting::Command;
+                match command {
+                    Command::Detect
+                        if live.settings.detect && live.meeting.can_start(session.stage) =>
+                    {
+                        live.meeting.prompt.get_or_insert_with(Instant::now);
+                    }
+                    Command::Dismiss => {
+                        live.meeting.prompt = None;
+                        live.meeting.dismissed = Some(Instant::now());
+                    }
+                    Command::Start(options) if live.meeting.can_start(session.stage) => {
+                        player.stop();
+                        live.playing = None;
+                        live.meeting.prompt = None;
+                        if !live.settings.model.installed() {
+                            let _ = updates.send(Update::Notice(
+                                "Baixe o modelo local em Voz para texto antes de iniciar.".into(),
+                            ));
+                            continue;
+                        }
+                        match meeting::Call::start(options, &mut live.meeting, &mut history) {
+                            Ok(active) => {
+                                call = Some(active);
+                                live.notice.clear();
+                                live.alert = false;
+                            }
+                            Err(err) => {
+                                let _ = updates.send(Update::Notice(err.to_string()));
+                            }
+                        }
+                    }
+                    Command::Start(_) => {
+                        let _ = updates
+                            .send(Update::Notice("Conclua a captura atual primeiro.".into()));
+                    }
+                    other => {
+                        if let Some(active) = call.as_mut() {
+                            active.control(other, &mut live.meeting, Instant::now());
+                        }
+                    }
+                }
+            }
+            Action::Start(_) if requested_field == Some(i64::MIN) || call.is_some() => continue,
             Action::Start(destination) if session.stage == Stage::Idle => {
                 player.stop();
                 *live = Live {
                     settings: live.settings,
+                    agenda: live.agenda.clone(),
+                    meeting: meeting::View {
+                        dismissed: live.meeting.dismissed,
+                        ..Default::default()
+                    },
                     note: requested_field.filter(|&id| id > 0),
                     question: requested_field.filter(|&id| id < 0),
                     correction_available: live.correction_available,
@@ -474,7 +572,7 @@ fn run(
             }
             Action::Refresh if session.stage == Stage::Idle => refresh(&history)?,
             Action::Import(batch) => {
-                let ok = session.stage == Stage::Idle && history.import(&batch).is_ok();
+                let ok = live.meeting.can_start(session.stage) && history.import(&batch).is_ok();
                 let _ = updates.send(Update::Imported(ok));
                 if ok {
                     refresh(&history)?;
@@ -501,7 +599,7 @@ fn run(
                 };
                 let _ = updates.send(Update::Notice(msg.into()));
             }
-            Action::Voice(action) if session.stage == Stage::Idle => {
+            Action::Voice(action) if live.meeting.can_start(session.stage) => {
                 match action.apply(live, &history, &mut player, &engine) {
                     Ok(true) => refresh(&history)?,
                     Ok(false) => {}
@@ -512,7 +610,7 @@ fn run(
             }
             Action::Voice(_) => {
                 let _ = updates.send(Update::Notice(
-                    "Nada mudou. Conclua ou cancele o ditado e tente de novo.".into(),
+                    "Conclua o ditado ou a reunião e tente de novo.".into(),
                 ));
             }
             Action::Delete(id) if session.stage == Stage::Idle => {
@@ -525,12 +623,19 @@ fn run(
                 }
                 refresh(&history)?;
             }
-            Action::Position(_)
+            Action::Detection(_)
+            | Action::Position(_)
             | Action::Shortcut(_)
             | Action::Dark(_)
             | Action::Hold(_)
             | Action::Correction(_) => {
                 match action {
+                    Action::Detection(enabled) => {
+                        live.settings.detect = enabled;
+                        if !enabled {
+                            live.meeting.prompt = None;
+                        }
+                    }
                     Action::Position(pos) => live.settings.pos = pos,
                     Action::Shortcut(key) => live.settings.shortcut = key,
                     Action::Dark(dark) => live.settings.dark = dark,
