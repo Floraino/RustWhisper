@@ -113,6 +113,32 @@ fn skips_teams_deleted_or_incomplete_rows_and_dangling_links() -> Result<()> {
     })
 }
 
+#[test]
+fn empty_workspace_does_not_hide_the_only_personal_notes() -> Result<()> {
+    fixture(
+        &format!(
+            "{ACCOUNT}
+      INSERT INTO spaces VALUES(3,'private','owner','empty',NULL);
+      INSERT INTO folders(id,name,is_default,space_id,account_id) VALUES(4,'Default',1,3,'owner');"
+        ),
+        |path| {
+            let mut b = read(path)?;
+            assert_eq!(b.notes.len(), 1);
+            assert_eq!(b.folders.len(), 2);
+            let mut target = crate::history::History::open(Path::new(":memory:"))?;
+            assert_eq!(target.filter_import(&mut b)?, 2);
+            target.import(&b)?;
+            let note = target.note(target.notes("titulo")?[0].id)?;
+            assert_eq!(note.transcript, "Transcrição");
+            assert_eq!(target.recent()?[0].text, "Tudo certo!");
+            let mut second = read(path)?;
+            assert_eq!(target.filter_import(&mut second)?, 0);
+            assert!(second.notes.is_empty() && second.dictations.is_empty());
+            Ok(())
+        },
+    )
+}
+
 const ACCOUNT: &str = "
     INSERT INTO device_accounts VALUES ('owner');
     UPDATE spaces SET account_id='owner',workspace_id='ws';

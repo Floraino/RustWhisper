@@ -237,20 +237,29 @@ fn personal_space(db: &Connection) -> Result<(i64, Option<String>)> {
     );
     // Mesmo uma instalação com conta mantém uma área vazia para uso sem login.
     let mut query = db.prepare(
-        "SELECT id,account_id FROM spaces WHERE kind='private' AND id>0 AND deleted_at IS NULL
-         AND (account_id IS NOT NULL OR workspace_id IS NULL)
-         AND (account_id IS ?1 OR id IN (
+        "WITH occupied AS (
             SELECT space_id FROM notes WHERE deleted_at IS NULL
-            UNION SELECT space_id FROM folders WHERE deleted_at IS NULL AND is_default=0))
-         LIMIT 2",
+            UNION SELECT space_id FROM folders WHERE deleted_at IS NULL AND is_default=0
+         )
+         SELECT id,account_id,coalesce(id IN occupied,0) AS has_content
+         FROM spaces WHERE kind='private' AND id>0 AND deleted_at IS NULL
+         AND (account_id IS NOT NULL OR workspace_id IS NULL)
+         AND (account_id COLLATE BINARY IS ?1 OR id IN occupied)
+         ORDER BY has_content DESC,id LIMIT 2",
     )?;
     let mut spaces = query.query([&owner])?;
     let space = spaces
         .next()?
         .context("A cópia não tem uma área pessoal.")?;
     let id = space.get(0)?;
+    let matching_owner = space.get::<_, Option<String>>(1)? == owner;
+    let ambiguous = spaces
+        .next()?
+        .map(|row| row.get::<_, bool>(2))
+        .transpose()?
+        .unwrap_or(false);
     ensure!(
-        space.get::<_, Option<String>>(1)? == owner && spaces.next()?.is_none(),
+        matching_owner && !ambiguous,
         "A cópia contém mais de uma área pessoal."
     );
     Ok((id, owner))
