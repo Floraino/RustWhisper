@@ -10,9 +10,11 @@
 | [06 — Estatísticas](06-estatisticas/REVIEW.md) | Prévia 0.3.0 instalada | Avanço autorizado por Pedro |
 | [07 — Dicionário e correção](07-dicionario/REVIEW.md) | Prévia 0.4.0 instalada | Reabrir após Sair na bandeja e [testar os atalhos](../../README.md#dicionário-e-atalhos-de-voz) |
 | [08 — Modelos e retenção](08-modelos/REVIEW.md) | Prévia 0.5.0 instalada | Avanço autorizado por Pedro |
-| 09 — Notas e importação | Em alinhamento | Aguardando confirmação de Pedro sobre o editor e a importação opcional |
+| 09 — Notas e importação | Em implementação | [Validar editor e importação](09-notas/SPEC.md) |
 
 ## Log
+
+- 2026-12-20 — Pedro aprovou as cinco escolhas da fase 09. Importação opcional e separada das estatísticas.
 
 - 2026-12-20 — Pedro autorizou seguir para 09. Iniciado o alinhamento com base no código do OpenWhispr 1.12.7, sem acessar dados pessoais nem presumir o resultado do teste manual.
 

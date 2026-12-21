@@ -24,6 +24,8 @@ Pedro quer substituir o OpenWhispr no uso pessoal. Ele dita em outro aplicativo,
 
 O quadro define a ordem inicial. Há teste manual de Pedro após cada par de fases. Cada fase maior passa por novo alinhamento antes da implementação. Sem prazo fixo ou servidor pago obrigatório.
 
+Na fase 09, notas têm pastas e subpastas, formatação, tarefas, busca e salvamento automático. É possível ditar no editor, transformar um ditado em nota e pedir ao Qwen3 4B local para resumir, organizar ou melhorar preservando o original. A importação opcional usa prévia e confirmação, preserva textos e datas, evita duplicatas e mantém as estatísticas separadas. Não traz áudio, contas nem chaves.
+
 ## Dados
 
 SQLite fora do OneDrive. Textos e notas persistem até exclusão. Quando a retenção de áudio estiver ativa, os prazos iniciais serão 7 dias para ditados e 30 para reuniões, configuráveis. Gravar ditados é opcional e começa desligado. Na fase 08 o prazo vai de 1 a 90 dias. É possível ouvir e refazer a transcrição no PC. Backup manual entre dispositivos antes de sincronização automática futura. Não copiar chaves em backups.
