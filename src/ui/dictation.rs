@@ -220,6 +220,7 @@ impl Panel {
             });
             ui.add_space(8.);
             if let Some(p) = self.live.settings.provider
+                && self.live.question.is_none()
                 && !review
             {
                 ui.label(
@@ -257,7 +258,7 @@ impl Panel {
                     self.send(Action::Cancel);
                 }
                 if !waiting {
-                    if ui.button("Copiar").clicked() {
+                    if self.live.question.is_none() && ui.button("Copiar").clicked() {
                         self.send(Action::Finish(Choice::Copy));
                     }
                     if self.live.note.is_some() && ui.button("Inserir na nota").clicked() {

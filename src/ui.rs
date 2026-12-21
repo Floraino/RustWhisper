@@ -1,4 +1,5 @@
 mod catalog;
+mod chat;
 mod chrome;
 mod compare;
 mod dictation;
@@ -72,6 +73,7 @@ pub fn icon() -> egui::IconData {
 enum Page {
     Home,
     Stats,
+    Chat,
     Notes,
     Dictionary,
 }
@@ -98,6 +100,7 @@ pub struct Panel {
     search: history::Search,
     dictionary: dictionary::Dictionary,
     notes: notes::Notebook,
+    chat: chat::Chat,
     transfer: notes::Transfer,
     catalog: catalog::Catalog,
     comparison: Option<compare::Comparison>,
@@ -146,6 +149,7 @@ impl Panel {
             search: Default::default(),
             dictionary: Default::default(),
             notes: Default::default(),
+            chat: Default::default(),
             transfer: Default::default(),
             catalog: Default::default(),
             comparison: None,
@@ -232,7 +236,9 @@ impl Panel {
         self.live = live;
         if changed {
             if self.live.stage != Stage::Idle {
-                self.page = if self.live.note.is_some() {
+                self.page = if self.live.question.is_some() {
+                    Page::Chat
+                } else if self.live.note.is_some() {
                     Page::Notes
                 } else {
                     Page::Home
@@ -256,6 +262,15 @@ impl Panel {
                         self.open(Dialog::None);
                     }
                     self.notify(if ok{"Importação concluída. Suas estatísticas foram preservadas."}else{"Nada foi importado. Termine o ditado e confira a cópia e o espaço em disco."});
+                }
+                Update::Question(field, text) => {
+                    if !self.chat.accept_voice(field, &text) {
+                        self.notify(
+                            "A conversa mudou. Descartei a pergunta para não misturar os chats.",
+                        );
+                    } else {
+                        self.notify("Revise a pergunta antes de enviar.");
+                    }
                 }
                 Update::IntoNote(id, text) => {
                     if self.notes.insert(ctx, id, &text) {
@@ -518,8 +533,10 @@ impl eframe::App for Panel {
                 .notes
                 .id()
                 .is_some_and(|id| ctx.memory(|m| m.has_focus(egui::Id::new(("note-body", id)))));
-        self.controller.focused_note.store(
-            if focused {
+        self.controller.focused_field.store(
+            if self.page == Page::Chat && self.dialog == Dialog::None && self.chat.has_focus(ctx) {
+                self.chat.field()
+            } else if focused {
                 self.notes.id().unwrap_or(0)
             } else {
                 0

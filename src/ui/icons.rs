@@ -4,6 +4,7 @@ use egui::Pos2;
 #[derive(Copy, Clone)]
 pub(super) enum Icon {
     Home,
+    Chat,
     Stats,
     Book,
     Note,
@@ -64,6 +65,20 @@ pub(super) fn glyph(ui: &Ui, icon: Icon, c: Pos2, color: Color32) {
             (7, 3),
             (5, 5),
             (-4, 5),
+        ]),
+        Icon::Chat => path(&[
+            (-6, -5),
+            (6, -5),
+            (7, -4),
+            (7, 3),
+            (6, 4),
+            (-1, 4),
+            (-5, 7),
+            (-5, 4),
+            (-6, 4),
+            (-7, 3),
+            (-7, -4),
+            (-6, -5),
         ]),
         Icon::Home => path(&[
             (-6, 6),

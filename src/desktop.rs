@@ -92,7 +92,7 @@ impl Desktop {
         cc: &eframe::CreationContext<'_>,
         state: Arc<Mutex<Live>>,
         actions: Sender<Action>,
-        focused_note: Arc<std::sync::atomic::AtomicI64>,
+        focused_field: Arc<std::sync::atomic::AtomicI64>,
     ) -> Self {
         let mut enabled = 1i32;
         unsafe {
@@ -151,12 +151,12 @@ impl Desktop {
                 let (frame, action) = bubble.frame(event, area, &view);
                 if let Some(action) = action {
                     let action = if matches!(action, Action::Start(None))
-                        && let Some(id) = crate::controller::note::note_target(
+                        && let Some(id) = crate::controller::note::input_target(
                             false,
                             panel.foreground(),
-                            focused_note.load(Ordering::Acquire),
+                            focused_field.load(Ordering::Acquire),
                         ) {
-                        Action::StartNote(id)
+                        Action::StartField(id)
                     } else {
                         action
                     };

@@ -33,6 +33,7 @@ pub struct Live {
     pub correction_available: bool,
     pub can_insert: bool,
     pub note: Option<i64>,
+    pub question: Option<i64>,
     pub stage: Stage,
     pub seconds: u64,
     pub levels: [f32; 21],
@@ -77,7 +78,7 @@ pub enum Action {
     Poll,
     Key(bool, Option<Target>, Option<i64>),
     Start(Option<Target>),
-    StartNote(i64),
+    StartField(i64),
     Import(Box<rustwhisper::history::openwhispr::Batch>),
     Finish(Choice),
     Cancel,
@@ -95,6 +96,7 @@ pub enum Action {
 }
 
 pub enum Update {
+    Question(i64, String),
     IntoNote(i64, String),
     Imported(bool),
     FoundNotes(String, Result<Vec<rustwhisper::history::notes::Summary>>),
@@ -108,7 +110,7 @@ pub enum Update {
 
 pub struct Controller {
     pub actions: Sender<Action>,
-    pub focused_note: Arc<std::sync::atomic::AtomicI64>,
+    pub focused_field: Arc<std::sync::atomic::AtomicI64>,
     pub updates: Receiver<Update>,
     pub hotkey: Option<windows::Hotkey>,
     pub live: Arc<Mutex<Live>>,
@@ -125,14 +127,14 @@ impl Controller {
             Err(_) => initial.notice = "Não consegui ler as preferências. Usando o padrão.".into(),
         }
         let live = Arc::new(Mutex::new(initial.clone()));
-        let focused_note = Arc::new(std::sync::atomic::AtomicI64::new(0));
+        let focused_field = Arc::new(std::sync::atomic::AtomicI64::new(0));
         let desktop =
-            crate::desktop::Desktop::new(cc, live.clone(), actions.clone(), focused_note.clone());
+            crate::desktop::Desktop::new(cc, live.clone(), actions.clone(), focused_field.clone());
         let panel = desktop.panel;
         let keys = actions.clone();
-        let selected = focused_note.clone();
+        let selected = focused_field.clone();
         let hotkey = windows::listen(initial.settings.shortcut, move |down, target| {
-            let id = note::note_target(
+            let id = note::input_target(
                 target.is_some(),
                 panel.foreground(),
                 selected.load(std::sync::atomic::Ordering::Acquire),
@@ -170,7 +172,7 @@ impl Controller {
         });
         Self {
             actions,
-            focused_note,
+            focused_field,
             updates: output,
             hotkey,
             live,
@@ -233,6 +235,7 @@ fn run(
     loop {
         if session.stage == Stage::Idle {
             live.note = None;
+            live.question = None;
             upload = None;
             saved = None;
         }
@@ -283,7 +286,7 @@ fn run(
             event
         };
         let mut from_key = false;
-        let mut requested_note = None;
+        let mut requested_field = None;
         let action = match event {
             Ok(Action::Quit) | Err(RecvTimeoutError::Disconnected) => return Ok(()),
             Err(RecvTimeoutError::Timeout) if draft.is_some() => Action::Poll,
@@ -311,12 +314,12 @@ fn run(
                 }
                 Action::Finish(Choice::Review)
             }
-            Ok(Action::StartNote(id)) => {
-                requested_note = Some(id);
+            Ok(Action::StartField(id)) => {
+                requested_field = Some(id);
                 Action::Start(None)
             }
             Ok(Action::Key(true, destination, id)) if session.stage == Stage::Idle => {
-                requested_note = id;
+                requested_field = id;
                 from_key = true;
                 Action::Start(destination)
             }
@@ -349,7 +352,8 @@ fn run(
                 player.stop();
                 *live = Live {
                     settings: live.settings,
-                    note: requested_note,
+                    note: requested_field.filter(|&id| id > 0),
+                    question: requested_field.filter(|&id| id < 0),
                     correction_available: live.correction_available,
                     ..Default::default()
                 };
@@ -360,13 +364,13 @@ fn run(
                         started = Instant::now();
                         last = started;
                         recorder = Some(mic);
-                        let begin = if live.settings.provider.is_some() {
+                        let begin = if live.voice_settings().provider.is_some() {
                             Request::BeginPreview
                         } else {
                             Request::BeginWithHints
                         };
                         send(begin(session.id, vocabulary::hints(&rules)))?;
-                        if live.settings.correct {
+                        if live.voice_settings().correct {
                             worker.get_or_insert_with(Worker::start).warm();
                         }
                     }
@@ -396,7 +400,7 @@ fn run(
                     Ok(samples) => {
                         duration_ms = (samples.len() * 1000 / RATE) as u64;
                         session.stop(choice);
-                        match voice::finish(live.settings, samples) {
+                        match voice::finish(live.voice_settings(), samples) {
                             Ok(Final::Local(samples, wav)) => {
                                 saved = wav;
                                 send(Request::Finish(samples))?;
@@ -431,6 +435,12 @@ fn run(
                 recorder = None;
                 match result {
                     Ok(text) if session.stage == Stage::Transcribing => {
+                        if live.question.is_some() {
+                            live.send_question(updates, text);
+                            session.cancel();
+                            live.text = "".into();
+                            continue;
+                        }
                         if !rules.is_empty() {
                             clock = history.local_clock()?;
                         }

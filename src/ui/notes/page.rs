@@ -121,7 +121,7 @@ impl Panel {
         if let Some(id) = start
             && self.notes.save()
         {
-            self.send(Action::StartNote(id));
+            self.send(Action::StartField(id));
         }
         if import && self.live.stage == Stage::Idle {
             self.open(Dialog::Import);

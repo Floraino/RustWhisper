@@ -28,9 +28,19 @@ impl Panel {
             pos2(x - width_body / 2., header.bottom() + 1.),
             pos2(x + width_body / 2., rect.bottom() - 6.),
         );
+        let body = if self.page == Page::Chat {
+            Rect::from_min_max(
+                pos2(rect.left() + 1., body.top()),
+                pos2(rect.right() - 1., body.bottom()),
+            )
+        } else {
+            body
+        };
         let mut content = ui.new_child(egui::UiBuilder::new().max_rect(body));
         content.set_clip_rect(body);
-        if self.page == Page::Notes {
+        if self.page == Page::Chat {
+            self.chat_page(&mut content);
+        } else if self.page == Page::Notes {
             content.add_space(12.);
             egui::ScrollArea::vertical()
                 .id_salt("avisos-notas")
@@ -49,7 +59,7 @@ impl Panel {
                         Page::Home => self.home(ui),
                         Page::Stats => self.statistics(ui),
                         Page::Dictionary => self.vocabulary(ui),
-                        Page::Notes => unreachable!(),
+                        Page::Notes | Page::Chat => unreachable!(),
                     }
                     ui.add_space(32.);
                 });
@@ -82,9 +92,10 @@ impl Panel {
             for (i, (top, name, icon, active)) in [
                 (48., "Início", Icon::Home, self.page == Page::Home),
                 (82., "Estatísticas", Icon::Stats, self.page == Page::Stats),
-                (116., "Notas", Icon::Note, self.page == Page::Notes),
+                (116., "Chat", Icon::Chat, self.page == Page::Chat),
+                (150., "Notas", Icon::Note, self.page == Page::Notes),
                 (
-                    150.,
+                    184.,
                     "Dicionário",
                     Icon::Book,
                     self.page == Page::Dictionary,
@@ -138,12 +149,13 @@ impl Panel {
                             self.page = Page::Stats;
                             self.send(Action::Refresh);
                         }
-                        2 => {
+                        2 => self.page = Page::Chat,
+                        3 => {
                             self.page = Page::Notes;
                             self.notes.ready();
                         }
-                        3 => self.page = Page::Dictionary,
-                        4 => self.open(Dialog::Settings),
+                        4 => self.page = Page::Dictionary,
+                        5 => self.open(Dialog::Settings),
                         _ => self.open(Dialog::Help),
                     }
                 }
@@ -199,6 +211,7 @@ impl Panel {
         let name = match self.page {
             Page::Home => "Início",
             Page::Stats => "Estatísticas",
+            Page::Chat => "Chat",
             Page::Notes => "Notas",
             Page::Dictionary => "Dicionário",
         };
@@ -334,13 +347,17 @@ impl Panel {
                 self.send(Action::Voice(crate::controller::Voice::Stop));
                 return;
             }
-            if record
+            if self.live.question.is_some() {
+                self.page = Page::Chat;
+            } else if record && self.page == Page::Chat {
+                self.start_question();
+            } else if record
                 && self.page == Page::Notes
                 && !self.notes.show_list
                 && let Some(id) = self.notes.id()
             {
                 if self.notes.save() {
-                    self.send(Action::StartNote(id));
+                    self.send(Action::StartField(id));
                 }
             } else if self.live.note.is_none() {
                 if record {

@@ -189,24 +189,36 @@ impl Art<'_> {
             );
         }
         if !waiting {
-            let x = w - 240.;
-            self.button(canvas, Hit::Copy, x, y, 18., a);
-            canvas.rect([x - 7., y - 7., 10., 11.], 2., color(Hit::Copy), 1.5);
-            canvas.rect(
-                [x - 3., y - 3., 10., 11.],
-                2.,
-                fade(self.neutral(26, 247), a),
-                0.,
-            );
-            canvas.rect([x - 3., y - 3., 10., 11.], 2., color(Hit::Copy), 1.5);
-            if self.live.note.is_some() {
+            if self.live.question.is_none() {
+                let x = w - 240.;
+                self.button(canvas, Hit::Copy, x, y, 18., a);
+                canvas.rect([x - 7., y - 7., 10., 11.], 2., color(Hit::Copy), 1.5);
+                canvas.rect(
+                    [x - 3., y - 3., 10., 11.],
+                    2.,
+                    fade(self.neutral(26, 247), a),
+                    0.,
+                );
+                canvas.rect([x - 3., y - 3., 10., 11.], 2., color(Hit::Copy), 1.5);
+            }
+            if self.live.note.is_some() || self.live.question.is_some() {
                 canvas.rect(
                     [w - 214., y - 16., 154., 32.],
                     16.,
                     fade([52, 100, 214, 255], a),
                     0.,
                 );
-                canvas.text("Inserir na nota", w - 193., y + 5.5, 16., fade(WHITE, a));
+                canvas.text(
+                    if self.live.question.is_some() {
+                        "Usar pergunta"
+                    } else {
+                        "Inserir na nota"
+                    },
+                    w - 193.,
+                    y + 5.5,
+                    16.,
+                    fade(WHITE, a),
+                );
             } else if review && !self.live.can_insert && self.live.text.contains(['\n', '\r', '\t'])
             {
                 canvas.text("Use Copiar para manter", w - 210., y - 2., 14., ink);
@@ -257,6 +269,10 @@ impl Art<'_> {
         }
         self.fold(canvas, w, y, ink);
         let hint = match self.hovered {
+            Some(Hit::Paste | Hit::Send | Hit::Stop) if self.live.question.is_some() => {
+                "Revisar pergunta"
+            }
+            Some(Hit::Copy) if self.live.question.is_some() => "",
             Some(Hit::Paste | Hit::Send) if self.live.note.is_some() => "Inserir na nota",
             Some(Hit::Stop) if review && self.live.note.is_some() => "Inserir na nota",
             Some(Hit::Stop) if review => "Salvar no histórico",
