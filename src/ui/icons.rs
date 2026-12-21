@@ -6,6 +6,8 @@ pub(super) enum Icon {
     Home,
     Stats,
     Book,
+    Note,
+    Folder,
     Settings,
     Help,
     Search,
@@ -75,6 +77,21 @@ pub(super) fn glyph(ui: &Ui, icon: Icon, c: Pos2, color: Color32) {
             (-2, 6),
             (-6, 6),
         ]),
+        Icon::Folder => path(&[
+            (-7, 5),
+            (-7, -5),
+            (-2, -5),
+            (0, -3),
+            (7, -3),
+            (7, 5),
+            (-7, 5),
+        ]),
+        Icon::Note => {
+            rect(0., 0., 11., 14.);
+            path(&[(-3, -3), (3, -3)]);
+            path(&[(-3, 0), (3, 0)]);
+            path(&[(-3, 3), (1, 3)]);
+        }
         Icon::Book => {
             path(&[
                 (-7, 6),

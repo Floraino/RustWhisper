@@ -140,6 +140,10 @@ fn portuguese_dictation_to_local_history() -> Result<()> {
     assert_eq!(totals.words, words);
     assert_eq!(history.search("equipe", 0)?.len(), 2);
     assert!(entries[0].original.is_some() && entries[1].original.is_none());
+    let note = history.create_note(None, &entries[0].text)?;
+    assert_eq!(history.notes("reuniao")?[0].id, note.id);
+    assert_eq!(history.note(note.id)?.body, entries[0].text);
+    assert_eq!(history.totals()?, totals);
     history.delete(entries[0].id)?;
     assert_eq!(history.totals()?, totals);
     Ok(())

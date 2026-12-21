@@ -1,3 +1,4 @@
+pub(crate) mod note;
 mod processing;
 mod voice;
 use crate::{
@@ -31,6 +32,7 @@ pub struct Live {
     pub playing: Option<i64>,
     pub correction_available: bool,
     pub can_insert: bool,
+    pub note: Option<i64>,
     pub stage: Stage,
     pub seconds: u64,
     pub levels: [f32; 21],
@@ -73,8 +75,10 @@ pub enum Action {
 
     Correction(bool),
     Poll,
-    Key(bool, Option<Target>),
+    Key(bool, Option<Target>, Option<i64>),
     Start(Option<Target>),
+    StartNote(i64),
+    Import(Box<rustwhisper::history::openwhispr::Batch>),
     Finish(Choice),
     Cancel,
     Delete(i64),
@@ -91,6 +95,9 @@ pub enum Action {
 }
 
 pub enum Update {
+    IntoNote(i64, String),
+    Imported(bool),
+    FoundNotes(String, Result<Vec<rustwhisper::history::notes::Summary>>),
     Rules(Arc<[Rule]>, Option<Result<String>>),
     History(Vec<Entry>, Box<Stats>),
     Matches(Option<String>, usize, Result<Vec<Entry>>),
@@ -101,6 +108,7 @@ pub enum Update {
 
 pub struct Controller {
     pub actions: Sender<Action>,
+    pub focused_note: Arc<std::sync::atomic::AtomicI64>,
     pub updates: Receiver<Update>,
     pub hotkey: Option<windows::Hotkey>,
     pub live: Arc<Mutex<Live>>,
@@ -116,13 +124,22 @@ impl Controller {
             Ok(settings) => initial.settings = settings,
             Err(_) => initial.notice = "Não consegui ler as preferências. Usando o padrão.".into(),
         }
+        let live = Arc::new(Mutex::new(initial.clone()));
+        let focused_note = Arc::new(std::sync::atomic::AtomicI64::new(0));
+        let desktop =
+            crate::desktop::Desktop::new(cc, live.clone(), actions.clone(), focused_note.clone());
+        let panel = desktop.panel;
         let keys = actions.clone();
+        let selected = focused_note.clone();
         let hotkey = windows::listen(initial.settings.shortcut, move |down, target| {
-            let _ = keys.send(Action::Key(down, target));
+            let id = note::note_target(
+                target.is_some(),
+                panel.foreground(),
+                selected.load(std::sync::atomic::Ordering::Acquire),
+            );
+            let _ = keys.send(Action::Key(down, target, id));
         })
         .ok();
-        let live = Arc::new(Mutex::new(initial.clone()));
-        let desktop = crate::desktop::Desktop::new(cc, live.clone(), actions.clone());
         let overlay = desktop.window.as_ref().map(Arc::downgrade);
         let (engine_tx, engine_rx) = mpsc::channel();
         let result = actions.clone();
@@ -132,7 +149,6 @@ impl Controller {
             })
         });
         let ctx = cc.egui_ctx.clone();
-        let panel = desktop.panel;
         let state = live.clone();
         let results = actions.clone();
         std::thread::spawn(move || {
@@ -154,6 +170,7 @@ impl Controller {
         });
         Self {
             actions,
+            focused_note,
             updates: output,
             hotkey,
             live,
@@ -215,6 +232,7 @@ fn run(
     send(Request::Configure(live.settings.model, live.settings.idle))?;
     loop {
         if session.stage == Stage::Idle {
+            live.note = None;
             upload = None;
             saved = None;
         }
@@ -265,6 +283,7 @@ fn run(
             event
         };
         let mut from_key = false;
+        let mut requested_note = None;
         let action = match event {
             Ok(Action::Quit) | Err(RecvTimeoutError::Disconnected) => return Ok(()),
             Err(RecvTimeoutError::Timeout) if draft.is_some() => Action::Poll,
@@ -292,11 +311,16 @@ fn run(
                 }
                 Action::Finish(Choice::Review)
             }
-            Ok(Action::Key(true, destination)) if session.stage == Stage::Idle => {
+            Ok(Action::StartNote(id)) => {
+                requested_note = Some(id);
+                Action::Start(None)
+            }
+            Ok(Action::Key(true, destination, id)) if session.stage == Stage::Idle => {
+                requested_note = id;
                 from_key = true;
                 Action::Start(destination)
             }
-            Ok(Action::Key(down, _)) if session.key_stops(down, live.settings.hold) => {
+            Ok(Action::Key(down, _, _)) if session.key_stops(down, live.settings.hold) => {
                 Action::Finish(Choice::Paste)
             }
             Ok(Action::Cloud(id, result, wav))
@@ -325,6 +349,7 @@ fn run(
                 player.stop();
                 *live = Live {
                     settings: live.settings,
+                    note: requested_note,
                     correction_available: live.correction_available,
                     ..Default::default()
                 };
@@ -437,11 +462,23 @@ fn run(
                 refresh(&history)?
             }
             Action::Refresh if session.stage == Stage::Idle => refresh(&history)?,
+            Action::Import(batch) => {
+                let ok = session.stage == Stage::Idle && history.import(&batch).is_ok();
+                let _ = updates.send(Update::Imported(ok));
+                if ok {
+                    refresh(&history)?;
+                }
+            }
             Action::Find(q, offset) if session.stage == Stage::Idle => {
                 if live.playing.take().is_some() {
                     player.stop();
                 }
                 let page = history.search(q.as_deref().unwrap_or_default(), offset);
+                if let Some(query) = &q
+                    && offset == 0
+                {
+                    let _ = updates.send(Update::FoundNotes(query.clone(), history.notes(query)));
+                }
                 let _ = updates.send(Update::Matches(q, offset, page));
             }
             Action::ResetStats if session.stage == Stage::Idle => {
@@ -532,6 +569,10 @@ fn run(
                 saved.as_deref().map(|w| (w, live.settings.retention)),
             ) {
                 live.error("Falha ao salvar. Copie o texto no painel antes de sair.".into());
+                continue;
+            }
+            if note::send_note(updates, live.note, choice, &text) {
+                refresh(&history)?;
                 continue;
             }
             match deliver(choice, target.take(), &text) {

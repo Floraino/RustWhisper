@@ -185,7 +185,7 @@ impl Panel {
         });
     }
 
-    fn recorder(&mut self, ui: &mut Ui) {
+    pub(super) fn recorder(&mut self, ui: &mut Ui) {
         let review = self.live.stage == Stage::Review;
         let waiting = self.live.stage == Stage::Transcribing;
         let s = self.live.seconds;
@@ -226,7 +226,11 @@ impl Panel {
                     RichText::new(format!("Transcrição final por {}", p.name())).color(muted(ui)),
                 );
             }
-            if review && !self.live.can_insert && self.live.text.contains(['\r', '\n', '\t']) {
+            if review
+                && self.live.note.is_none()
+                && !self.live.can_insert
+                && self.live.text.contains(['\r', '\n', '\t'])
+            {
                 ui.label(
                     RichText::new("Para manter as quebras de linha neste destino, use Copiar.")
                         .color(accent(ui)),
@@ -256,13 +260,17 @@ impl Panel {
                     if ui.button("Copiar").clicked() {
                         self.send(Action::Finish(Choice::Copy));
                     }
-                    if ui
-                        .button(if review {
-                            "Salvar no histórico"
-                        } else {
-                            "Parar e revisar"
-                        })
-                        .clicked()
+                    if self.live.note.is_some() && ui.button("Inserir na nota").clicked() {
+                        self.send(Action::Finish(Choice::Save));
+                    }
+                    if !(review && self.live.note.is_some())
+                        && ui
+                            .button(if review {
+                                "Salvar no histórico"
+                            } else {
+                                "Parar e revisar"
+                            })
+                            .clicked()
                     {
                         self.send(Action::Finish(if review {
                             Choice::Save

@@ -172,6 +172,27 @@ fn dismissing_a_notice_does_not_control_dictation() {
 }
 
 #[test]
+fn note_action_clicks_always_save_without_sending_enter() {
+    for offset in [240, 291, 295, 350] {
+        let mut bubble = Bubble::new(false).unwrap();
+        let live = Live {
+            stage: Stage::Recording,
+            note: Some(7),
+            ..Default::default()
+        };
+        let (frame, _) = bubble.frame(Event::Draw, area(), &live);
+        let x = frame.x + offset;
+        let y = frame.y + 154;
+        bubble.frame(Event::Down(x, y), area(), &live);
+        let (_, action) = bubble.frame(Event::Up(x, y), area(), &live);
+        assert!(
+            matches!(action, Some(Action::Finish(Choice::Save))),
+            "posição {offset}"
+        );
+    }
+}
+
+#[test]
 fn cannot_send_before_the_button_is_ready() {
     let mut bubble = Bubble::new(true).unwrap();
     let start = bubble.born;

@@ -75,27 +75,31 @@ fn toolbar(ui: &mut Ui, id: Id, bold: &FontFamily, preview: &mut bool) -> Option
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 3.;
         ui.spacing_mut().button_padding = vec2(6., 4.);
-        for (caption, name, mark) in [
-            ("H1", "Título", "# "),
-            ("H2", "Subtítulo", "## "),
-            ("N", "Negrito (Ctrl+B)", "**"),
-            ("I", "Itálico (Ctrl+I)", "*"),
-            ("Lista", "Lista com marcadores", "- "),
-            ("Tarefa", "Lista de tarefas", "- [ ] "),
-        ] {
-            let mut label = RichText::new(caption);
-            if mark == "**" {
-                label = label.font(FontId::new(15., bold.clone()));
-            }
-            if mark == "*" {
-                label = label.italics();
-            }
-            let button = egui::Button::new(label).min_size(vec2(27., 28.));
-            let response = ui.add_enabled(!*preview, button).on_hover_text(name);
-            ui.ctx()
-                .accesskit_node_builder(response.id, |n| n.set_label(name));
-            if response.clicked() {
-                command = Some(mark);
+        if *preview {
+            ui.label(RichText::new("Prévia").color(ui.visuals().weak_text_color()));
+        } else {
+            for (caption, name, mark) in [
+                ("H1", "Título", "# "),
+                ("H2", "Subtítulo", "## "),
+                ("N", "Negrito (Ctrl+B)", "**"),
+                ("I", "Itálico (Ctrl+I)", "*"),
+                ("Lista", "Lista com marcadores", "- "),
+                ("Tarefa", "Lista de tarefas", "- [ ] "),
+            ] {
+                let mut label = RichText::new(caption);
+                if mark == "**" {
+                    label = label.font(FontId::new(15., bold.clone()));
+                }
+                if mark == "*" {
+                    label = label.italics();
+                }
+                let button = egui::Button::new(label).min_size(vec2(27., 28.));
+                let response = ui.add(button).on_hover_text(name);
+                ui.ctx()
+                    .accesskit_node_builder(response.id, |n| n.set_label(name));
+                if response.clicked() {
+                    command = Some(mark);
+                }
             }
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

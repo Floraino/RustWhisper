@@ -18,7 +18,46 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 #[derive(Clone, Copy, Default)]
 pub struct PanelWindow(isize);
 
+pub fn choose_database(panel: PanelWindow) -> anyhow::Result<Option<std::path::PathBuf>> {
+    use std::os::windows::ffi::OsStringExt;
+    use windows_sys::Win32::UI::Controls::Dialogs::*;
+    let mut path = vec![0u16; 32768];
+    let filter: Vec<_> = "Banco do OpenWhispr\0*.db;*.sqlite;*.sqlite3\0\0"
+        .encode_utf16()
+        .collect();
+    let title: Vec<_> = "Escolha uma cópia de transcriptions.db\0"
+        .encode_utf16()
+        .collect();
+    let mut params = OPENFILENAMEW {
+        lStructSize: std::mem::size_of::<OPENFILENAMEW>() as u32,
+        hwndOwner: panel.0 as _,
+        lpstrFile: path.as_mut_ptr(),
+        nMaxFile: path.len() as u32,
+        lpstrFilter: filter.as_ptr(),
+        lpstrTitle: title.as_ptr(),
+        Flags: OFN_DONTADDTORECENT
+            | OFN_NOCHANGEDIR
+            | OFN_FILEMUSTEXIST
+            | OFN_PATHMUSTEXIST
+            | OFN_EXPLORER,
+        ..Default::default()
+    };
+    if unsafe { GetOpenFileNameW(&mut params) } == 0 {
+        anyhow::ensure!(
+            unsafe { CommDlgExtendedError() } == 0,
+            "Falha ao abrir arquivo."
+        );
+        return Ok(None);
+    }
+    let end = path.iter().position(|&c| c == 0).unwrap_or(path.len());
+    Ok(Some(std::ffi::OsString::from_wide(&path[..end]).into()))
+}
+
 impl PanelWindow {
+    pub fn foreground(self) -> bool {
+        self.0 != 0 && unsafe { GetForegroundWindow() as isize == self.0 }
+    }
+
     pub fn hidden(self) -> bool {
         self.0 != 0 && unsafe { IsWindowVisible(self.0 as _) == 0 }
     }
@@ -53,6 +92,7 @@ impl Desktop {
         cc: &eframe::CreationContext<'_>,
         state: Arc<Mutex<Live>>,
         actions: Sender<Action>,
+        focused_note: Arc<std::sync::atomic::AtomicI64>,
     ) -> Self {
         let mut enabled = 1i32;
         unsafe {
@@ -110,6 +150,16 @@ impl Desktop {
                 let view = state.lock().unwrap().clone();
                 let (frame, action) = bubble.frame(event, area, &view);
                 if let Some(action) = action {
+                    let action = if matches!(action, Action::Start(None))
+                        && let Some(id) = crate::controller::note::note_target(
+                            false,
+                            panel.foreground(),
+                            focused_note.load(Ordering::Acquire),
+                        ) {
+                        Action::StartNote(id)
+                    } else {
+                        action
+                    };
                     let _ = actions.send(action);
                 }
                 frame

@@ -30,20 +30,30 @@ impl Panel {
         );
         let mut content = ui.new_child(egui::UiBuilder::new().max_rect(body));
         content.set_clip_rect(body);
-        egui::ScrollArea::vertical()
-            .id_salt((self.page as u8, self.offset))
-            .auto_shrink([false, false])
-            .show(&mut content, |ui| {
-                ui.set_width(ui.available_width());
-                ui.add_space(19.);
-                self.alerts(ui);
-                match self.page {
-                    Page::Home => self.home(ui),
-                    Page::Stats => self.statistics(ui),
-                    Page::Dictionary => self.vocabulary(ui),
-                }
-                ui.add_space(32.);
-            });
+        if self.page == Page::Notes {
+            content.add_space(12.);
+            egui::ScrollArea::vertical()
+                .id_salt("avisos-notas")
+                .max_height(88.)
+                .show(&mut content, |ui| self.alerts(ui));
+            self.notebook(&mut content);
+        } else {
+            egui::ScrollArea::vertical()
+                .id_salt((self.page as u8, self.offset))
+                .auto_shrink([false, false])
+                .show(&mut content, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.add_space(19.);
+                    self.alerts(ui);
+                    match self.page {
+                        Page::Home => self.home(ui),
+                        Page::Stats => self.statistics(ui),
+                        Page::Dictionary => self.vocabulary(ui),
+                        Page::Notes => unreachable!(),
+                    }
+                    ui.add_space(32.);
+                });
+        }
         if width > 0. {
             let left = screen.left() + width - 192.;
             let side = Rect::from_min_size(pos2(left, 0.), vec2(192., screen.height()));
@@ -72,8 +82,9 @@ impl Panel {
             for (i, (top, name, icon, active)) in [
                 (48., "Início", Icon::Home, self.page == Page::Home),
                 (82., "Estatísticas", Icon::Stats, self.page == Page::Stats),
+                (116., "Notas", Icon::Note, self.page == Page::Notes),
                 (
-                    116.,
+                    150.,
                     "Dicionário",
                     Icon::Book,
                     self.page == Page::Dictionary,
@@ -118,14 +129,21 @@ impl Panel {
                     if small {
                         self.sidebar = Some(false);
                     }
+                    if self.page == Page::Notes && !self.notes.save() {
+                        continue;
+                    }
                     match i {
                         0 => self.page = Page::Home,
                         1 => {
                             self.page = Page::Stats;
                             self.send(Action::Refresh);
                         }
-                        2 => self.page = Page::Dictionary,
-                        3 => self.open(Dialog::Settings),
+                        2 => {
+                            self.page = Page::Notes;
+                            self.notes.ready();
+                        }
+                        3 => self.page = Page::Dictionary,
+                        4 => self.open(Dialog::Settings),
                         _ => self.open(Dialog::Help),
                     }
                 }
@@ -181,6 +199,7 @@ impl Panel {
         let name = match self.page {
             Page::Home => "Início",
             Page::Stats => "Estatísticas",
+            Page::Notes => "Notas",
             Page::Dictionary => "Dicionário",
         };
         ui.painter().text(
@@ -190,15 +209,17 @@ impl Panel {
             bold(14.),
             ui.visuals().text_color(),
         );
-        let w = (bar.width() - 440.).clamp(32., 340.);
-        let left = (bar.center().x - w / 2.).min(bar.right() - 236. - w);
+        let add_w = if bar.width() >= 620. { 112. } else { 32. };
+        let reserve = 236. + add_w + 8.;
+        let w = (bar.width() - reserve - 155.).clamp(32., 340.);
+        let left = (bar.center().x - w / 2.).min(bar.right() - reserve - w);
         let search = center(left + w / 2., w);
         let key = search_key(self.live.settings.shortcut).name();
         let r = control(
             ui,
             search,
             "search",
-            &format!("Pesquisar ditados (Ctrl+{key})"),
+            &format!("Pesquisar notas e ditados (Ctrl+{key})"),
         );
         let k = motion(ui, r.id, r.hovered(), 0.15);
         ui.painter().rect(
@@ -214,11 +235,15 @@ impl Panel {
             search.left_center() + vec2(if w > 40. { 21. } else { 16. }, 0.),
             muted(ui),
         );
-        if w > 174. {
+        if w > 145. {
             ui.painter().text(
                 search.left_center() + vec2(38., 0.),
                 Align2::LEFT_CENTER,
-                "Pesquisar ditados…",
+                if w > 275. {
+                    "Pesquisar notas e ditados…"
+                } else {
+                    "Pesquisar…"
+                },
                 FontId::proportional(13.),
                 muted(ui),
             );
@@ -238,7 +263,34 @@ impl Panel {
         if r.clicked() {
             self.open(Dialog::Search);
         }
-        let mic = center(search.right() + 59., 88.);
+        let add = center(search.right() + 12. + add_w / 2., add_w);
+        let new = control(ui, add, "nova-nota", "Nova nota").on_hover_text("Nova nota");
+        let k = motion(ui, new.id, new.hovered(), 0.15);
+        ui.painter().rect(
+            add,
+            16.,
+            surface(ui),
+            Stroke::new(1_f32, if k > 0.6 { muted(ui) } else { border(ui) }),
+            StrokeKind::Inside,
+        );
+        let c = add.left_center() + vec2(if add_w > 40. { 20. } else { 16. }, 0.);
+        for d in [vec2(0., 5.), vec2(5., 0.)] {
+            ui.painter()
+                .line_segment([c - d, c + d], Stroke::new(1.4_f32, muted(ui)));
+        }
+        if add_w > 40. {
+            ui.painter().text(
+                c + vec2(13., 0.),
+                Align2::LEFT_CENTER,
+                "Nova nota",
+                bold(13.),
+                ui.visuals().text_color(),
+            );
+        }
+        if new.clicked() {
+            self.new_note("");
+        }
+        let mic = center(add.right() + 52., 88.);
         let record = self.live.stage == Stage::Idle;
         let playing = self.live.playing.is_some();
         let text = if playing {
@@ -282,10 +334,20 @@ impl Panel {
                 self.send(Action::Voice(crate::controller::Voice::Stop));
                 return;
             }
-            if record {
-                self.send(Action::Start(None));
+            if record
+                && self.page == Page::Notes
+                && !self.notes.show_list
+                && let Some(id) = self.notes.id()
+            {
+                if self.notes.save() {
+                    self.send(Action::StartNote(id));
+                }
+            } else if self.live.note.is_none() {
+                if record {
+                    self.send(Action::Start(None));
+                }
+                self.page = Page::Home;
             }
-            self.page = Page::Home;
         }
         let speed = ui.style().animation_time;
         let close = if self.controller.desktop.can_hide() {
@@ -362,7 +424,7 @@ impl Panel {
                 match idx {
                     0 => ctx.send_viewport_cmd(Command::Minimized(true)),
                     1 => ctx.send_viewport_cmd(Command::Maximized(!max)),
-                    _ => self.controller.desktop.close(&ctx),
+                    _ => self.close_panel(&ctx),
                 }
             }
         }

@@ -199,7 +199,16 @@ impl Art<'_> {
                 0.,
             );
             canvas.rect([x - 3., y - 3., 10., 11.], 2., color(Hit::Copy), 1.5);
-            if review && !self.live.can_insert && self.live.text.contains(['\n', '\r', '\t']) {
+            if self.live.note.is_some() {
+                canvas.rect(
+                    [w - 214., y - 16., 154., 32.],
+                    16.,
+                    fade([52, 100, 214, 255], a),
+                    0.,
+                );
+                canvas.text("Inserir na nota", w - 193., y + 5.5, 16., fade(WHITE, a));
+            } else if review && !self.live.can_insert && self.live.text.contains(['\n', '\r', '\t'])
+            {
                 canvas.text("Use Copiar para manter", w - 210., y - 2., 14., ink);
                 canvas.text("as quebras de linha.", w - 210., y + 14., 14., ink);
             } else {
@@ -248,6 +257,8 @@ impl Art<'_> {
         }
         self.fold(canvas, w, y, ink);
         let hint = match self.hovered {
+            Some(Hit::Paste | Hit::Send) if self.live.note.is_some() => "Inserir na nota",
+            Some(Hit::Stop) if review && self.live.note.is_some() => "Inserir na nota",
             Some(Hit::Stop) if review => "Salvar no histórico",
             Some(Hit::Stop) => "Parar e revisar",
             Some(Hit::Cancel) => "Cancelar",

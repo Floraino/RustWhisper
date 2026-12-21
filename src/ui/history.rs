@@ -4,6 +4,7 @@ use super::*;
 pub(super) struct Search {
     pub query: String,
     pub entries: Vec<Entry>,
+    pub notes: Vec<rustwhisper::history::notes::Summary>,
     pub offset: usize,
     pub waiting: bool,
     focus: bool,
@@ -68,7 +69,7 @@ impl Panel {
                         .font(FontId::proportional(16.))
                         .frame(false)
                         .char_limit(300)
-                        .hint_text("Pesquisar ditados…"),
+                        .hint_text("Pesquisar notas e ditados…"),
                 );
                 if std::mem::take(&mut self.search.focus) {
                     response.request_focus();
@@ -76,6 +77,7 @@ impl Panel {
                 if response.changed() {
                     self.search.offset = 0;
                     self.search.entries.clear();
+                    self.search.notes.clear();
                     self.search.waiting = true;
                     self.search.deadline = Some(Instant::now() + Duration::from_millis(130));
                     self.confirming = None;
@@ -107,6 +109,33 @@ impl Panel {
                     if self.search.waiting {
                         ui.label(RichText::new("Pesquisando…").color(muted(ui)));
                     } else {
+                        if !self.search.notes.is_empty() && self.search.offset == 0 {
+                            ui.label(title("Notas", 14.));
+                            let mut open = None;
+                            egui::ScrollArea::vertical()
+                                .max_height(146.)
+                                .id_salt("notas")
+                                .show(ui, |ui| {
+                                    ui.set_width(ui.available_width());
+                                    for n in &self.search.notes {
+                                        let label = format!(
+                                            "{}    ·    {}",
+                                            notes::display(&n.title),
+                                            n.stamp
+                                        );
+                                        if ui.add(egui::Button::new(label).truncate()).clicked() {
+                                            open = Some(n.id);
+                                        }
+                                    }
+                                });
+                            if let Some(id) = open {
+                                self.visit_note(id);
+                                return;
+                            }
+                            ui.add_space(8.);
+                            line(ui);
+                            ui.label(title("Ditados", 14.));
+                        }
                         self.feed(ui, true);
                     }
                 });
@@ -134,6 +163,7 @@ impl Panel {
             .nth(1)
             .map(|d| local_date(&d.date))
             .unwrap_or_default();
+        let mut create = None;
         let mut delete = None;
         let mut play = None;
         let mut compare = None;
@@ -225,6 +255,16 @@ impl Panel {
                                         vec2(28., 28.),
                                     );
                                     let copy = trash.translate(vec2(-32., 0.));
+                                    if self.live.stage == Stage::Idle
+                                        && icon_button(
+                                            ui,
+                                            copy.translate(vec2(-32., 0.)),
+                                            "Transformar em nota",
+                                            Icon::Note,
+                                        )
+                                    {
+                                        create = Some(e.text.clone());
+                                    }
                                     let copied = self.copied.is_some_and(|(id, t)| {
                                         id == e.id && t.elapsed() < Duration::from_millis(1450)
                                     });
@@ -281,6 +321,10 @@ impl Panel {
             ui.add_space(12.);
         }
         let has_more = entries.len() == 50;
+        if let Some(text) = create {
+            self.new_note(&text);
+            return;
+        }
         if let Some(action) = play {
             self.send(Action::Voice(action));
         }

@@ -98,6 +98,9 @@ impl Bubble {
                                 Choice::Review
                             })),
                             Hit::Copy => Some(Action::Finish(Choice::Copy)),
+                            Hit::Paste | Hit::Send if live.note.is_some() => {
+                                Some(Action::Finish(Choice::Save))
+                            }
                             Hit::Paste if live.can_insert => Some(Action::Finish(Choice::Paste)),
                             Hit::Send if live.can_insert => Some(Action::Finish(Choice::Send)),
                             _ => None,
@@ -127,11 +130,19 @@ impl Bubble {
                 rect.h as f32 / scale,
             );
         }
-        hit(
-            rect.w as f32 / scale,
-            rect.h as f32 / scale,
-            (x - area.x - rect.x) as f32 / scale,
-            (y - area.y - rect.y) as f32 / scale,
-        )
+        let w = rect.w as f32 / scale;
+        let h = rect.h as f32 / scale;
+        let px = (x - area.x - rect.x) as f32 / scale;
+        let py = (y - area.y - rect.y) as f32 / scale;
+        if self.previous.note.is_some()
+            && w >= 400.
+            && ((px - (w - 137.)).abs() - 61.)
+                .max(0.)
+                .hypot(py - (h - 36.))
+                <= 16.
+        {
+            return Some(Hit::Paste);
+        }
+        hit(w, h, px, py)
     }
 }

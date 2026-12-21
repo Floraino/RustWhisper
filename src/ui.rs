@@ -6,6 +6,7 @@ mod dictionary;
 mod editor;
 mod history;
 mod icons;
+mod notes;
 mod preferences;
 mod providers;
 mod statistics;
@@ -71,6 +72,7 @@ pub fn icon() -> egui::IconData {
 enum Page {
     Home,
     Stats,
+    Notes,
     Dictionary,
 }
 #[derive(PartialEq, Eq, Copy, Clone)]
@@ -78,6 +80,7 @@ enum Dialog {
     None,
     Search,
     Compare,
+    Import,
     Settings,
     Help,
 }
@@ -94,6 +97,8 @@ pub struct Panel {
     offset: usize,
     search: history::Search,
     dictionary: dictionary::Dictionary,
+    notes: notes::Notebook,
+    transfer: notes::Transfer,
     catalog: catalog::Catalog,
     comparison: Option<compare::Comparison>,
     cloud: providers::Cloud,
@@ -140,6 +145,8 @@ impl Panel {
             offset: 0,
             search: Default::default(),
             dictionary: Default::default(),
+            notes: Default::default(),
+            transfer: Default::default(),
             catalog: Default::default(),
             comparison: None,
             cloud: Default::default(),
@@ -159,10 +166,18 @@ impl Panel {
     }
     fn send(&mut self, action: Action) {
         if self.controller.actions.send(action).is_err() {
+            self.transfer.writing = false;
             self.failure = Some("O ditado parou. Reabra o aplicativo.".into());
         }
     }
     fn open(&mut self, dialog: Dialog) {
+        if self.dialog == Dialog::Import && !self.transfer.writing {
+            self.transfer = Default::default();
+        }
+        if dialog == Dialog::Search && !self.notes.save() {
+            self.page = Page::Notes;
+            return;
+        }
         if dialog == Dialog::Search && self.live.stage != Stage::Idle {
             self.notify("Conclua o ditado antes de pesquisar.");
             return;
@@ -202,6 +217,7 @@ impl Panel {
 
     fn receive(&mut self, ctx: &egui::Context) {
         self.poll_download();
+        self.notes.poll(ctx);
         let live = self.controller.live.lock().unwrap().clone();
         let changed = self.live.stage != live.stage;
         if self.live.settings.dark != live.settings.dark {
@@ -216,7 +232,11 @@ impl Panel {
         self.live = live;
         if changed {
             if self.live.stage != Stage::Idle {
-                self.page = Page::Home;
+                self.page = if self.live.note.is_some() {
+                    Page::Notes
+                } else {
+                    Page::Home
+                };
                 self.open(Dialog::None);
             }
             let label = match self.live.stage {
@@ -229,6 +249,21 @@ impl Panel {
         }
         while let Ok(event) = self.controller.updates.try_recv() {
             match event {
+                Update::Imported(ok) => {
+                    self.transfer.writing = false;
+                    self.notes.reload();
+                    if self.dialog == Dialog::Import {
+                        self.open(Dialog::None);
+                    }
+                    self.notify(if ok{"Importação concluída. Suas estatísticas foram preservadas."}else{"Nada foi importado. Termine o ditado e confira a cópia e o espaço em disco."});
+                }
+                Update::IntoNote(id, text) => {
+                    if self.notes.insert(ctx, id, &text) {
+                        self.notify("Ditado inserido na nota.");
+                    } else {
+                        self.notify("Confira a nota. O ditado está salvo no histórico.");
+                    }
+                }
                 Update::History(entries, stats) => {
                     self.entries = entries;
                     self.stats = stats;
@@ -240,6 +275,15 @@ impl Panel {
                         self.send(Action::Find(Some(self.search.query.clone()), 0));
                     }
                 }
+                Update::FoundNotes(query, result)
+                    if self.dialog == Dialog::Search && query == self.search.query =>
+                {
+                    match result {
+                        Ok(found) => self.search.notes = found,
+                        Err(_) => self.feedback = "Não consegui consultar as notas.".into(),
+                    }
+                }
+                Update::FoundNotes(..) => {}
                 Update::Matches(query, offset, page) => match page {
                     Ok(entries)
                         if self.dialog == Dialog::Search
@@ -275,7 +319,10 @@ impl Panel {
                 }
                 Update::Notice(text) => self.notify(text),
                 Update::Unsaved(text, raw) => self.unsaved.push((text, raw)),
-                Update::Failure(msg) => self.failure = Some(msg),
+                Update::Failure(msg) => {
+                    self.transfer.writing = false;
+                    self.failure = Some(msg)
+                }
             }
         }
     }
@@ -291,7 +338,6 @@ impl Panel {
             ui.label(msg);
         }
         for (text, raw) in &self.unsaved {
-            ui.label(text);
             if ui.button("Copiar texto não salvo").clicked() {
                 ui.ctx().copy_text(text.clone());
             }
@@ -300,6 +346,7 @@ impl Panel {
             {
                 ui.ctx().copy_text(raw.clone());
             }
+            ui.label(text);
         }
     }
 
@@ -314,7 +361,10 @@ impl Panel {
         let prefs = self.dialog == Dialog::Settings;
         let w = if prefs {
             1000.
-        } else if matches!(self.dialog, Dialog::Search | Dialog::Compare) {
+        } else if matches!(
+            self.dialog,
+            Dialog::Search | Dialog::Compare | Dialog::Import
+        ) {
             680.
         } else {
             470.
@@ -355,12 +405,26 @@ impl Panel {
                     Dialog::Settings => self.preferences(ui, height),
                     Dialog::Search => self.search_dialog(ui, height),
                     Dialog::Compare => self.compare(ui, height),
+                    Dialog::Import => self.import_dialog(ui, height),
                     Dialog::Help => self.help(ui),
                     Dialog::None => {}
                 }
             });
         if modal.backdrop_response.clicked() {
             self.open(Dialog::None);
+        }
+    }
+
+    fn close_panel(&mut self, ctx: &egui::Context) {
+        if !self.notes.save() || (self.transfer.writing && !self.controller.desktop.can_hide()) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+            self.page = Page::Notes;
+            if self.transfer.writing {
+                self.notify("Aguarde a importação terminar antes de sair.");
+            }
+        } else {
+            self.controller.desktop.close(ctx);
         }
     }
 
@@ -410,7 +474,7 @@ impl eframe::App for Panel {
         }
         if ctx.input(|i| i.viewport().close_requested()) {
             self.open(Dialog::None);
-            self.controller.desktop.close(ctx);
+            self.close_panel(ctx);
         }
         let panel = self.controller.desktop.panel;
         if panel.hidden() && ctx.cumulative_pass_nr() > 1 {
@@ -448,6 +512,20 @@ impl eframe::App for Panel {
         if self.dialog != Dialog::None {
             self.popup(ctx);
         }
+        let focused = self.page == Page::Notes
+            && self.dialog == Dialog::None
+            && self
+                .notes
+                .id()
+                .is_some_and(|id| ctx.memory(|m| m.has_focus(egui::Id::new(("note-body", id)))));
+        self.controller.focused_note.store(
+            if focused {
+                self.notes.id().unwrap_or(0)
+            } else {
+                0
+            },
+            std::sync::atomic::Ordering::Release,
+        );
         self.toast(ctx);
     }
 }
