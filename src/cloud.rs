@@ -1,3 +1,4 @@
+pub mod chat;
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use std::io::Read;
 use std::sync::atomic::{AtomicBool, Ordering};
