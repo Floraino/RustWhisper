@@ -3,6 +3,7 @@ use anyhow::{Result, ensure};
 use rusqlite::{Connection, params};
 use std::path::Path;
 
+pub mod notes;
 mod recordings;
 mod stats;
 pub mod vocabulary;
@@ -51,6 +52,7 @@ impl History {
             db.execute_batch("ALTER TABLE dictations ADD COLUMN original TEXT")?;
         }
         let history = Self(db);
+        history.init_notes()?;
         history.init_vocabulary()?;
         history.init_recordings()?;
         Ok(history)
@@ -167,7 +169,7 @@ impl History {
         let mut stmt = self.0.prepare(
             "SELECT id, text, strftime('%d/%m/%Y %H:%M', created_at),original,
               EXISTS(SELECT 1 FROM recordings WHERE dictation_id=dictations.id AND expires>unixepoch())
-             FROM dictations ORDER BY id DESC LIMIT -1 OFFSET ?1",
+             FROM dictations ORDER BY created_at DESC, id DESC LIMIT -1 OFFSET ?1",
         )?;
         let mut rows = stmt.query([sql_offset])?;
         let mut entries = Vec::new();
