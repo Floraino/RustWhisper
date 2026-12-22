@@ -21,10 +21,13 @@
 | [17 — Nemotron ao vivo](17-nemotron/REVIEW.md) | Prévia 0.14.0 instalada no Windows | Conferir prévia na bolinha, colagem e comparação com microfone físico. Código preparado para Mac com Whisper |
 | [18 — Links em Notas](18-links/REVIEW.md) | Prévia 0.15.0 instalada no Windows, sessão anterior preservada | Checkpoint 17–18. Sair pela bandeja e reabrir para testar ditado e [links em Notas](../../README.md#transcrever-links-em-notas) |
 | [19 — Tom por aplicativo](19-tom/REVIEW.md) | Prévia 0.16.0 instalada no Windows, IA de texto só por API | Testada por Pedro no Windows e arquivos do Ollama apagados. Falta executar no Mac |
+| [20 — Instalador do Windows](20-instalador/REVIEW.md) | Instalador 0.16.0 gerado e ensaiado em pasta isolada | Testar num PC sem ferramentas de programação |
 
 ## Log
 
-- 2026-12-21 — Pedro decidiu abrir o código do RustWhisper e não criar nuvem própria. A publicação e a licença do projeto ainda dependem dele.
+- 2026-12-21 — Instalador do Windows criado com licença MIT. Downloads reais, atualização, reparo e desinstalação passaram em pasta isolada. Medida a RAM dos motores, 169 MiB no Nemotron e 299 MiB no Whisper. [Verificação](20-instalador/REVIEW.md).
+
+- 2026-12-21 — Pedro decidiu abrir o código do RustWhisper e não criar nuvem própria. A publicação ainda depende dele.
 
 - 2026-12-21 — Pedro testou a 0.16.0, informou que funcionou e autorizou a exclusão. Apagadas as pastas `ollama` e `ollama-models` do RustWhisper, só com Ollama e Qwen3 4B, e liberados 4,6 GB. As versões 0.15.0 e anteriores perdem a IA local de texto se forem abertas.
 

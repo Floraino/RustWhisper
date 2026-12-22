@@ -4,6 +4,15 @@ A prévia 0.16.0 para Windows 11 usa o Nemotron no ditado quando ele está insta
 
 A [prévia 0.16.0 para Mac](MACOS.md) inclui o código e o instalador local. A execução no aparelho ainda precisa de verificação.
 
+## Instalar no Windows
+
+1. Abra `RustWhisper-Setup-0.16.0.exe` no Windows 10 ou 11 de 64 bits. Não precisa de administrador. O arquivo ainda não tem assinatura digital, então o Windows pode mostrar um aviso.
+2. Escolha os componentes. O ditado baixa cerca de 560 MB. O Whisper baixa mais 1,3 GB, só aparece com placa NVIDIA e é necessário para reuniões, arquivos e links.
+3. Para atualizar, saia do aplicativo pela bandeja e abra o instalador novo. Seus dados e os modelos íntegros são mantidos.
+4. Desinstalar pelo Windows remove o programa e os modelos. O histórico, as notas e os backups continuam em `%LOCALAPPDATA%\RustWhisper`. As chaves ficam no cofre do sistema.
+
+Para gerar o instalador, instale o Inno Setup 6.7.3 e o Python 3, prepare os motores com os scripts de `scripts` e execute `scripts/build_installer.ps1`.
+
 ## Primeiro teste
 
 1. Abra `%LOCALAPPDATA%\RustWhisper\RustWhisper.exe`. O **X** do painel deixa a bolinha ativa. Um clique direito na bolinha abre **Reuniões**. Para encerrar, clique com o botão direito no ícone da bandeja e escolha **Sair**.
@@ -184,3 +193,7 @@ cargo test --release --locked -- --include-ignored --test-threads=1
 ```
 
 Consulte [escopo](docs/ESCOPO.md), [resultados do motor](docs/plan/01-motor/REVIEW.md), [resultados do ditado](docs/plan/02-ditado/REVIEW.md), [prévia ao vivo](docs/plan/03-ao-vivo/REVIEW.md), [novo painel](docs/plan/04-painel/REVIEW.md), [interface e busca](docs/plan/05-interface/REVIEW.md), [estatísticas](docs/plan/06-estatisticas/REVIEW.md), [dicionário](docs/plan/07-dicionario/REVIEW.md), [modelos e gravações](docs/plan/08-modelos/REVIEW.md), [notas](docs/plan/09-notas/REVIEW.md) e [estado do projeto](docs/plan/STATUS.md).
+
+## Licença
+
+O RustWhisper usa a [licença MIT](LICENSE). Os componentes de terceiros estão em [TERCEIROS.txt](installer/TERCEIROS.txt).

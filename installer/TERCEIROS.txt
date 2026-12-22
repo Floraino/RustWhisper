@@ -1,0 +1,18 @@
+O RustWhisper usa a licença MIT. Ele inclui ou baixa os componentes abaixo, cada um com a própria licença.
+
+Incluídos no instalador
+- Bibliotecas Rust: bibliotecas-rust.txt. O código das que usam MPL-2.0 está no endereço citado em cada uma.
+- transcribe.cpp 0.6.0, com ggml, miniz e Silero VAD: https://github.com/handy-computer/transcribe.cpp (textos em transcribe-0.6.0\licenses)
+- Sherpa ONNX 1.13.8, Apache-2.0: https://github.com/k2-fsa/sherpa-onnx
+- ONNX Runtime, MIT: https://github.com/microsoft/onnxruntime
+- Pyannote Segmentation 3.0, MIT: pyannote.txt
+- 3D-Speaker CAM++, Apache-2.0: https://github.com/modelscope/3D-Speaker
+- Noto Sans, OFL 1.1: Noto.txt
+- Visual e animações adaptados do OpenWhispr, MIT: OpenWhispr.txt
+- Microsoft Visual C++ Runtime, distribuído conforme os termos do Visual Studio
+
+Baixados da origem durante a instalação
+- Modelo Nemotron 3.5 ASR Streaming, da NVIDIA: https://huggingface.co/handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf
+- yt-dlp 2026.12.12: https://github.com/yt-dlp/yt-dlp
+- whisper.cpp b5907, MIT, com bibliotecas CUDA da NVIDIA: https://github.com/ggml-org/whisper.cpp
+- Modelo Whisper large-v3-turbo, MIT: https://huggingface.co/ggerganov/whisper.cpp

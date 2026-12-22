@@ -26,6 +26,7 @@ Pedro quer substituir o OpenWhispr no uso pessoal. Ele dita em outro aplicativo,
 | 17 | [Nemotron no ditado ao vivo](decisions/0017-nemotron-local.md), padrão no Windows instalado, alternância com Whisper e comparação de áudio guardado |
 | 18 | [Links em Notas](decisions/0018-transcrever-links.md), download de mídia direta HTTPS e vídeos públicos do YouTube com transcrição local |
 | 19 | [Tom por aplicativo e IA de texto por API](decisions/0019-tom-e-texto-por-api.md), sem modelo local de texto |
+| 20 | [Instalador do Windows e licença MIT](decisions/0020-instalador-e-licenca.md) |
 
 O quadro define a ordem inicial. Há teste manual de Pedro após cada par de fases. Cada fase maior passa por novo alinhamento antes da implementação. Sem prazo fixo ou servidor pago obrigatório.
 
