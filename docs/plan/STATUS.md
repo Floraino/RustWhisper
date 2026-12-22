@@ -16,13 +16,17 @@
 | [12 — Inteligência de reuniões](12-inteligencia/REVIEW.md) | Prévia 0.9.0 instalada | Avanço solicitado. Sem retorno do teste manual [da chamada](../../README.md#reuniões) e [da revisão da reunião](../../README.md#depois-da-reunião) |
 | [13 — Backup e restauração](13-backup/REVIEW.md) | Prévia 0.10.0 instalada | Avanço solicitado. Sem retorno do teste manual da [prévia de backup](../../README.md#backup-e-restauração) |
 | [14 — macOS](14-macos/REVIEW.md) | Prévia 0.11.0 em código, teste físico pendente | Checkpoint 13–14. [Montar no Mac e testar ditado, chamada e backup nos dois sentidos](../../MACOS.md) |
-| Memória do Qwen3 4B no Windows | Liberação automática observada | Para evitar carregar o Qwen no ditado, desativar a opção de [correção com IA local](../../README.md#dicionário-e-atalhos-de-voz) |
 | [15 — Modo econômico](15-economia/REVIEW.md) | Incluída na prévia 0.13.1 do Windows | [Conferir o ditado e o painel de consumo](../../README.md#modo-econômico-e-ia-de-texto) |
 | [16 — Arquivos em Notas](16-arquivos/REVIEW.md) | Prévia 0.13.1 com cortes por pausa instalada no Windows | Checkpoint 15–16. [Testar escolher, arrastar e cancelar um arquivo](../../README.md#transcrever-arquivos-em-notas) |
 | [17 — Nemotron ao vivo](17-nemotron/REVIEW.md) | Prévia 0.14.0 instalada no Windows | Conferir prévia na bolinha, colagem e comparação com microfone físico. Código preparado para Mac com Whisper |
 | [18 — Links em Notas](18-links/REVIEW.md) | Prévia 0.15.0 instalada no Windows, sessão anterior preservada | Checkpoint 17–18. Sair pela bandeja e reabrir para testar ditado e [links em Notas](../../README.md#transcrever-links-em-notas) |
+| [19 — Tom por aplicativo](19-tom/REVIEW.md) | Prévia 0.16.0 instalada no Windows, IA de texto só por API | Pedro testa os [tons](../../README.md#tom-por-aplicativo) com um serviço próprio. Só depois apagar `ollama` e `ollama-models`, com nova confirmação |
 
 ## Log
+
+- 2026-12-21 — Prévia 0.16.0 instalada com tom por aplicativo e sem o modelo local de texto. Passaram 392 testes Rust, incluindo motores, rede e mídia sintética. O Codex ficou sem créditos, e a revisão independente foi feita por outro agente. Pendentes serviço real, microfone físico e Mac. [Verificação](19-tom/REVIEW.md).
+
+- 2026-12-21 — Pedro aprovou a retirada do modelo local de texto e o tom por aplicativo. A nuvem própria fica para outra fase. [Decisão](../decisions/0019-tom-e-texto-por-api.md) e [execução](19-tom/PLAN.md).
 
 - 2026-12-21 — Prévia 0.15.0 instalada no Windows com transcrição local de links diretos e YouTube. Passaram 399 testes Rust distintos, incluindo download HTTPS real de um WAV sintético e áudio público do YouTube. Pacote Mac e testes de preparação conferidos. A sessão anterior permaneceu aberta. [Verificação](18-links/REVIEW.md).
 
@@ -42,7 +46,7 @@
 
 - 2026-12-21 — Pedro autorizou a fase 15 e confirmou as escolhas de migração, autorização, roteamento, teto e testes. Referência GitHub verificada em `34ff0ff1`. [Decisões](../decisions/0015-modo-economico.md) e [execução](15-economia/PLAN.md).
 
-- 2026-12-21 — O Ollama do RustWhisper identificou apenas `qwen3:4b` em `/api/ps`. Com ele carregado, o Windows mediu 1.452, 566 e 432 MiB de RAM privada residente em três leituras do `llama-server`, com 3.164 MiB de memória dedicada da GPU. Após o [prazo de cinco minutos](../../src/correction.rs#L143), a lista ficou vazia e o processo encerrou. O motor de voz também já havia encerrado. Restaram 24,7 MiB de RAM privada no RustWhisper e 13,5 MiB no Ollama. Medições pontuais, sem acesso ao conteúdo, mudança de configuração ou chamada de IA externa.
+- 2026-12-21 — O Ollama do RustWhisper identificou apenas `qwen3:4b` em `/api/ps`. Com ele carregado, o Windows mediu 1.452, 566 e 432 MiB de RAM privada residente em três leituras do `llama-server`, com 3.164 MiB de memória dedicada da GPU. Após o prazo de cinco minutos, a lista ficou vazia e o processo encerrou. O motor de voz também já havia encerrado. Restaram 24,7 MiB de RAM privada no RustWhisper e 13,5 MiB no Ollama. Medições pontuais, sem acesso ao conteúdo, mudança de configuração ou chamada de IA externa.
 
 - 2026-12-21 — Fase 14 integrada e ZIP pessoal verificado. Passaram 315 testes Rust em Windows, 13 de lógica Mac isolada e 3 do instalador. Compilação do motor no Windows e testes de protocolo aprovados. Conferência de tipos para Apple Silicon sem compilar as bibliotecas nativas. Aguardando instalação, permissões, uso real no Mac e ida e volta do backup. A instalação do Windows não mudou. [Resultados e limites](14-macos/REVIEW.md).
 
