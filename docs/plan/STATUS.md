@@ -20,9 +20,11 @@
 | [15 — Modo econômico](15-economia/REVIEW.md) | Incluída na prévia 0.13.1 do Windows | [Conferir o ditado e o painel de consumo](../../README.md#modo-econômico-e-ia-de-texto) |
 | [16 — Arquivos em Notas](16-arquivos/REVIEW.md) | Prévia 0.13.1 com cortes por pausa instalada no Windows | Checkpoint 15–16. [Testar escolher, arrastar e cancelar um arquivo](../../README.md#transcrever-arquivos-em-notas) |
 | [17 — Nemotron ao vivo](17-nemotron/REVIEW.md) | Prévia 0.14.0 instalada no Windows | Conferir prévia na bolinha, colagem e comparação com microfone físico. Código preparado para Mac com Whisper |
-| [18 — Links em Notas](18-links/SPEC.md) | Em desenvolvimento | Validar links diretos e YouTube no fluxo local |
+| [18 — Links em Notas](18-links/REVIEW.md) | Prévia 0.15.0 instalada no Windows, sessão anterior preservada | Checkpoint 17–18. Sair pela bandeja e reabrir para testar ditado e [links em Notas](../../README.md#transcrever-links-em-notas) |
 
 ## Log
+
+- 2026-12-21 — Prévia 0.15.0 instalada no Windows com transcrição local de links diretos e YouTube. Passaram 399 testes Rust distintos, incluindo download HTTPS real de um WAV sintético e áudio público do YouTube. Pacote Mac e testes de preparação conferidos. A sessão anterior permaneceu aberta. [Verificação](18-links/REVIEW.md).
 
 - 2026-12-21 — Pedro aprovou links HTTPS diretos e YouTube público em Notas. Um link por vez, até duas horas ou 500 MB. A mídia temporária é removida e o endereço completo fica fora da nota. [Decisão](../decisions/0018-transcrever-links.md) e [execução](18-links/PLAN.md).
 
