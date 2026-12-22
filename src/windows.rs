@@ -177,7 +177,7 @@ impl Target {
 }
 
 /// Destino do ditado para escolher o tom. O título não sai desta consulta.
-pub fn front_app() -> usize {
+pub fn front_app() -> Option<usize> {
     use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
     use windows_sys::Win32::System::Threading::{
         OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
@@ -258,7 +258,7 @@ mod tests {
 
     #[test]
     fn reading_the_front_window_always_returns_a_known_destination() {
-        assert!(front_app() < crate::tone::APPS.len());
+        assert!(front_app().is_none_or(|app| app < crate::tone::APPS.len()));
     }
 
     #[test]

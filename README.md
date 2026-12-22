@@ -70,7 +70,7 @@ Com a correção automática ligada, cada ditado segue o tom do aplicativo em fo
 3. A IA pode tirar vícios de fala, corrigir concordância e trocar palavras. O app recusa a resposta se números, datas, links, e-mails, negações, nomes no meio da frase ou termos do dicionário mudarem. Essa conferência não garante o sentido inteiro. **Ver original** mostra o que você falou.
 4. Se a revisão falhar, demorar mais de três segundos ou o ditado passar de 1.500 caracteres, o texto segue sem ela e com o aviso **Sem revisão da IA**.
 
-No navegador, o app lê o título da janela para reconhecer sites como Gmail e WhatsApp Web. A leitura ocorre no início do ditado, só com a correção ligada. O título e o nome do aplicativo não são guardados nem enviados. O serviço recebe o texto e a instrução do tom. No Edge, uma página comum com título parecido com “WhatsApp - Site” pode ser confundida com o WhatsApp. Os tons não entram no backup.
+No navegador, o app lê o título da janela para reconhecer sites como Gmail e WhatsApp Web. A leitura ocorre no início do ditado, só com a correção ligada. O título e o nome do aplicativo não são guardados nem enviados. O serviço recebe o texto e a instrução do tom. Se o sistema não informar qual é o aplicativo, nada é enviado e o ditado segue sem revisão. No Edge, uma página comum com título parecido com “WhatsApp - Site” pode ser confundida com o WhatsApp. Os tons não entram no backup.
 
 ## Nuvem opcional para áudio
 
@@ -170,7 +170,7 @@ cargo build --release --locked
 Copy-Item -LiteralPath "$env:CARGO_TARGET_DIR\release\rustwhisper.exe" -Destination "$env:LOCALAPPDATA\RustWhisper\RustWhisper.exe"
 ```
 
-O script `setup-speakers.ps1` baixa [Sherpa ONNX 1.13.8](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v1.13.8), Pyannote Segmentation 3.0 e CAM++ Advanced para `%LOCALAPPDATA%\RustWhisper\speakers`. Confere os arquivos baixados. O teste de duas vozes usa PowerShell 7 e as vozes Maria e Zira do Windows.
+O script `setup-speakers.ps1` baixa [Sherpa ONNX 1.13.8](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v1.13.8), Pyannote Segmentation 3.0 e CAM++ Advanced para `%LOCALAPPDATA%\RustWhisper\speakers`. Confere os arquivos baixados. O teste de duas vozes usa as vozes Maria e Zira do Windows.
 
 Use **Sair** na bandeja antes de substituir o executável. O teste de voz artificial requer uma voz pt-BR do Windows e o teste da ponte usa Python 3. O conjunto completo baixa o Tiny em uma pasta temporária. Os testes da nuvem usam um servidor local e uma chave artificial em um registro temporário do cofre.
 

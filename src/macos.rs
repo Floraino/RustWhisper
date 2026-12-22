@@ -29,7 +29,7 @@ unsafe extern "C" {
 }
 
 /// Destino do ditado para escolher o tom. O título não sai desta consulta.
-pub fn front_app() -> usize {
+pub fn front_app() -> Option<usize> {
     let text = |read: &dyn Fn(*mut c_char, usize)| {
         let mut bytes = [0u8; 4096];
         read(bytes.as_mut_ptr().cast(), bytes.len());

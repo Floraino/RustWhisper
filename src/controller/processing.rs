@@ -18,7 +18,7 @@ impl Live {
     pub(super) fn remote_review(
         &self,
         policy: Option<(Route, bool)>,
-        front: impl FnOnce() -> usize,
+        front: impl FnOnce() -> Option<usize>,
     ) -> Option<(Route, Tone)> {
         if self.question.is_some() || self.settings.provider.is_some() {
             return None;
@@ -27,7 +27,7 @@ impl Live {
         let app = if self.note.is_some() {
             tone::OTHER
         } else {
-            front()
+            front()?
         };
         let tone = self.settings.tones.get(app);
         (tone != Tone::Original).then_some((route, tone))
@@ -195,6 +195,9 @@ mod tests {
         assert_eq!(review(&live, "outlook"), Some(Tone::Formal));
         assert_eq!(review(&live, "whatsapp"), Some(Tone::Casual));
         assert_eq!(review(&live, "code"), None);
+        assert_eq!(review(&live, "com.jetbrains.intellij"), None);
+        // Sem saber o destino, ele pode ser um aplicativo marcado como Sem alteração.
+        assert_eq!(review(&live, ""), None);
         live.settings.tones.set(tone::OTHER, Tone::Original);
         assert_eq!(review(&live, "notepad"), None);
     }

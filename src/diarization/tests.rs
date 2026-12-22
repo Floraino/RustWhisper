@@ -112,8 +112,14 @@ mod local {
     #[ignore = "Requer setup-speakers.ps1 e vozes Maria e Zira do Windows."]
     fn distinguishes_two_alternating_synthetic_voices() -> Result<()> {
         assert!(available());
-        let sample = Command::new("pwsh.exe")
-            .args(["-NoProfile", "-NonInteractive", "-File"])
+        let sample = Command::new("powershell.exe")
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+            ])
             .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/diarization/voices.ps1"))
             .output()?;
         assert!(sample.status.success());

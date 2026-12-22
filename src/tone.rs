@@ -132,6 +132,22 @@ pub const APPS: [App; 10] = [
             "com.sublimetext.4",
             "com.apple.terminal",
             "com.googlecode.iterm2",
+            "vscodium",
+            "com.vscodium",
+            "com.microsoft.vscodeinsiders",
+            "com.exafunction.windsurf",
+            "com.google.android.studio",
+            "org.alacritty",
+            "com.github.wez.wezterm",
+            "net.kovidgoyal.kitty",
+            "com.mitchellh.ghostty",
+            "warp",
+            "dev.warp.warp-stable",
+            "eclipse",
+            "neovide",
+            "gvim",
+            "tabby",
+            "hyper",
         ],
         sites: &[],
     },
@@ -167,14 +183,27 @@ const HOSTS: [&str; 16] = [
 ];
 
 /// Índice em APPS. O título só é pedido quando o programa hospeda vários destinos.
-pub fn find(program: &str, title: impl FnOnce() -> String) -> usize {
+/// Sem programa ou título não há destino, e quem chama não deve enviar nada.
+pub fn find(program: &str, title: impl FnOnce() -> String) -> Option<usize> {
     let program = program.to_lowercase();
-    if HOSTS.contains(&program.as_str()) {
-        return site(&title()).unwrap_or(OTHER);
+    if program.is_empty() {
+        return None;
     }
-    APPS.iter()
-        .position(|app| app.programs.contains(&program.as_str()))
-        .unwrap_or(OTHER)
+    if HOSTS.contains(&program.as_str()) {
+        let title = title();
+        return (!title.trim().is_empty()).then(|| site(&title).unwrap_or(OTHER));
+    }
+    // Cada editor da JetBrains tem o próprio identificador no Mac.
+    let program = if program.starts_with("com.jetbrains.") {
+        "idea64"
+    } else {
+        &program
+    };
+    Some(
+        APPS.iter()
+            .position(|app| app.programs.contains(&program))
+            .unwrap_or(OTHER),
+    )
 }
 
 // Retira contadores de avisos e de outras abas.
@@ -283,7 +312,7 @@ mod tests {
     use super::*;
 
     fn name(program: &str, title: &str) -> &'static str {
-        APPS[find(program, || title.into())].name
+        APPS[find(program, || title.into()).unwrap()].name
     }
 
     #[test]
@@ -302,9 +331,10 @@ mod tests {
             ("notepad", Tone::Neutral),
             ("Code", Tone::Original),
             ("WindowsTerminal", Tone::Original),
+            ("com.jetbrains.intellij.ce", Tone::Original),
         ] {
             // Um título fora dos navegadores nunca é lido.
-            let app = find(program, || panic!("leu o título de {program}"));
+            let app = find(program, || panic!("leu o título de {program}")).unwrap();
             assert_eq!(tones.get(app), tone, "{program}");
         }
     }
@@ -360,12 +390,17 @@ mod tests {
             ),
             ("WhatsApp – Wikipédia - Google Chrome", "Outros aplicativos"),
             ("Contrato do Outlook - Google Chrome", "Outros aplicativos"),
-            ("", "Outros aplicativos"),
             ("Google Chrome", "Outros aplicativos"),
         ] {
             assert_eq!(name("chrome", title), expected, "{title}");
         }
         assert_eq!(name("bloco", "WhatsApp"), "Outros aplicativos");
+    }
+
+    #[test]
+    fn an_unreadable_destination_is_unknown_instead_of_another_app() {
+        assert_eq!(find("", || panic!("leu o título")), None);
+        assert_eq!(find("chrome", String::new), None);
     }
 
     #[test]
