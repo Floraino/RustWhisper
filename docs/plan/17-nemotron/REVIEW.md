@@ -1,6 +1,6 @@
 # 17 — Verificação do Nemotron no ditado
 
-O Nemotron Streaming 3.5 Q5 foi integrado ao ditado do Windows. Em [Configurações → Voz](../../../README.md#modelos-e-gravações), é possível escolher Whisper ou Nemotron. A instalação com o modelo presente usa Nemotron por padrão até a primeira escolha explícita.
+O Nemotron Streaming 3.5 Q5 foi integrado ao ditado do Windows. Em [Configurações → Voz](../../GUIA.md#modelos-e-gravações), é possível escolher Whisper ou Nemotron. A instalação com o modelo presente usa Nemotron por padrão até a primeira escolha explícita.
 
 ## Critérios do [SPEC](SPEC.md)
 

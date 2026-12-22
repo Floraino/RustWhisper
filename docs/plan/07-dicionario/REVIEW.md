@@ -54,4 +54,4 @@ Painel reaberto = True
 Ocultou novamente = True
 ```
 
-O SHA-256 do executável instalado corresponde ao da compilação final, `DF076CB0F7FEF21B2DF8A5B7127484A54C87EADB73C51257E3895D92B727BB78`. Não houve uso de microfone, base pessoal, editor de trabalho ou alteração de inicialização. Falta conferir voz natural, atalho físico e inserção nos aplicativos de uso diário. [Roteiro para testar](../../../README.md#dicionário-e-atalhos-de-voz).
+O SHA-256 do executável instalado corresponde ao da compilação final, `DF076CB0F7FEF21B2DF8A5B7127484A54C87EADB73C51257E3895D92B727BB78`. Não houve uso de microfone, base pessoal, editor de trabalho ou alteração de inicialização. Falta conferir voz natural, atalho físico e inserção nos aplicativos de uso diário. [Roteiro para testar](../../GUIA.md#dicionário-e-atalhos-de-voz).

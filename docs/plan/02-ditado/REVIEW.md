@@ -34,4 +34,4 @@ Corrigidos aviso imediato de falha do motor, bloqueio após troca de janela, lim
 
 O Windows pode entregar o aviso de troca de foco com atraso e dois campos de navegador podem compartilhar o mesmo controle. Um aplicativo pode rejeitar o texto mesmo após o Windows aceitar os eventos. A prévia não confirma o conteúdo final do editor. O áudio não é guardado. O banco SQLite local não tem senha própria.
 
-Seguir [teste manual](../../../README.md#primeiro-teste) antes da próxima fase.
+Seguir [teste manual](../../GUIA.md#primeiro-teste) antes da próxima fase.

@@ -53,4 +53,4 @@ O arquivo instalado em `%LOCALAPPDATA%\RustWhisper\RustWhisper.exe` tem 16.172.0
 
 ## Ponto de verificação de Pedro
 
-A versão aberta ficou em execução. Usar **Sair** na bandeja e reabrir o executável. Seguir o [teste de reuniões](../../../README.md#reuniões) e o [roteiro após a chamada](../../../README.md#depois-da-reunião). Conferir a sugestão de reunião, autorização, entrada e saída físicas, nomes, tarefas e fontes com uma chamada autorizada. A captura física, eco, sobreposição, teclado físico e leitor de tela aguardam uso manual. Fase 13 não iniciada.
+A versão aberta ficou em execução. Usar **Sair** na bandeja e reabrir o executável. Seguir o [teste de reuniões](../../GUIA.md#reuniões) e o [roteiro após a chamada](../../GUIA.md#depois-da-reunião). Conferir a sugestão de reunião, autorização, entrada e saída físicas, nomes, tarefas e fontes com uma chamada autorizada. A captura física, eco, sobreposição, teclado físico e leitor de tela aguardam uso manual. Fase 13 não iniciada.

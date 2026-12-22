@@ -42,4 +42,4 @@ Privada MiB = 90.92
 CPU 5 s (ms) = 0
 ```
 
-A medição de CPU é uma amostra de cinco segundos. Falta o [teste manual](../../../README.md#primeiro-teste) de fala real, atalhos físicos e colagem no editor. Ponto de parada antes da fase 07.
+A medição de CPU é uma amostra de cinco segundos. Falta o [teste manual](../../GUIA.md#primeiro-teste) de fala real, atalhos físicos e colagem no editor. Ponto de parada antes da fase 07.

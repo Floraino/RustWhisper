@@ -1,6 +1,6 @@
 # 16 — Verificação da transcrição de arquivos
 
-A prévia 0.13.0 foi instalada no Windows em 21/12/2026 com a versão 0.12.0 preservada. O ZIP para Apple Silicon contém código e instalador. [Guia de uso](../../../README.md#transcrever-arquivos-em-notas).
+A prévia 0.13.0 foi instalada no Windows em 21/12/2026 com a versão 0.12.0 preservada. O ZIP para Apple Silicon contém código e instalador. [Guia de uso](../../GUIA.md#transcrever-arquivos-em-notas).
 
 ## Critérios do [SPEC](SPEC.md)
 
@@ -48,7 +48,7 @@ Passaram 372 testes Rust. `cargo fmt --check`, `cargo clippy --release --locked 
 
 Os executáveis estão em `%LOCALAPPDATA%\RustWhisper`. O ZIP está em Downloads. Os 192 arquivos extraídos correspondem à seleção do commit `14bd40c`. A versão 0.13.0 foi conferida nos metadados do Cargo e os três testes Python do instalador passaram após a extração. O Clippy para Apple Silicon passou com interfaces pré-geradas e a etapa nativa retirada de uma cópia de teste. Foram conferidas e removidas as três cópias de trabalho usadas em paralelo.
 
-O checkpoint das fases 15 e 16 está aberto. No Windows, testar **Notas → Transcrever arquivo** por seleção e arraste, conferir a nota e repetir com **Cancelar transcrição**. Verificar também o [modo econômico](../../../README.md#modo-econômico-e-ia-de-texto) com um ditado. No Mac, seguir o [guia local](../../../MACOS.md#primeiro-teste).
+O checkpoint das fases 15 e 16 está aberto. No Windows, testar **Notas → Transcrever arquivo** por seleção e arraste, conferir a nota e repetir com **Cancelar transcrição**. Verificar também o [modo econômico](../../GUIA.md#modo-econômico-e-ia-de-texto) com um ditado. No Mac, seguir o [guia local](../../../MACOS.md#primeiro-teste).
 
 ## Revisão 0.13.1
 

@@ -23,6 +23,9 @@ $openmp = Join-Path (Split-Path -Parent $crt) 'Microsoft.VC143.OpenMP\vcomp140.d
 Push-Location $repo
 $stage = Join-Path ([IO.Path]::GetTempPath()) ('rustwhisper-installer-' + [Guid]::NewGuid().ToString('N'))
 try {
+    # Sem isto, o executável público leva o caminho da pasta do usuário.
+    $env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$env:USERPROFILE=~"
+    $env:CFLAGS = "/d1trimfile:$env:USERPROFILE\"
     cargo build --release --locked
     if ($LASTEXITCODE) { throw 'A compilação falhou.' }
     $version = [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^version = "([^"]+)"').Groups[1].Value
@@ -31,7 +34,7 @@ try {
     Copy-Item "$env:CARGO_TARGET_DIR\release\rustwhisper.exe" "$stage\RustWhisper.exe"
     Copy-Item assets\RustWhisper.ico $stage
     Copy-Item LICENSE "$stage\LICENSE.txt"
-    Copy-Item installer\TERCEIROS.txt "$stage\licencas"
+    Copy-Item installer\*.txt "$stage\licencas"
     Copy-Item assets\Noto-LICENSE.txt "$stage\licencas\Noto.txt"
     Copy-Item assets\OpenWhispr-LICENSE.txt "$stage\licencas\OpenWhispr.txt"
     python -B -X utf8 scripts\licenses.py "$stage\licencas\bibliotecas-rust.txt"

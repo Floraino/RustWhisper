@@ -27,8 +27,8 @@ O app usa `~/Library/Application Support/RustWhisper` para dados e modelos. Os a
 3. Mude de janela durante o ditado. Confira que nada foi colado em outra janela. Em Configurações → Atalhos, teste **Segurar** e uma combinação alternativa. No modo **Alternar**, Fn com seta deve ser ignorado. Em **Segurar**, a combinação deve cancelar sem colar.
 4. Arraste a bolinha para os quatro cantos. O X do painel deve manter o controle visível. Reabra pelo menu na barra superior. Confira os temas, a animação e a opção de iniciar com o sistema. Autorize em Itens de Início se o Mac pedir.
 5. Abra uma chamada de teste autorizada. O uso externo do microfone é uma pista, inclusive se for outro tipo de app. O convite pode aparecer sem gravar. Abra **Reuniões** pelo menu se não houver convite. Só clique em **Iniciar** com consentimento dos participantes. O som da saída pode incluir outros apps. Libere o áudio do sistema quando solicitado e, se necessário, reabra e tente de novo. Observe os dois medidores, teste silenciar cada fonte, finalize e confira a nota. Em saídas com vários fluxos, só o primeiro é usado.
-6. Para testar a IA de texto, configure um destino em **IA e consumo** e siga o [guia de tons](README.md#tom-por-aplicativo). Dite no Mail ou no WhatsApp com um texto fictício. Teste também um resumo de uma nota fictícia.
-7. Reabra e vá a **Notas → Transcrever arquivo**. Escolha um áudio curto e arraste um vídeo de teste. Confira se a nota tem título e horários. Teste também cancelar antes de salvar. [Guia de mídia](README.md#transcrever-arquivos-em-notas).
+6. Para testar a IA de texto, configure um destino em **IA e consumo** e siga o [guia de tons](docs/GUIA.md#tom-por-aplicativo). Dite no Mail ou no WhatsApp com um texto fictício. Teste também um resumo de uma nota fictícia.
+7. Reabra e vá a **Notas → Transcrever arquivo**. Escolha um áudio curto e arraste um vídeo de teste. Confira se a nota tem título e horários. Teste também cancelar antes de salvar. [Guia de mídia](docs/GUIA.md#transcrever-arquivos-em-notas).
 
 ## Transferir os dados
 

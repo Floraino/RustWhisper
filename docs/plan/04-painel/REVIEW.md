@@ -9,7 +9,7 @@ Prévia 0.2.0, Windows 11, 20/12/2026. Execução em perfil isolado com texto e 
 | Animação e contraste | Atendido nas capturas | Quadros a cada 40 ms nos dois modos. Disco, brilho, abertura, texto, nível e fechamento. Segunda revisão aprovou a remoção do logotipo duplicado e a igualdade do estado final nos dois modos. Não foi medido o ritmo dos quadros no monitor. |
 | Ações e revisão | Atendido nos testes | O alvo de Enviar segue os limites arredondados. Pressionar e soltar têm de coincidir. Revisão longa rola sem mudar de aplicativo. Cancelar descarta respostas atrasadas. O teste local confirmou um registro do resultado completo. |
 | Painel | Atendido nas capturas e testes de lógica | Ditado, gravação simulada, preferências, histórico, temas claro e escuro, 840 × 660 e 470 × 570. Controles do painel identificados por nome. A bolinha não recebe foco de teclado. O painel e o atalho oferecem controle de gravação pelo teclado. Falta testar com leitor de tela. |
-| Versão otimizada | Atendido | Compilação final e soma SHA-256 verificadas. Cópia da 0.1.0 antes da troca. Aguardando o [teste manual](../../../README.md#primeiro-teste). |
+| Versão otimizada | Atendido | Compilação final e soma SHA-256 verificadas. Cópia da 0.1.0 antes da troca. Aguardando o [teste manual](../../GUIA.md#primeiro-teste). |
 
 ## Revisão e limites
 

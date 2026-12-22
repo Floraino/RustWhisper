@@ -3,31 +3,32 @@
 | Fase | Situação | Próximo passo |
 |---|---|---|
 | [01 — Motor local](01-motor/REVIEW.md) | Concluída | Motor liberado após cinco minutos em repouso |
-| [02 — Ditado no Windows](02-ditado/REVIEW.md) | Prévia pronta, aguardando Pedro | [Teste manual com microfone e editor](../../README.md#primeiro-teste) |
+| [02 — Ditado no Windows](02-ditado/REVIEW.md) | Prévia pronta, aguardando Pedro | [Teste manual com microfone e editor](../GUIA.md#primeiro-teste) |
 | [03 — Ao vivo](03-ao-vivo/REVIEW.md) | Integrada em 0.2.0 | Validar voz e teclado físicos com Pedro |
-| [04 — Painel](04-painel/REVIEW.md) | Prévia instalada, aguardando Pedro | [Testar bolinha, atalho, revisão e editores](../../README.md#primeiro-teste) |
+| [04 — Painel](04-painel/REVIEW.md) | Prévia instalada, aguardando Pedro | [Testar bolinha, atalho, revisão e editores](../GUIA.md#primeiro-teste) |
 | [05 — Interface](05-interface/REVIEW.md) | Integrada em 0.3.0 | Conferir painel, busca e bolinha no uso diário |
 | [06 — Estatísticas](06-estatisticas/REVIEW.md) | Prévia 0.3.0 instalada | Avanço autorizado por Pedro |
-| [07 — Dicionário e correção](07-dicionario/REVIEW.md) | Prévia 0.4.0 instalada | Reabrir após Sair na bandeja e [testar os atalhos](../../README.md#dicionário-e-atalhos-de-voz) |
+| [07 — Dicionário e correção](07-dicionario/REVIEW.md) | Prévia 0.4.0 instalada | Reabrir após Sair na bandeja e [testar os atalhos](../GUIA.md#dicionário-e-atalhos-de-voz) |
 | [08 — Modelos e retenção](08-modelos/REVIEW.md) | Prévia 0.5.0 instalada | Avanço autorizado por Pedro |
-| [09 — Notas e importação](09-notas/REVIEW.md) | Prévia 0.6.0 instalada | Reabrir após Sair na bandeja e [conferir Notas](../../README.md#notas-e-importação) |
-| [10 — Chat com fontes](10-chat/REVIEW.md) | Prévia 0.7.0 instalada | Sair pela bandeja, reabrir e [testar o chat](../../README.md#chat-com-fontes) |
-| [11 — Reuniões](11-reunioes/REVIEW.md) | Prévia 0.8.0 instalada | Sair na bandeja, reabrir e [conferir microfone e áudio do PC em chamada autorizada](../../README.md#reuniões) |
-| [12 — Inteligência de reuniões](12-inteligencia/REVIEW.md) | Prévia 0.9.0 instalada | Avanço solicitado. Sem retorno do teste manual [da chamada](../../README.md#reuniões) e [da revisão da reunião](../../README.md#depois-da-reunião) |
-| [13 — Backup e restauração](13-backup/REVIEW.md) | Prévia 0.10.0 instalada | Avanço solicitado. Sem retorno do teste manual da [prévia de backup](../../README.md#backup-e-restauração) |
+| [09 — Notas e importação](09-notas/REVIEW.md) | Prévia 0.6.0 instalada | Reabrir após Sair na bandeja e [conferir Notas](../GUIA.md#notas-e-importação) |
+| [10 — Chat com fontes](10-chat/REVIEW.md) | Prévia 0.7.0 instalada | Sair pela bandeja, reabrir e [testar o chat](../GUIA.md#chat-com-fontes) |
+| [11 — Reuniões](11-reunioes/REVIEW.md) | Prévia 0.8.0 instalada | Sair na bandeja, reabrir e [conferir microfone e áudio do PC em chamada autorizada](../GUIA.md#reuniões) |
+| [12 — Inteligência de reuniões](12-inteligencia/REVIEW.md) | Prévia 0.9.0 instalada | Avanço solicitado. Sem retorno do teste manual [da chamada](../GUIA.md#reuniões) e [da revisão da reunião](../GUIA.md#depois-da-reunião) |
+| [13 — Backup e restauração](13-backup/REVIEW.md) | Prévia 0.10.0 instalada | Avanço solicitado. Sem retorno do teste manual da [prévia de backup](../GUIA.md#backup-e-restauração) |
 | [14 — macOS](14-macos/REVIEW.md) | Prévia 0.11.0 em código, teste físico pendente | Checkpoint 13–14. [Montar no Mac e testar ditado, chamada e backup nos dois sentidos](../../MACOS.md) |
-| [15 — Modo econômico](15-economia/REVIEW.md) | Incluída na prévia 0.13.1 do Windows | [Conferir o ditado e o painel de consumo](../../README.md#modo-econômico-e-ia-de-texto) |
-| [16 — Arquivos em Notas](16-arquivos/REVIEW.md) | Prévia 0.13.1 com cortes por pausa instalada no Windows | Checkpoint 15–16. [Testar escolher, arrastar e cancelar um arquivo](../../README.md#transcrever-arquivos-em-notas) |
+| [15 — Modo econômico](15-economia/REVIEW.md) | Incluída na prévia 0.13.1 do Windows | [Conferir o ditado e o painel de consumo](../GUIA.md#modo-econômico-e-ia-de-texto) |
+| [16 — Arquivos em Notas](16-arquivos/REVIEW.md) | Prévia 0.13.1 com cortes por pausa instalada no Windows | Checkpoint 15–16. [Testar escolher, arrastar e cancelar um arquivo](../GUIA.md#transcrever-arquivos-em-notas) |
 | [17 — Nemotron ao vivo](17-nemotron/REVIEW.md) | Prévia 0.14.0 instalada no Windows | Conferir prévia na bolinha, colagem e comparação com microfone físico. Código preparado para Mac com Whisper |
-| [18 — Links em Notas](18-links/REVIEW.md) | Prévia 0.15.0 instalada no Windows, sessão anterior preservada | Checkpoint 17–18. Sair pela bandeja e reabrir para testar ditado e [links em Notas](../../README.md#transcrever-links-em-notas) |
+| [18 — Links em Notas](18-links/REVIEW.md) | Prévia 0.15.0 instalada no Windows, sessão anterior preservada | Checkpoint 17–18. Sair pela bandeja e reabrir para testar ditado e [links em Notas](../GUIA.md#transcrever-links-em-notas) |
 | [19 — Tom por aplicativo](19-tom/REVIEW.md) | Prévia 0.16.0 instalada no Windows, IA de texto só por API | Testada por Pedro no Windows e arquivos do Ollama apagados. Falta executar no Mac |
 | [20 — Instalador do Windows](20-instalador/REVIEW.md) | Instalador 0.16.0 gerado e ensaiado em pasta isolada | Testar num PC sem ferramentas de programação |
 
 ## Log
 
+- 2026-12-22 — Projeto preparado para o GitHub a pedido de Pedro, com apresentação no README, [guia de uso](../GUIA.md) separado e instalador 0.16.0 como versão pública.
 - 2026-12-21 — Instalador do Windows criado com licença MIT. Downloads reais, atualização, reparo e desinstalação passaram em pasta isolada. Medida a RAM dos motores, 169 MiB no Nemotron e 299 MiB no Whisper. [Verificação](20-instalador/REVIEW.md).
 
-- 2026-12-21 — Pedro decidiu abrir o código do RustWhisper e não criar nuvem própria. A publicação ainda depende dele.
+- 2026-12-21 — Pedro decidiu abrir o código do RustWhisper e não criar nuvem própria.
 
 - 2026-12-21 — Pedro testou a 0.16.0, informou que funcionou e autorizou a exclusão. Apagadas as pastas `ollama` e `ollama-models` do RustWhisper, só com Ollama e Qwen3 4B, e liberados 4,6 GB. As versões 0.15.0 e anteriores perdem a IA local de texto se forem abertas.
 

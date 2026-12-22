@@ -1,6 +1,6 @@
 # Verificação da fase 03
 
-Windows 11, 20/12/2026. Modelo local Large V3 Turbo Q5. A validação usou voz artificial em português, sem microfone. O [teste de Pedro](../../../README.md#primeiro-teste) ainda é necessário.
+Windows 11, 20/12/2026. Modelo local Large V3 Turbo Q5. A validação usou voz artificial em português, sem microfone. O [teste de Pedro](../../GUIA.md#primeiro-teste) ainda é necessário.
 
 | Critério | Resultado | Evidência |
 |---|---|---|

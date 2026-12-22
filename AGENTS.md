@@ -1,8 +1,8 @@
 # AGENTS.md — RustWhisper
 
 Contrato de trabalho para qualquer agente de IA neste repositório. `CLAUDE.md` aponta para cá.
-O jeito de trabalhar (grilling, spec-loop, equipe, git, testes) vem do padrão global em
-`C:\Users\pedro\OneDrive\Documentos\padrao-de-trabalho\PADRAO.md`. Aqui fica só o que é deste projeto.
+O jeito de trabalhar (grilling, spec-loop, equipe, git, testes) vem do
+padrão global `PADRAO.md` do mantenedor, fora deste repositório. Aqui fica só o que é deste projeto.
 Se algo aqui conflitar com o padrão, vale este arquivo.
 
 ## O produto
@@ -64,4 +64,4 @@ Transcrição, ciclo de gravação, perda de foco, descarte de áudio, históric
 
 ## Fora de escopo (não implemente sem pedir)
 
-Contas, colaboração, cobrança, versão móvel, captura global de texto digitado, uso de dados pessoais para desenvolvimento e publicação externa.
+Contas, colaboração, cobrança, versão móvel, captura global de texto digitado e uso de dados pessoais para desenvolvimento. Publicar versões no GitHub só a pedido do mantenedor.

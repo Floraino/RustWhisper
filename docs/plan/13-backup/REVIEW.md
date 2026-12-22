@@ -1,6 +1,6 @@
 # Revisão da fase 13 — Backup e restauração
 
-Versão 0.10.0 para Windows 11, código `099bf04`. [Escopo da fase](SPEC.md), [decisões](../../decisions/0013-backup-portatil.md) e [roteiro de uso](../../../README.md#backup-e-restauração). Na conferência do [OpenWhispr](https://github.com/OpenWhispr/openwhispr/blob/34ff0ff1f924b51e448237483fc3c46e6e3b1b23/src/hooks/useCloudBackupActive.ts#L7-L13) o HEAD remoto correspondia a `34ff0ff1`. Os arquivos portáteis deste recurso são do RustWhisper.
+Versão 0.10.0 para Windows 11, código `099bf04`. [Escopo da fase](SPEC.md), [decisões](../../decisions/0013-backup-portatil.md) e [roteiro de uso](../../GUIA.md#backup-e-restauração). Na conferência do [OpenWhispr](https://github.com/OpenWhispr/openwhispr/blob/34ff0ff1f924b51e448237483fc3c46e6e3b1b23/src/hooks/useCloudBackupActive.ts#L7-L13) o HEAD remoto correspondia a `34ff0ff1`. Os arquivos portáteis deste recurso são do RustWhisper.
 
 ## Aceite
 

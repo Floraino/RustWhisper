@@ -1,6 +1,6 @@
 # 18 — Verificação de links em Notas
 
-Em [Notas → Transcrever link](../../../README.md#transcrever-links-em-notas), o RustWhisper recebe um endereço HTTPS direto ou um vídeo público do YouTube e usa o Whisper local para criar a nota com horários.
+Em [Notas → Transcrever link](../../GUIA.md#transcrever-links-em-notas), o RustWhisper recebe um endereço HTTPS direto ou um vídeo público do YouTube e usa o Whisper local para criar a nota com horários.
 
 | Critério do [SPEC](SPEC.md) | Resultado |
 |---|---|

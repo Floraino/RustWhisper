@@ -1,6 +1,6 @@
 # 15 — Verificação do modo econômico
 
-Em 21/12/2026 a prévia 0.12.0 foi instalada no Windows. A sessão anterior continuou aberta. Para usar a atualização, escolher **Sair** na bandeja e reabrir o RustWhisper. [Roteiro de configuração e limites](../../../README.md#modo-econômico-e-ia-de-texto).
+Em 21/12/2026 a prévia 0.12.0 foi instalada no Windows. A sessão anterior continuou aberta. Para usar a atualização, escolher **Sair** na bandeja e reabrir o RustWhisper. [Roteiro de configuração e limites](../../GUIA.md#modo-econômico-e-ia-de-texto).
 
 ## Critérios do [SPEC](SPEC.md)
 

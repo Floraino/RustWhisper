@@ -13,7 +13,7 @@ Ensaio com registro próprio no Windows e pasta isolada, sem tocar no aplicativo
 | 7. Desinstalar | Atendido. Restaram só histórico, backups e arquivos alheios. O início com o Windows sai apenas se apontar para esta instalação. |
 | 8. Licenças | Atendido. MIT, 315 bibliotecas Rust e componentes externos em `licencas`. |
 
-Arquivo `RustWhisper-Setup-0.16.0.exe`, SHA-256 `761A5C27718A02786A84E0FD882942D34C1FF2662625B265D90AE61219BBE753`. Difere do ensaio só no nome e no identificador. Sem assinatura digital e sem revisão independente.
+Arquivo `RustWhisper-Setup-0.16.0.exe`, SHA-256 `0EBC9355E55FF15AE28F8F459A4153DDE36F1E660723BCFDCF4DC332E276908B`. Recompilado em 2026-12-22, antes da publicação, para retirar o caminho da pasta do usuário e incluir os textos Apache-2.0 e MIT dos componentes de voz. O mesmo executável passou por instalação isolada, transcrição, abertura na bandeja e desinstalação. A suíte passou com as mesmas opções de compilação. Sem assinatura digital e sem revisão independente.
 
 ## Memória dos motores
 

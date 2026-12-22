@@ -53,4 +53,4 @@ O tempo da prévia mede o processamento do trecho já capturado, sem a espera pa
 
 Versão 0.5.0 em `%LOCALAPPDATA%\RustWhisper\RustWhisper.exe`, 14.115.840 bytes, SHA-256 `627B365554739EF3AD94EC6D87B9DB3CB90B679B653C69F1A62566BA6369E3A5`. Versão anterior preservada em `RustWhisper-0.4.0.exe`. O processo antigo continuou em execução. Para carregar a nova versão, sair pela bandeja e abrir o executável principal.
 
-Teste manual de Pedro antes da fase 09. Conferir microfone, inserção no editor, áudio na saída física e [comparação de modelos](../../../README.md#modelos-e-gravações). As chaves reais e os serviços pagos não foram utilizados.
+Teste manual de Pedro antes da fase 09. Conferir microfone, inserção no editor, áudio na saída física e [comparação de modelos](../../GUIA.md#modelos-e-gravações). As chaves reais e os serviços pagos não foram utilizados.
