@@ -39,7 +39,7 @@ fn provider_pins_endpoint_model_and_portuguese_hint() {
     assert!(Provider::OpenRouter.endpoint().is_err());
     assert!(
         Provider::OpenRouter
-            .transcribe(&wav(), &AtomicBool::new(false))
+            .transcribe(&wav(), Language::default(), &AtomicBool::new(false))
             .is_err()
     );
 }
@@ -105,6 +105,10 @@ fn wav() -> Vec<u8> {
 }
 
 fn exchange(provider: Provider, status: u16, reply: &str) -> Result<String> {
+    exchange_in(Language::default(), provider, status, reply)
+}
+
+fn exchange_in(spoken: Language, provider: Provider, status: u16, reply: &str) -> Result<String> {
     let server = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
     let addr = server.local_addr()?;
     let (_, model, language) = provider.endpoint()?;
@@ -119,7 +123,7 @@ fn exchange(provider: Provider, status: u16, reply: &str) -> Result<String> {
         upload(
             request,
             model,
-            language,
+            (language, spoken),
             KEY,
             &audio,
             &AtomicBool::new(false),
@@ -160,7 +164,12 @@ fn exchange(provider: Provider, status: u16, reply: &str) -> Result<String> {
     stream.read_exact(&mut bytes)?;
     let parts = String::from_utf8_lossy(&bytes);
     assert!(parts.contains(&format!("name=\"model\"\r\n\r\n{model}\r\n")));
-    assert!(parts.contains(&format!("name=\"{language}\"\r\n\r\npt\r\n")));
+    match spoken.code() {
+        Some(code) => {
+            assert!(parts.contains(&format!("name=\"{language}\"\r\n\r\n{code}\r\n")))
+        }
+        None => assert!(!parts.contains("name=\"language")),
+    }
     assert!(
         parts.contains("name=\"file\"; filename=\"ditado.wav\"\r\nContent-Type: audio/wav\r\n\r\n")
     );
@@ -228,4 +237,16 @@ fn invalid_or_sensitive_responses_are_never_returned() {
         let details = format!("{error:?}");
         assert!(!details.contains(KEY) && !details.contains("fala-ficticia"));
     }
+}
+
+#[test]
+fn upload_names_the_chosen_language_and_omits_it_when_detecting() -> Result<()> {
+    for provider in [Provider::Groq, Provider::OpenAI] {
+        for tag in ["en-US", "nb-NO", "auto"] {
+            let spoken = Language::from_tag(tag).unwrap();
+            let text = exchange_in(spoken, provider, 200, r#"{"text":"Blue tulip."}"#)?;
+            assert_eq!(text, "Blue tulip.");
+        }
+    }
+    Ok(())
 }

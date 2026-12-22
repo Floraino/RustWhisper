@@ -27,6 +27,7 @@ Pedro quer substituir o OpenWhispr no uso pessoal. Ele dita em outro aplicativo,
 | 18 | [Links em Notas](decisions/0018-transcrever-links.md), download de mídia direta HTTPS e vídeos públicos do YouTube com transcrição local |
 | 19 | [Tom por aplicativo e IA de texto por API](decisions/0019-tom-e-texto-por-api.md), sem modelo local de texto |
 | 20 | [Instalador do Windows e licença MIT](decisions/0020-instalador-e-licenca.md) |
+| 21 | [Idioma da fala](decisions/0021-idiomas.md), escolha ou detecção, com revisão por tom só em português do Brasil |
 
 O quadro define a ordem inicial. Há teste manual de Pedro após cada par de fases. Cada fase maior passa por novo alinhamento antes da implementação. Sem prazo fixo ou servidor pago obrigatório.
 

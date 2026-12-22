@@ -1,4 +1,5 @@
 use super::{Engine, MAX_SAMPLES, NoSpeech, data_dir, read_u32, validate};
+use crate::language::Language;
 use anyhow::{Context, Result, ensure};
 use std::io::{Read, Write};
 use std::path::PathBuf;
@@ -29,13 +30,19 @@ pub fn nemotron_available() -> bool {
         })
 }
 
-pub(super) fn load(flag: &Arc<AtomicBool>) -> Result<Engine> {
+pub(super) fn load(language: Language, flag: &Arc<AtomicBool>) -> Result<Engine> {
     ensure!(
         nemotron_available(),
         "Instale o motor e o modelo do Nemotron em Voz."
     );
     let (worker, model) = paths()?;
-    Engine::spawn(&worker, &model, Some(flag.clone())).context("Não consegui carregar o Nemotron.")
+    Engine::spawn(
+        &worker,
+        &model,
+        (language != Language::default()).then_some(language.tag),
+        Some(flag.clone()),
+    )
+    .context("Não consegui carregar o Nemotron.")
 }
 
 pub(super) enum Operation<'a> {

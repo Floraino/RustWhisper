@@ -39,7 +39,7 @@ fn stop_waits_for_last_reply_and_opt_out_keeps_no_samples() -> Result<()> {
     let mut service = Service {
         db: &mut db,
         engine: &engine,
-        model: rustwhisper::models::DEFAULT,
+        speech: Settings::default().speech(),
     };
     call.tracks[0].push(vec![0.02; 1600], Duration::from_millis(100));
     call.control(Command::Stop, &mut view, Instant::now());
@@ -64,7 +64,7 @@ fn engine_failure_keeps_optional_audio_and_marks_interruption() -> Result<()> {
     let mut service = Service {
         db: &mut db,
         engine: &engine,
-        model: rustwhisper::models::DEFAULT,
+        speech: Settings::default().speech(),
     };
     call.tracks[1].push(vec![0.02; 1600], Duration::from_millis(100));
     call.control(Command::Stop, &mut view, Instant::now());
@@ -91,7 +91,7 @@ fn synthetic_speech_reaches_meeting_note_through_local_engine() -> Result<()> {
     let mut service = Service {
         db: &mut db,
         engine: &engine,
-        model: rustwhisper::models::DEFAULT,
+        speech: Settings::default().speech(),
     };
     for (i, part) in audio.chunks(1600).enumerate() {
         let t = Duration::from_millis((i as u64 + 1) * 100);
@@ -123,7 +123,7 @@ fn noise_does_not_end_a_meeting_and_dropping_a_call_cancels_the_queue() -> Resul
     let mut service = Service {
         db: &mut db,
         engine: &engine,
-        model: rustwhisper::models::DEFAULT,
+        speech: Settings::default().speech(),
     };
     for _ in 0..2 {
         call.enqueue(&v, &service, 0, (0, vec![0.1; 1600]))?;
@@ -152,7 +152,7 @@ fn simultaneous_speech_and_last_packets_are_written_in_order() -> Result<()> {
     let mut service = Service {
         db: &mut db,
         engine: &engine,
-        model: rustwhisper::models::DEFAULT,
+        speech: Settings::default().speech(),
     };
     call.changed = Instant::now() - Duration::from_secs(3);
     call.tracks[1].push(vec![0.1; 16000], Duration::from_secs(1));
@@ -206,7 +206,7 @@ fn automatic_analysis_never_turns_on_optional_audio_retention() -> Result<()> {
     let mut service = Service {
         db: &mut db,
         engine: &engine,
-        model: rustwhisper::models::DEFAULT,
+        speech: Settings::default().speech(),
     };
     for text in ["Uma frase", "   ", "Outra frase"] {
         call.enqueue(&view, &service, 0, (0, vec![0.1; RATE]))?;

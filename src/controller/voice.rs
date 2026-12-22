@@ -1,5 +1,5 @@
 use super::*;
-use rustwhisper::{cloud::Provider, models::Model, recordings};
+use rustwhisper::{cloud::Provider, language::Language, models::Model, recordings};
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -33,6 +33,7 @@ pub fn finish(cfg: Settings, samples: Vec<f32>) -> Result<Final> {
 
 pub enum Voice {
     Model(Model),
+    Language(Language),
     Dictation(bool),
     Remove(Model),
     Idle(u32),
@@ -103,7 +104,7 @@ impl Voice {
                         let request = match model {
                             CompareModel::Whisper(model) => {
                                 let hints = vocabulary::hints(&history.rules()?);
-                                Request::Compare(model, samples, hints, reply, flag)
+                                Request::Compare((model, cfg.language), samples, hints, reply, flag)
                             }
                             CompareModel::Nemotron => {
                                 Request::CompareNemotron(samples, reply, flag)
@@ -128,6 +129,7 @@ impl Voice {
                 anyhow::ensure!(model.installed(), "Baixe este modelo primeiro.");
                 cfg.model = model;
             }
+            Self::Language(language) => cfg.language = language,
             Self::Dictation(nemotron) => {
                 anyhow::ensure!(
                     !nemotron || engine::nemotron_available(),
@@ -161,7 +163,7 @@ impl Voice {
         }
         cfg.save()
             .context("Não consegui salvar a preferência de voz.")?;
-        let configure = live.settings.model != cfg.model || live.settings.idle != cfg.idle;
+        let configure = live.settings.speech() != cfg.speech() || live.settings.idle != cfg.idle;
         let switched = live.settings.uses_nemotron() != cfg.uses_nemotron();
         live.settings = cfg;
         if switched {
@@ -171,7 +173,7 @@ impl Voice {
         }
         if configure {
             engine
-                .send(Request::Configure(cfg.model, cfg.idle))
+                .send(Request::Configure(cfg.speech(), cfg.idle))
                 .map_err(|_| anyhow::anyhow!("Reabra o aplicativo para trocar o modelo."))?;
         }
         if purge {
@@ -209,7 +211,7 @@ mod tests {
             cancel.0.clone(),
         );
         assert!(!action.apply(&mut live, &h, &mut player, &engine)?);
-        let Request::Compare(model, _, _, _, flag) = rx.try_recv()? else {
+        let Request::Compare((model, _), _, _, _, flag) = rx.try_recv()? else {
             panic!()
         };
         assert_eq!(model.id, "tiny");

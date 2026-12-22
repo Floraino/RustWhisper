@@ -39,7 +39,7 @@ static bool valid_hints(const std::string &hints) {
 
 #ifdef _WIN32
 int wmain(int argc, wchar_t **argv) {
-    if (argc != 2 || _setmode(_fileno(stdin), _O_BINARY) < 0 ||
+    if (argc < 2 || argc > 3 || _setmode(_fileno(stdin), _O_BINARY) < 0 ||
         _setmode(_fileno(stdout), _O_BINARY) < 0) return 1;
 
     // Only load backends next to the executable, never from a document's folder.
@@ -49,7 +49,7 @@ int wmain(int argc, wchar_t **argv) {
     ggml_backend_load_all_from_path(runtime.c_str());
 #else
 int main(int argc, char **argv) {
-    if (argc != 2) return 1;
+    if (argc < 2 || argc > 3) return 1;
     whisper_log_set([](ggml_log_level, const char *, void *) {}, nullptr);
     // O pacote do Mac traz o Metal embutido, sem procurar bibliotecas no diretório atual.
     if (!ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_GPU)) return 1;
@@ -64,7 +64,8 @@ int main(int argc, char **argv) {
     if (!context || !send(1)) return 1;
     auto params = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
     params.greedy.best_of = 1;
-    params.language = "pt";
+    const auto language = argc == 3 ? std::filesystem::path(argv[2]).u8string() : std::string("pt");
+    params.language = language.c_str();
     params.no_context = true;
     params.no_timestamps = true;
     params.temperature_inc = 0;

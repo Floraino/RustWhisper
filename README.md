@@ -4,17 +4,18 @@ Global voice transcription for Windows. Press a shortcut in any app, speak, and 
 
 **[Download for Windows](https://github.com/Floraino/RustWhisper/releases/latest)** · [Português](README.pt-BR.md) · [User guide (Portuguese)](docs/GUIA.md) · [Mac version (Portuguese)](MACOS.md)
 
-> **Language:** RustWhisper currently transcribes Brazilian Portuguese, and its interface is in Portuguese. "Global" means it works across the whole system, not that it recognizes every language.
+> **Languages:** transcribes 23 languages written in the Latin and Cyrillic alphabets, or detects the language automatically. The interface is in Brazilian Portuguese for now.
 
 ## Features
 
 - **Global transcription.** One system-wide shortcut, in toggle or hold mode. A floating bubble shows a live preview, and you can review the text before pasting. If you switch windows, the text is not inserted in the wrong place.
+- **23 spoken languages.** Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Hungarian, Italian, Norwegian, Polish, Portuguese, Romanian, Russian, Slovak, Spanish, Swedish, Turkish, Ukrainian and Vietnamese, plus automatic detection. English and Portuguese have been tested with speech samples. The others are supported by the models but have not been checked for accuracy here.
 - **Dictionary and voice snippets.** Teach it names, fix frequent mistakes and insert ready-made text with the date and time.
 - **History and statistics.** Accent-insensitive search, words dictated, speed, calendar and estimated time saved.
 - **Notes.** Folders, Markdown, tasks and dictation right in the editor.
 - **Files and links.** Transcribes audio, video, direct links and public YouTube videos, with timestamps.
 - **Meetings.** Records your microphone and computer audio after you confirm, transcribes during the call and separates speakers.
-- **Tone per app.** Formal in email, casual in WhatsApp, untouched in code editors.
+- **Tone per app.** Formal in email, casual in WhatsApp, untouched in code editors. Brazilian Portuguese only.
 - **Summaries and chat with sources.** Ask about your notes, dictations and meetings, and see where each answer came from.
 - **Password-protected backup.** Move your data to another computer.
 
@@ -39,10 +40,11 @@ On a PC with an RTX 5060 Ti, the app used 57 MB of RAM, Nemotron 169 MB and Whis
 
 ## Install on Windows
 
-1. Download `RustWhisper-Setup-0.16.0.exe` from the [releases page](https://github.com/Floraino/RustWhisper/releases/latest) and open it. No administrator rights needed.
+1. Download `RustWhisper-Setup-0.17.0.exe` from the [releases page](https://github.com/Floraino/RustWhisper/releases/latest) and open it. No administrator rights needed.
 2. The installer is not digitally signed yet. If Windows shows a warning, check that the SHA-256 matches the one on the releases page, then choose **More info → Run anyway**.
 3. Choose the components. Dictation downloads about 560 MB. Whisper downloads another 1.3 GB and is only offered with an NVIDIA card.
-4. Place the cursor in a text field, press **Ctrl + Alt + F9**, speak, and press it again.
+4. Open **Configurações → Voz → Idioma da fala** (Settings → Voice → Spoken language) and pick your language. It starts in Brazilian Portuguese.
+5. Place the cursor in a text field, press **Ctrl + Alt + F9**, speak, and press it again.
 
 To update, exit the app from the tray and open the new installer. Your data is kept. Uninstalling removes the program and models but leaves your history, notes and backups in `%LOCALAPPDATA%\RustWhisper`. Keys stay in the credential vault.
 

@@ -22,9 +22,11 @@
 | [18 — Links em Notas](18-links/REVIEW.md) | Prévia 0.15.0 instalada no Windows, sessão anterior preservada | Checkpoint 17–18. Sair pela bandeja e reabrir para testar ditado e [links em Notas](../GUIA.md#transcrever-links-em-notas) |
 | [19 — Tom por aplicativo](19-tom/REVIEW.md) | Prévia 0.16.0 instalada no Windows, IA de texto só por API | Testada por Pedro no Windows e arquivos do Ollama apagados. Falta executar no Mac |
 | [20 — Instalador do Windows](20-instalador/REVIEW.md) | Instalador 0.16.0 gerado e ensaiado em pasta isolada | Testar num PC sem ferramentas de programação |
+| [21 — Idioma da fala](21-idiomas/REVIEW.md) | Instalador 0.17.0 gerado, não publicado | Instalar, testar com microfone e conferir outros idiomas com quem os fala |
 
 ## Log
 
+- 2026-12-22 — Idioma da fala com 23 idiomas e detecção automática nos dois motores. Português e inglês testados com voz sintética. Tom por aplicativo segue só em português do Brasil. [Verificação](21-idiomas/REVIEW.md).
 - 2026-12-22 — README e versão 0.16.0 do GitHub em inglês, com a transcrição descrita como global no sistema. A apresentação em português fica em README.pt-BR.md.
 - 2026-12-22 — Projeto preparado para o GitHub a pedido de Pedro, com apresentação no README, [guia de uso](../GUIA.md) separado e instalador 0.16.0 como versão pública.
 - 2026-12-21 — Instalador do Windows criado com licença MIT. Downloads reais, atualização, reparo e desinstalação passaram em pasta isolada. Medida a RAM dos motores, 169 MiB no Nemotron e 299 MiB no Whisper. [Verificação](20-instalador/REVIEW.md).

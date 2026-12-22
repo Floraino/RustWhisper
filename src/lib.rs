@@ -11,6 +11,7 @@ mod float_types;
 #[cfg_attr(target_os = "macos", path = "float_window_macos.rs")]
 pub mod float_window;
 pub mod history;
+pub mod language;
 #[cfg(target_os = "macos")]
 pub mod macos;
 pub mod media;

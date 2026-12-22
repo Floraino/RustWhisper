@@ -1,8 +1,8 @@
 use super::{Action, History, Request};
 use anyhow::{Context, Result, ensure};
 use rustwhisper::{
+    engine,
     media::{self, links::Link},
-    models::Model,
 };
 use std::{
     path::{Path, PathBuf},
@@ -62,7 +62,7 @@ impl Job {
     pub fn start(
         source: Source,
         folder: Option<i64>,
-        model: Model,
+        speech: engine::Speech,
         actions: Sender<Action>,
     ) -> Result<Self> {
         let (report, events) = mpsc::channel();
@@ -75,7 +75,7 @@ impl Job {
                 let result = run(
                     source,
                     folder,
-                    model,
+                    speech,
                     &actions,
                     &report,
                     &worker,
@@ -122,7 +122,7 @@ impl Drop for Job {
 fn run(
     source: Source,
     folder: Option<i64>,
-    model: Model,
+    speech: engine::Speech,
     actions: &Sender<Action>,
     report: &Sender<Event>,
     control: &Arc<Control>,
@@ -157,7 +157,7 @@ fn run(
     let body = media::transcribe(
         &path,
         &control.stop,
-        |audio| recognize(actions, report, model, &control.stop, audio),
+        |audio| recognize(actions, report, speech, &control.stop, audio),
         |progress| {
             let _ = report.send(Event::Progress(progress));
         },
@@ -182,7 +182,7 @@ fn run(
 fn recognize(
     actions: &Sender<Action>,
     report: &Sender<Event>,
-    model: Model,
+    speech: engine::Speech,
     cancelled: &AtomicBool,
     audio: &[f32],
 ) -> Result<String> {
@@ -194,7 +194,7 @@ fn recognize(
         actions
             .send(Action::Media(Command::Read(Clip {
                 audio: audio.to_vec(),
-                model,
+                speech,
                 pause: pause.clone(),
                 reply,
             })))
@@ -228,7 +228,7 @@ pub enum Command {
 
 pub struct Clip {
     audio: Vec<f32>,
-    model: Model,
+    speech: engine::Speech,
     pause: Arc<AtomicBool>,
     reply: Sender<Result<String>>,
 }
@@ -265,7 +265,7 @@ impl Slot {
             Command::Read(clip) if !clip.pause.load(Acquire) => {
                 self.0 = Some(clip.pause.clone());
                 let _ = engine.send(Request::Compare(
-                    clip.model,
+                    clip.speech,
                     clip.audio,
                     hints(),
                     clip.reply,

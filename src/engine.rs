@@ -4,7 +4,10 @@ pub use nemotron::nemotron_available;
 #[cfg(test)]
 mod models_tests;
 
-use crate::models::{DEFAULT, Model};
+use crate::{
+    language::Language,
+    models::{DEFAULT, Model},
+};
 use anyhow::Context;
 use anyhow::{Result, ensure};
 use std::io::Read;
@@ -48,6 +51,9 @@ pub fn data_dir() -> Result<PathBuf> {
     Ok(PathBuf::from(base).join("RustWhisper"))
 }
 
+/// Modelo do Whisper e idioma da fala. Mudar um deles recarrega o motor.
+pub type Speech = (Model, Language);
+
 pub struct Engine {
     child: Child,
     input: ChildStdin,
@@ -61,10 +67,10 @@ impl Engine {
     }
 
     pub fn start_for(model: Model) -> Result<Self> {
-        Self::load(model, None)
+        Self::load((model, Language::default()), None)
     }
 
-    fn load(model: Model, cancel: Option<Arc<AtomicBool>>) -> Result<Self> {
+    fn load((model, language): Speech, cancel: Option<Arc<AtomicBool>>) -> Result<Self> {
         ensure!(
             model.installed(),
             "Baixe o modelo {} antes de usar.",
@@ -86,13 +92,20 @@ impl Engine {
         let program = runtime
             .join("rw-engine-v4")
             .with_extension(std::env::consts::EXE_EXTENSION);
-        Self::spawn(&program, &root.join("models").join(model.file), cancel)
-            .context("Não foi possível carregar o Whisper.")
+        Self::spawn(
+            &program,
+            &root.join("models").join(model.file),
+            (language != Language::default()).then(|| language.code().unwrap_or("auto")),
+            cancel,
+        )
+        .context("Não foi possível carregar o Whisper.")
     }
 
     fn spawn(
         program: &std::path::Path,
         model: &std::path::Path,
+        // Sem idioma, o motor usa português, inclusive o de versões anteriores.
+        language: Option<&str>,
         cancel: Option<Arc<AtomicBool>>,
     ) -> Result<Self> {
         let mut command = Command::new(program);
@@ -104,6 +117,7 @@ impl Engine {
         let mut child = command
             .current_dir(program.parent().context("Pasta do motor indisponível.")?)
             .arg(model)
+            .args(language)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -181,9 +195,9 @@ impl Drop for Engine {
 }
 
 pub enum Request {
-    Configure(Model, u32),
+    Configure(Speech, u32),
     Compare(
-        Model,
+        Speech,
         Vec<f32>,
         String,
         mpsc::Sender<Result<String>>,
@@ -245,7 +259,7 @@ fn finish(
 fn run(
     commands: mpsc::Receiver<Request>,
     deliver: impl Fn(u64, Result<String>),
-    start: impl Fn(Model, Option<Arc<AtomicBool>>) -> Result<Engine>,
+    start: impl Fn(Speech, Option<Arc<AtomicBool>>) -> Result<Engine>,
 ) {
     run_with(commands, deliver, start, nemotron::load);
 }
@@ -253,16 +267,16 @@ fn run(
 fn run_with<N: nemotron::Port>(
     commands: mpsc::Receiver<Request>,
     deliver: impl Fn(u64, Result<String>),
-    start: impl Fn(Model, Option<Arc<AtomicBool>>) -> Result<Engine>,
-    start_nemotron: impl Fn(&Arc<AtomicBool>) -> Result<N>,
+    start: impl Fn(Speech, Option<Arc<AtomicBool>>) -> Result<Engine>,
+    start_nemotron: impl Fn(Language, &Arc<AtomicBool>) -> Result<N>,
 ) {
     let mut engine = None;
     let mut recording = None;
     let mut nemotron = None;
     let mut stream: Option<nemotron::Stream> = None;
     let mut pending = None;
-    let mut current = DEFAULT;
-    let mut selected = DEFAULT;
+    let mut current = (DEFAULT, Language::default());
+    let mut selected = current;
     let mut minutes = 5;
     let mut idle_since = Instant::now();
     loop {
@@ -270,8 +284,13 @@ fn run_with<N: nemotron::Port>(
         let is_idle = recording.is_none() && stream.is_none();
         if is_idle && current != selected {
             engine = None;
+            if current.1 != selected.1 {
+                nemotron = None;
+            }
             current = selected;
         }
+        let language = current.1;
+        let open_nemotron = |flag: &Arc<AtomicBool>| start_nemotron(language, flag);
         let message = if let Some(request) = pending.take() {
             Ok(request)
         } else if is_idle
@@ -327,7 +346,7 @@ fn run_with<N: nemotron::Port>(
                     continue;
                 }
                 engine = None;
-                let result = nemotron::batch(&mut nemotron, &start_nemotron, &audio, &flag);
+                let result = nemotron::batch(&mut nemotron, open_nemotron, &audio, &flag);
                 idle_since = Instant::now();
                 let _ = reply.send(result);
             }
@@ -338,7 +357,7 @@ fn run_with<N: nemotron::Port>(
                         id,
                         flag,
                         &mut nemotron,
-                        &start_nemotron,
+                        open_nemotron,
                     ));
                 }
             }
@@ -409,7 +428,7 @@ fn run_with<N: nemotron::Port>(
             }
             Ok(Request::Finish(audio)) => {
                 if let Some(active) = stream.take() {
-                    let result = active.finish(&mut nemotron, &start_nemotron, &audio);
+                    let result = active.finish(&mut nemotron, open_nemotron, &audio);
                     idle_since = Instant::now();
                     if !active.flag.load(Ordering::Relaxed) {
                         deliver(active.id, result);
@@ -500,7 +519,7 @@ mod tests {
         run(
             rx,
             |_, text| tx.send(text).unwrap(),
-            |model, _| first.take().map_or_else(|| Engine::start_for(model), Ok),
+            |speech, _| first.take().map_or_else(|| Engine::load(speech, None), Ok),
         );
         assert!(result.try_recv()??.contains("equipe"));
         assert!(result.try_recv().is_err());
@@ -550,7 +569,7 @@ mod tests {
         run(
             rx,
             |_, text| tx.send(text).unwrap(),
-            |model, _| first.take().map_or_else(|| Engine::start_for(model), Ok),
+            |speech, _| first.take().map_or_else(|| Engine::load(speech, None), Ok),
         );
         sender.join().unwrap();
         assert!(result.try_recv()??.contains("equipe"));

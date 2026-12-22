@@ -1,5 +1,8 @@
 use super::*;
-use rustwhisper::models::DEFAULT;
+
+fn speech() -> engine::Speech {
+    rustwhisper::settings::Settings::default().speech()
+}
 
 #[test]
 fn capture_preempts_the_file_chunk_and_refuses_more_until_idle() -> Result<()> {
@@ -11,7 +14,7 @@ fn capture_preempts_the_file_chunk_and_refuses_more_until_idle() -> Result<()> {
     let clip = |pause: Arc<AtomicBool>| {
         Command::Read(Clip {
             audio: vec![0.1],
-            model: DEFAULT,
+            speech: speech(),
             pause,
             reply: reply.clone(),
         })
@@ -119,7 +122,7 @@ fn worker_saves_an_editable_note_after_the_last_chunk() -> Result<()> {
     let folder = history.add_folder(None, "Arquivos")?;
     let (actions, pending) = mpsc::channel();
     let (engine, requests) = mpsc::channel();
-    let job = Job::start(Source::File(path), Some(folder), DEFAULT, actions)?;
+    let job = Job::start(Source::File(path), Some(folder), speech(), actions)?;
     let mut slot = Slot::default();
     let Action::Media(clip @ Command::Read(_)) = pending.recv_timeout(Duration::from_secs(5))?
     else {
@@ -165,7 +168,7 @@ fn downloaded_link_uses_the_same_note_path_and_removes_temporary_media() -> Resu
         run(
             source,
             None,
-            DEFAULT,
+            speech(),
             &actions,
             &report,
             &Arc::new(Control::default()),
@@ -230,7 +233,7 @@ fn cancelled_link_never_enters_the_download_or_saves_a_note() -> Result<()> {
         run(
             source,
             None,
-            DEFAULT,
+            speech(),
             &actions,
             &report,
             &control,
@@ -257,7 +260,7 @@ fn closing_during_download_cancels_and_waits_for_media_cleanup() -> Result<()> {
         let result = run(
             source,
             None,
-            DEFAULT,
+            speech(),
             &actions,
             &report,
             &worker_control,

@@ -158,10 +158,10 @@ bool read_samples(std::vector<float> &samples, uint32_t limit, bool allow_empty)
            });
 }
 
-bool commands(const Api &api, struct transcribe_session *session) {
+bool commands(const Api &api, struct transcribe_session *session, const char *language) {
     struct transcribe_run_params run;
     api.transcribe_run_params_init(&run);
-    run.language = "pt-BR";
+    run.language = language;
     run.timestamps = TRANSCRIBE_TIMESTAMPS_NONE;
 
     struct transcribe_stream_params stream;
@@ -238,7 +238,7 @@ int fail() {
 } // namespace
 
 int wmain(int argc, wchar_t **argv) try {
-    if (argc != 2 || _setmode(_fileno(stdin), _O_BINARY) < 0 ||
+    if (argc < 2 || argc > 3 || _setmode(_fileno(stdin), _O_BINARY) < 0 ||
         _setmode(_fileno(stdout), _O_BINARY) < 0) return 1;
 
     std::wstring image(32768, L'\0');
@@ -266,7 +266,8 @@ int wmain(int argc, wchar_t **argv) try {
         session(raw, api.transcribe_session_free);
     if (status != TRANSCRIBE_OK || !session) return fail();
     if (!send(1)) return 1;
-    return commands(api, session.get()) ? 0 : fail();
+    const auto language = argc == 3 ? std::filesystem::path(argv[2]).u8string() : std::string("pt-BR");
+    return commands(api, session.get(), language.c_str()) ? 0 : fail();
 } catch (...) {
     return fail();
 }

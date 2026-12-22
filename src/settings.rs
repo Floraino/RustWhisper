@@ -1,6 +1,7 @@
 use crate::{
     cloud::Provider,
     engine,
+    language::Language,
     models::{self, Model},
     platform::Shortcut,
     tone::Tones,
@@ -18,6 +19,7 @@ pub struct Settings {
     pub detect: bool,
     pub tones: Tones,
     pub model: Model,
+    pub language: Language,
     pub nemotron: Option<bool>,
     pub idle: u32,
     pub retention: u32,
@@ -34,6 +36,7 @@ impl Default for Settings {
             detect: true,
             tones: Tones::default(),
             model: models::DEFAULT,
+            language: Language::default(),
             nemotron: None,
             idle: 5,
             retention: 0,
@@ -43,6 +46,10 @@ impl Default for Settings {
 }
 
 impl Settings {
+    pub fn speech(self) -> engine::Speech {
+        (self.model, self.language)
+    }
+
     pub fn uses_nemotron(self) -> bool {
         self.uses_nemotron_if(engine::nemotron_available())
     }
@@ -139,6 +146,15 @@ impl Settings {
                 "ALTER TABLE settings ADD COLUMN nemotron INTEGER CHECK(nemotron IN (0,1))",
             )?;
         }
+        if !db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM pragma_table_info('settings') WHERE name='language')",
+            [],
+            |r| r.get::<_, bool>(0),
+        )? {
+            db.execute_batch(
+                "ALTER TABLE settings ADD COLUMN language TEXT NOT NULL DEFAULT 'pt-BR'",
+            )?;
+        }
         // As permissões da versão antiga não valem para o modo econômico.
         if !db.table_exists(None, "text_policy")? {
             let tx = db
@@ -158,7 +174,7 @@ impl Settings {
         }
         let row = db
             .query_row(
-                "SELECT shortcut,hold,x,y,dark,tones,model,idle,retention,provider,detect,nemotron FROM settings WHERE id=1",
+                "SELECT shortcut,hold,x,y,dark,tones,model,idle,retention,provider,detect,nemotron,language FROM settings WHERE id=1",
                 [],
                 |r| {
                     Ok((
@@ -177,6 +193,7 @@ impl Settings {
                         },
                         r.get::<_,i64>(10)?==1,
                         r.get::<_,Option<bool>>(11)?,
+                        Language::from_tag(&r.get::<_, String>(12)?).unwrap_or_default(),
                     ))
                 },
             )
@@ -195,6 +212,7 @@ impl Settings {
                 provider,
                 detect,
                 nemotron,
+                language,
             )) => Self {
                 shortcut: Shortcut::from_code(code)?,
                 hold,
@@ -202,6 +220,7 @@ impl Settings {
                 dark,
                 tones,
                 model,
+                language,
                 nemotron,
                 idle,
                 retention,
@@ -227,13 +246,13 @@ impl Settings {
     pub(crate) fn write(self, db: &Connection) -> Result<()> {
         self.checked()?;
         db.execute(
-            "INSERT OR REPLACE INTO settings (id,shortcut,hold,x,y,dark,tones,model,idle,retention,provider,detect,nemotron) VALUES (1,?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)",
+            "INSERT OR REPLACE INTO settings (id,shortcut,hold,x,y,dark,tones,model,idle,retention,provider,detect,nemotron,language) VALUES (1,?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13)",
             params![
                 self.shortcut.code(),
                 self.hold,
                 self.pos[0],
                 self.pos[1],
-                self.dark,self.tones.encode(),self.model.id,self.idle,self.retention,match self.provider{Some(Provider::Groq)=>"groq",Some(Provider::OpenAI)=>"openai",_=>""},self.detect,self.nemotron
+                self.dark,self.tones.encode(),self.model.id,self.idle,self.retention,match self.provider{Some(Provider::Groq)=>"groq",Some(Provider::OpenAI)=>"openai",_=>""},self.detect,self.nemotron,self.language.tag
             ],
         )?;
         Ok(())
@@ -313,6 +332,7 @@ mod tests {
             tones: custom_tones(),
             detect: true,
             model: Model::from_id("tiny").unwrap(),
+            language: Language::from_tag("en-US").unwrap(),
             nemotron: Some(true),
             retention: 14,
             provider: Some(Provider::Groq),
@@ -355,6 +375,7 @@ mod tests {
         );
         let enabled = Settings {
             model: Model::from_id("tiny").unwrap(),
+            language: Language::from_tag("en-US").unwrap(),
             idle: 0,
             retention: 90,
             provider: Some(Provider::Groq),
@@ -379,7 +400,7 @@ mod tests {
             assert!(bad.write(&db).is_err());
         }
         db.execute(
-            "UPDATE settings SET provider='other',retention=200,model='missing',idle=2",
+            "UPDATE settings SET provider='other',retention=200,model='missing',idle=2,language='xx'",
             [],
         )?;
         assert_eq!(Settings::read(&db)?, default);
@@ -397,6 +418,7 @@ mod tests {
         let mut prefs = Settings::read(&db)?;
         assert!(prefs.hold && !prefs.dark && prefs.tones == Tones::default());
         assert_eq!((prefs.retention, prefs.provider), (0, None));
+        assert_eq!(prefs.language, Language::default());
         assert!(prefs.detect);
         prefs.detect = false;
         prefs.tones = custom_tones();

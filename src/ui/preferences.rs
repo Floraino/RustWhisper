@@ -244,7 +244,7 @@ impl Panel {
         egui::ScrollArea::vertical().id_salt(("prefs",self.tab)).show(&mut inner,|ui|{
             ui.set_width(ui.available_width());
             ui.label(title(match self.tab { PRIVACY=>"Privacidade e dados",ECONOMY=>"IA e consumo",_=>labels[self.tab]},18.));
-            hint(ui,["Ajuste o tema, a bolinha e o tom do ditado.","Escolha como começar e terminar um ditado.","Controle a inicialização e os dados deste computador.","Escolha o modelo do Whisper para ditar neste dispositivo.","Escolha onde finalizar os ditados e gerencie suas chaves.", "Crie um arquivo protegido ou restaure um backup neste computador.","Acompanhe a memória e escolha o serviço de IA de texto."][self.tab]);
+            hint(ui,["Ajuste o tema, a bolinha e o tom do ditado.","Escolha como começar e terminar um ditado.","Controle a inicialização e os dados deste computador.","Escolha o idioma da fala e o motor de voz deste dispositivo.","Escolha onde finalizar os ditados e gerencie suas chaves.", "Crie um arquivo protegido ou restaure um backup neste computador.","Acompanhe a memória e escolha o serviço de IA de texto."][self.tab]);
             ui.add_space(16.);
             if self.tab==ECONOMY {
                 self.economy_panel(ui);

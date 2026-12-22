@@ -281,7 +281,10 @@ fn run(
     let mut saved: Option<Vec<u8>> = None;
     let mut transferring = false;
     let mut files = media::Slot::default();
-    send(Request::Configure(live.settings.model, live.settings.idle))?;
+    send(Request::Configure(
+        live.settings.speech(),
+        live.settings.idle,
+    ))?;
     loop {
         if session.stage == Stage::Idle {
             live.note = None;
@@ -322,7 +325,7 @@ fn run(
             let mut service = meeting::Service {
                 db: &mut history,
                 engine: &engine,
-                model: live.settings.model,
+                speech: live.settings.speech(),
             };
             match active.tick(&mut live.meeting, &mut service) {
                 Ok(false) => {}
@@ -651,9 +654,10 @@ fn run(
                             Ok(Final::Cloud(provider, wav)) => {
                                 let id = session.id;
                                 let reply = results.clone();
+                                let language = live.settings.language;
                                 let flag = upload.insert(voice::Cancel::default()).0.clone();
                                 std::thread::spawn(move || {
-                                    let response = provider.transcribe(&wav, &flag);
+                                    let response = provider.transcribe(&wav, language, &flag);
                                     let _ = reply.send(Action::Cloud(id, response, wav));
                                 });
                             }

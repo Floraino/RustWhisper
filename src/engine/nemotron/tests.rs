@@ -50,7 +50,7 @@ fn feeds_only_the_active_session_and_finalizes_only_the_remaining_audio() -> Res
         rx,
         |id, text| result.send((id, text)).unwrap(),
         |_, _| panic!("O Whisper não deve abrir para o Nemotron."),
-        |_| Ok(start_fake(&calls, false)),
+        |_, _| Ok(start_fake(&calls, false)),
     );
     assert_eq!(previews.try_recv()?, (6, String::new()));
     assert_eq!(previews.try_recv()?, (7, "Prévia".into()));
@@ -78,7 +78,7 @@ fn preview_error_recovers_full_speech_with_the_same_model() -> Result<()> {
         rx,
         |id, text| result.send((id, text)).unwrap(),
         |_, _| panic!("Não deve tentar o Whisper."),
-        |_| Ok(start_fake(&calls, true)),
+        |_, _| Ok(start_fake(&calls, true)),
     );
     assert_eq!(previews.try_recv()?, (7, String::new()));
     let (id, text) = delivered.try_recv()?;
@@ -117,7 +117,7 @@ fn cancel_discards_pending_audio_before_reusing_the_model() -> Result<()> {
         rx,
         |id, text| result.send((id, text)).unwrap(),
         |_, _| panic!("Não deve tentar o Whisper."),
-        |_| Ok(start_fake(&calls, false)),
+        |_, _| Ok(start_fake(&calls, false)),
     );
     assert_eq!(previews.try_recv()?, (7, String::new()));
     assert!(delivered.try_recv().is_err());
@@ -186,7 +186,7 @@ fn windows_live_preview_cancel_and_comparison_use_real_engines() -> Result<()> {
     ))?;
     let nemotron = compared.recv_timeout(wait)??;
     tx.send(Request::Compare(
-        DEFAULT,
+        (DEFAULT, Language::default()),
         audio,
         String::new(),
         result,

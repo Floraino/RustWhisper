@@ -65,7 +65,7 @@ pub enum Command {
 pub(super) struct Service<'a> {
     pub db: &'a mut History,
     pub engine: &'a Sender<Request>,
-    pub model: rustwhisper::models::Model,
+    pub speech: engine::Speech,
 }
 
 struct Pending {
@@ -219,7 +219,7 @@ impl Call {
             },
         );
         let _ = service.engine.send(Request::Compare(
-            service.model,
+            service.speech,
             samples,
             String::new(),
             tx,

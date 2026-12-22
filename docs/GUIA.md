@@ -30,6 +30,15 @@ Alguns editores, campos web da mesma janela, jogos e aplicativos com privilégio
 5. Para revisar o texto com IA e ajustar o tom, veja [Tom por aplicativo](#tom-por-aplicativo). A opção começa desligada.
 6. Se a frase mudar, **Ver original** permite ler e copiar o que o motor reconheceu. A busca considera as duas versões. Excluir apaga as duas juntas. Apagar uma regra não muda ditados anteriores.
 
+## Idioma da fala
+
+Em **Configurações → Voz → Idioma da fala**, escolha o idioma ou **Detectar automaticamente**. A opção começa em **Português (Brasil)** e vale para ditados, notas, arquivos, links, reuniões e perguntas por voz.
+
+- A troca vale a partir da próxima fala. Um arquivo em andamento termina no idioma em que começou. Numa reunião, os próximos trechos já usam o idioma novo.
+- Na detecção automática, falas curtas e a prévia podem sair no idioma errado. Se acontecer, escolha o idioma.
+- A correção com tom só funciona em Português (Brasil). Nos outros idiomas, nenhum texto é enviado para revisão.
+- Os menus e as respostas da IA continuam em português. O idioma não entra no backup.
+
 ## Modelos e gravações
 
 1. Em **Configurações → Voz → Motor do ditado**, escolha **Nemotron** ou **Whisper**. A escolha vale no próximo ditado. O Nemotron lê a fala em partes e atualiza a prévia na bolinha. O Large V3 Turbo Q5 é o modelo inicial do Whisper, que continua disponível para ditados e é usado para arquivos e reuniões. O botão de lixeira só remove modelos Whisper inativos, após confirmação.

@@ -195,16 +195,16 @@ impl Panel {
         };
         let Some(selection) = selection else { return };
         self.notes.media.notice = None;
-        let model = self.live.settings.model;
+        let speech = self.live.settings.speech();
         let next = selection.and_then(|source| {
             ensure!(
-                model.installed(),
+                speech.0.installed(),
                 "Baixe o modelo local em Configurações → Voz antes de transcrever."
             );
             Job::start(
                 source,
                 self.notes.filter,
-                model,
+                speech,
                 self.controller.actions.clone(),
             )
         });

@@ -1,6 +1,9 @@
 use super::*;
 use crate::{controller::Voice, settings::IDLE};
-use rustwhisper::models::{MODELS, Model};
+use rustwhisper::{
+    language::{LANGUAGES, Language},
+    models::{MODELS, Model},
+};
 use std::sync::{
     Arc,
     atomic::{AtomicBool, AtomicU64, Ordering},
@@ -124,6 +127,33 @@ impl Panel {
 
     pub(super) fn models(&mut self, ui: &mut Ui) {
         let cfg = self.live.settings;
+        ui.horizontal_wrapped(|ui| {
+            let label = ui.label(title("Idioma da fala", 14.));
+            let mut language = cfg.language;
+            egui::ComboBox::from_id_salt("language")
+                .selected_text(language.name)
+                .show_ui(ui, |ui| {
+                    for option in LANGUAGES {
+                        ui.selectable_value(&mut language, option, option.name);
+                    }
+                })
+                .response
+                .labelled_by(label.id);
+            if language != cfg.language {
+                self.send(Action::Voice(Voice::Language(language)));
+            }
+        });
+        preferences::hint(
+            ui,
+            if cfg.language == Language::default() {
+                "Vale para ditados, notas, arquivos e reuniões, a partir da próxima fala."
+            } else if cfg.language.code().is_none() {
+                "Falas curtas podem ser reconhecidas no idioma errado. Se acontecer, escolha o idioma. A correção com tom só funciona em Português (Brasil)."
+            } else {
+                "Vale a partir da próxima fala. A correção com tom só funciona em Português (Brasil)."
+            },
+        );
+        ui.add_space(12.);
         {
             let available = rustwhisper::engine::nemotron_available();
             let current = cfg.uses_nemotron();
@@ -141,7 +171,7 @@ impl Panel {
             if available {
                 preferences::hint(
                     ui,
-                    "Nemotron Streaming 3.5 Q5 mostra a prévia na bolinha em português do Brasil. Reuniões e arquivos usam o modelo Whisper abaixo.",
+                    "Nemotron Streaming 3.5 Q5 mostra a prévia na bolinha. Reuniões e arquivos usam o modelo Whisper abaixo.",
                 );
             } else if cfg!(windows) {
                 preferences::hint(

@@ -1,6 +1,7 @@
 pub mod budget;
 pub mod chat;
 mod policy;
+use crate::language::Language;
 use anyhow::{Context, Result, anyhow, bail, ensure};
 pub use policy::Route;
 use std::io::Read;
@@ -55,11 +56,23 @@ impl Provider {
         }
     }
 
-    pub fn transcribe(self, wav: &[u8], cancelled: &AtomicBool) -> Result<String> {
-        let (url, model, language) = self.endpoint()?;
+    pub fn transcribe(
+        self,
+        wav: &[u8],
+        language: Language,
+        cancelled: &AtomicBool,
+    ) -> Result<String> {
+        let (url, model, field) = self.endpoint()?;
         crate::recordings::validate(wav)?;
         let key = vault::read(self)?.context("Salve a chave do serviço escolhido.")?;
-        upload(agent().post(url), model, language, &key, wav, cancelled)
+        upload(
+            agent().post(url),
+            model,
+            (field, language),
+            &key,
+            wav,
+            cancelled,
+        )
     }
 }
 
@@ -93,7 +106,7 @@ impl<R: Read> Read for Upload<'_, R> {
 fn upload(
     request: ureq::RequestBuilder<ureq::typestate::WithBody>,
     model: &str,
-    language: &str,
+    (field, language): (&str, Language),
     key: &str,
     wav: &[u8],
     cancelled: &AtomicBool,
@@ -104,10 +117,14 @@ fn upload(
             .any(|part| part == BOUNDARY.as_bytes()),
         "Não foi possível preparar o áudio."
     );
+    let hint = language.code().map_or_else(String::new, |code| {
+        format!(
+            "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"{field}\"\r\n\r\n{code}\r\n"
+        )
+    });
     let start = format!(
         "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\n{model}\r\n\
-        --{BOUNDARY}\r\nContent-Disposition: form-data; name=\"{language}\"\r\n\r\npt\r\n\
-        --{BOUNDARY}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"ditado.wav\"\r\n\
+        {hint}--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"ditado.wav\"\r\n\
         Content-Type: audio/wav\r\n\r\n"
     );
     let end = format!("\r\n--{BOUNDARY}--\r\n");

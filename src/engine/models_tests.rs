@@ -2,13 +2,44 @@ use super::*;
 use crate::models::MODELS;
 use std::cell::RefCell;
 
+fn speech(model: Model) -> Speech {
+    (model, Language::default())
+}
+
+#[test]
+fn a_new_language_reloads_both_engines_only_after_the_current_recording() -> Result<()> {
+    let english = Language::from_tag("en-US").unwrap();
+    let (tx, rx) = mpsc::channel();
+    tx.send(Request::Begin(1))?;
+    tx.send(Request::Configure((DEFAULT, english), 5))?;
+    tx.send(Request::Finish(vec![0.2; RATE]))?;
+    tx.send(Request::Begin(2))?;
+    tx.send(Request::BeginNemotron(3, Arc::default()))?;
+    drop(tx);
+    let starts = RefCell::new(Vec::new());
+    run_with(
+        rx,
+        |_, _| (),
+        |(_, language), _| {
+            starts.borrow_mut().push(language);
+            anyhow::bail!("Sem modelo")
+        },
+        |language, _| -> Result<Engine> {
+            starts.borrow_mut().push(language);
+            anyhow::bail!("Sem modelo")
+        },
+    );
+    assert_eq!(starts.into_inner(), [Language::default(), english, english]);
+    Ok(())
+}
+
 #[test]
 fn comparison_can_be_cancelled_while_loading() -> Result<()> {
     let (tx, rx) = mpsc::channel();
     let (reply, response) = mpsc::channel();
     let flag = Arc::new(AtomicBool::new(false));
     tx.send(Request::Compare(
-        DEFAULT,
+        speech(DEFAULT),
         vec![0.1; RATE],
         String::new(),
         reply,
@@ -33,7 +64,7 @@ fn closed_comparison_does_not_start_the_model() -> Result<()> {
     let (tx, rx) = mpsc::channel();
     let (reply, _) = mpsc::channel();
     tx.send(Request::Compare(
-        DEFAULT,
+        speech(DEFAULT),
         vec![0.2; RATE],
         String::new(),
         reply,
@@ -94,9 +125,9 @@ fn timeout_counts_from_last_use_and_zero_keeps_the_model_loaded() {
 fn comparison_does_not_change_preferences_or_deliver_dictation() -> Result<()> {
     let (tx, rx) = mpsc::channel();
     let (reply, comparison) = mpsc::channel();
-    tx.send(Request::Configure(MODELS[1], 0))?;
+    tx.send(Request::Configure(speech(MODELS[1]), 0))?;
     tx.send(Request::Compare(
-        MODELS[0],
+        speech(MODELS[0]),
         vec![0.2; RATE],
         String::new(),
         reply,
@@ -109,7 +140,7 @@ fn comparison_does_not_change_preferences_or_deliver_dictation() -> Result<()> {
     run(
         rx,
         |id, _| delivered.borrow_mut().push(id),
-        |model, _| {
+        |(model, _), _| {
             starts.borrow_mut().push(model);
             anyhow::bail!("Sem modelo")
         },
@@ -130,9 +161,9 @@ fn switching_and_comparing_wait_for_the_current_recording() -> Result<()> {
     let (tx, rx) = mpsc::channel();
     let (reply, comparison) = mpsc::channel();
     tx.send(Request::Begin(1))?;
-    tx.send(Request::Configure(MODELS[0], 1))?;
+    tx.send(Request::Configure(speech(MODELS[0]), 1))?;
     tx.send(Request::Compare(
-        DEFAULT,
+        speech(DEFAULT),
         audio.clone(),
         String::new(),
         reply.clone(),
@@ -140,7 +171,7 @@ fn switching_and_comparing_wait_for_the_current_recording() -> Result<()> {
     ))?;
     tx.send(Request::Finish(audio.clone()))?;
     tx.send(Request::Compare(
-        DEFAULT,
+        speech(DEFAULT),
         audio,
         "equipe".into(),
         reply,
@@ -154,7 +185,7 @@ fn switching_and_comparing_wait_for_the_current_recording() -> Result<()> {
     run(
         rx,
         |id, text| tx.send((id, text)).unwrap(),
-        |model, _| {
+        |(model, _), _| {
             starts.borrow_mut().push(model);
             if model == MODELS[0] {
                 anyhow::bail!("Modelo de teste ausente");
@@ -172,5 +203,26 @@ fn switching_and_comparing_wait_for_the_current_recording() -> Result<()> {
     assert_eq!(id, 2);
     assert!(text.is_err());
     assert!(result.try_recv().is_err());
+    Ok(())
+}
+
+#[test]
+#[ignore = "Requer os motores e a voz artificial de scripts/bench.ps1"]
+fn installed_engines_receive_the_chosen_language() -> Result<()> {
+    let audio = hound::WavReader::open(data_dir()?.join("bench/pt.wav"))?
+        .samples::<i16>()
+        .map(|s| s.map(|v| v as f32 / 32768.))
+        .collect::<Result<Vec<_>, _>>()?;
+    for tag in ["auto", "pt-PT"] {
+        let language = Language::from_tag(tag).unwrap();
+        let text = Engine::load((DEFAULT, language), None)?.transcribe(&audio)?;
+        assert!(text.contains("equipe"));
+        if cfg!(windows) {
+            let flag = Arc::default();
+            let start = |flag: &Arc<AtomicBool>| nemotron::load(language, flag);
+            let text = nemotron::batch(&mut None, start, &audio, &flag)?;
+            assert!(text.contains("equipe"));
+        }
+    }
     Ok(())
 }

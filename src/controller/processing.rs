@@ -2,6 +2,7 @@ use super::*;
 use rustwhisper::{
     cloud::Route,
     history::vocabulary::{self, Rule},
+    language::Language,
     tone::{self, Tone},
 };
 use std::sync::mpsc::TryRecvError;
@@ -20,7 +21,11 @@ impl Live {
         policy: Option<(Route, bool)>,
         front: impl FnOnce() -> Option<usize>,
     ) -> Option<(Route, Tone)> {
-        if self.question.is_some() || self.settings.provider.is_some() {
+        // A conferência de números, datas e negações só entende português do Brasil.
+        if self.question.is_some()
+            || self.settings.provider.is_some()
+            || self.settings.language != Language::default()
+        {
             return None;
         }
         let (route, _) = policy.filter(|(_, enabled)| *enabled)?;
@@ -177,6 +182,11 @@ mod tests {
         live.settings.provider = Some(Provider::Groq);
         assert_eq!(live.remote_review(enabled, unread), None);
         live.settings.provider = None;
+        for tag in ["en-US", "auto", "pt-PT"] {
+            live.settings.language = Language::from_tag(tag).unwrap();
+            assert_eq!(live.remote_review(enabled, unread), None);
+        }
+        live.settings.language = Language::default();
         live.note = Some(1);
         assert_eq!(
             live.remote_review(enabled, unread),

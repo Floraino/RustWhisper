@@ -1,4 +1,4 @@
-# RustWhisper 0.16.0 no Mac
+# RustWhisper 0.17.0 no Mac
 
 O pacote inclui o código e o instalador. O próprio Mac cria e assina o aplicativo para uso pessoal. A compilação no Mac ainda precisa de confirmação. No Mac, a transcrição usa o Whisper.
 
@@ -7,10 +7,10 @@ O pacote inclui o código e o instalador. O próprio Mac cria e assina o aplicat
 Use um Mac com chip M1 ou posterior, macOS 14.2 ou mais recente e o Terminal nativo. Você precisa das ferramentas da Apple com SDK 14.2 ou superior, Python 3, [Rust estável](https://rustup.rs/) e [CMake](https://cmake.org/download/). Se faltarem as ferramentas da Apple, execute `xcode-select --install`. A instalação baixa bibliotecas e modelos de vários gigabytes. Guarde a pasta fora de locais sincronizados.
 
 1. Descompacte o arquivo na pasta Downloads do Mac. Se já usa outra versão do RustWhisper nesse Mac, encerre pelo menu.
-2. Abra o Terminal e execute os comandos abaixo. O primeiro entra na pasta. O segundo prepara o app com o Whisper em português, separação de vozes. Para instalar sem a identificação de vozes, retire `--completo`.
+2. Abra o Terminal e execute os comandos abaixo. O primeiro entra na pasta. O segundo prepara o app com o Whisper e separação de vozes. Para instalar sem a identificação de vozes, retire `--completo`.
 
 ```sh
-cd ~/Downloads/RustWhisper-0.16.0
+cd ~/Downloads/RustWhisper-0.17.0
 python3 scripts/setup_macos.py --completo
 ```
 
