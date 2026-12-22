@@ -1,0 +1,9 @@
+# 18 — Transcrever links em Notas
+
+Pedro confirmou links diretos de mídia e vídeos públicos do YouTube. O objetivo é transformar uma gravação acessível por link em uma nota que pode ser pesquisada e consultada no chat.
+
+1. Em Notas, **Transcrever link** aceita uma URL HTTPS direta para áudio ou vídeo ou o link de um vídeo público individual do YouTube. Uma opção de cada vez. Lives, playlists e vídeos que exigem autenticação ficam fora desta fase.
+2. Mostrar download e transcrição separadamente no andamento de um único trabalho. Limitar a 500 MB decimais por download e duas horas de mídia. Permitir cancelar. Arquivos locais continuam usando o fluxo existente. Ditados e reuniões mantêm prioridade no motor Whisper compartilhado.
+3. Criar uma nota editável na pasta escolhida ao iniciar, com título e transcrição com horários. A busca e o chat a encontram pelo fluxo existente. Em caso de falha ou cancelamento antes do salvamento, nenhuma nota incompleta. Remover o arquivo temporário ao terminar ou cancelar e não registrar a URL completa, cookies, chaves, áudio ou vídeo na base ou em logs.
+4. Contatar o site de origem apenas após a ação de transcrever. Validar endereço HTTPS e redirecionamentos de links diretos, sem acesso a endereços locais ou credenciais. O YouTube usa uma ferramenta oficial de distribuição separada, sem login, configuração do navegador ou downloads de código na hora da importação. Interromper diante de conteúdo sem acesso disponível. Toda transcrição ocorre no computador.
+5. Usar dados sintéticos nos testes automatizados, incluindo limites, cancelamento, persistência e mensagens. Conferir uma amostra de YouTube pública autorizada se estiver disponível. Preparar primeiro no Windows e manter o código compatível com macOS. Teste físico de 17 e 18 ao fim do ciclo.

@@ -24,6 +24,7 @@ Pedro quer substituir o OpenWhispr no uso pessoal. Ele dita em outro aplicativo,
 | 15 | [Modo econômico](decisions/0015-modo-economico.md), IA de texto por escolha, roteamento gratuito e controle local de consumo |
 | 16 | [Arquivos locais em Notas](decisions/0016-arquivos-locais.md), transcrição de áudio e vídeo com horários, progresso e cancelamento |
 | 17 | [Nemotron no ditado ao vivo](decisions/0017-nemotron-local.md), padrão no Windows instalado, alternância com Whisper e comparação de áudio guardado |
+| 18 | [Links em Notas](decisions/0018-transcrever-links.md), download de mídia direta HTTPS e vídeos públicos do YouTube com transcrição local |
 
 O quadro define a ordem inicial. Há teste manual de Pedro após cada par de fases. Cada fase maior passa por novo alinhamento antes da implementação. Sem prazo fixo ou servidor pago obrigatório.
 

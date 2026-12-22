@@ -20,8 +20,11 @@
 | [15 — Modo econômico](15-economia/REVIEW.md) | Incluída na prévia 0.13.1 do Windows | [Conferir o ditado e o painel de consumo](../../README.md#modo-econômico-e-ia-de-texto) |
 | [16 — Arquivos em Notas](16-arquivos/REVIEW.md) | Prévia 0.13.1 com cortes por pausa instalada no Windows | Checkpoint 15–16. [Testar escolher, arrastar e cancelar um arquivo](../../README.md#transcrever-arquivos-em-notas) |
 | [17 — Nemotron ao vivo](17-nemotron/REVIEW.md) | Prévia 0.14.0 instalada no Windows | Conferir prévia na bolinha, colagem e comparação com microfone físico. Código preparado para Mac com Whisper |
+| [18 — Links em Notas](18-links/SPEC.md) | Em desenvolvimento | Validar links diretos e YouTube no fluxo local |
 
 ## Log
+
+- 2026-12-21 — Pedro aprovou links HTTPS diretos e YouTube público em Notas. Um link por vez, até duas horas ou 500 MB. A mídia temporária é removida e o endereço completo fica fora da nota. [Decisão](../decisions/0018-transcrever-links.md) e [execução](18-links/PLAN.md).
 
 - 2026-12-21 — Prévia 0.14.0 instalada com Nemotron no ditado e alternância para Whisper. Passaram 383 testes Rust, incluindo o ditado sintético com os dois motores, o teste da bolinha e os testes dos arquivos e reuniões. ZIP de código para Mac conferido. [Verificação](17-nemotron/REVIEW.md).
 
