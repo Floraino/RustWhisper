@@ -119,7 +119,7 @@ fn worker_saves_an_editable_note_after_the_last_chunk() -> Result<()> {
     let folder = history.add_folder(None, "Arquivos")?;
     let (actions, pending) = mpsc::channel();
     let (engine, requests) = mpsc::channel();
-    let job = Job::start(path, Some(folder), DEFAULT, actions)?;
+    let job = Job::start(Source::File(path), Some(folder), DEFAULT, actions)?;
     let mut slot = Slot::default();
     let Action::Media(clip @ Command::Read(_)) = pending.recv_timeout(Duration::from_secs(5))?
     else {
@@ -148,5 +148,141 @@ fn worker_saves_an_editable_note_after_the_last_chunk() -> Result<()> {
     assert_eq!(note.folder, Some(folder));
     assert_eq!(note.title, "Conversa de teste");
     assert_eq!(note.body, "**00:00:00** Frase sintética de teste.");
+    Ok(())
+}
+
+#[test]
+fn downloaded_link_uses_the_same_note_path_and_removes_temporary_media() -> Result<()> {
+    let history = History::open(Path::new(":memory:"))?;
+    let (actions, pending) = mpsc::channel();
+    let (engine, requests) = mpsc::channel();
+    let (report, events) = mpsc::channel();
+    let (temp, directory) = mpsc::channel();
+    let worker = std::thread::spawn(move || -> Result<i64> {
+        let source = Source::Link(Link::parse(
+            "https://example.test/fala.wav?chave=segredo-ficticio",
+        )?);
+        run(
+            source,
+            None,
+            DEFAULT,
+            &actions,
+            &report,
+            &Arc::new(Control::default()),
+            |_, dir, _, progress| {
+                temp.send(dir.to_owned())?;
+                let file = dir.join("mídia.wav");
+                let mut wav = hound::WavWriter::create(
+                    &file,
+                    hound::WavSpec {
+                        channels: 1,
+                        sample_rate: 16_000,
+                        bits_per_sample: 16,
+                        sample_format: hound::SampleFormat::Int,
+                    },
+                )?;
+                for _ in 0..16_000 {
+                    wav.write_sample(4096_i16)?;
+                }
+                wav.finalize()?;
+                progress(Some(1.));
+                Ok((file, "Conversa pública".into()))
+            },
+        )
+    });
+    let wait = Duration::from_secs(5);
+    let dir = directory.recv_timeout(wait)?;
+    assert!(matches!(events.recv_timeout(wait)?, Event::Download(None)));
+    assert!(matches!(
+        events.recv_timeout(wait)?,
+        Event::Download(Some(1.))
+    ));
+    assert!(matches!(events.recv_timeout(wait)?, Event::Progress(None)));
+    let mut slot = Slot::default();
+    let Action::Media(clip @ Command::Read(_)) = pending.recv_timeout(wait)? else {
+        anyhow::bail!("A mídia do link não chegou ao motor.");
+    };
+    slot.handle(clip, false, false, &engine, &history, String::new);
+    let Request::Compare(_, _, _, reply, _) = requests.recv_timeout(wait)? else {
+        anyhow::bail!("A mídia do link não usou o Whisper selecionado.");
+    };
+    reply.send(Ok("Frase sintética.".into()))?;
+    let Action::Media(save @ Command::Save(_)) = pending.recv_timeout(wait)? else {
+        anyhow::bail!("A transcrição não chegou para salvar.");
+    };
+    assert!(!dir.exists());
+    slot.handle(save, false, false, &engine, &history, String::new);
+    let note = history.note(worker.join().unwrap()?)?;
+    assert_eq!(note.title, "Conversa pública");
+    assert_eq!(note.body, "**00:00:00** Frase sintética.");
+    assert!(history.notes("segredo-ficticio")?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn cancelled_link_never_enters_the_download_or_saves_a_note() -> Result<()> {
+    let control = Arc::new(Control::default());
+    control.cancel();
+    let (actions, pending) = mpsc::channel();
+    let (report, events) = mpsc::channel();
+    let source = Source::Link(Link::parse("https://example.test/fala.wav")?);
+    assert!(
+        run(
+            source,
+            None,
+            DEFAULT,
+            &actions,
+            &report,
+            &control,
+            |_, _, _, _| {
+                panic!("A gravação cancelada não pode chegar ao downloader.");
+            }
+        )
+        .is_err()
+    );
+    assert!(pending.try_recv().is_err());
+    assert!(events.try_recv().is_err());
+    Ok(())
+}
+
+#[test]
+fn closing_during_download_cancels_and_waits_for_media_cleanup() -> Result<()> {
+    let control = Arc::new(Control::default());
+    let worker_control = control.clone();
+    let (actions, pending) = mpsc::channel();
+    let (report, events) = mpsc::channel();
+    let (started, temp_dir) = mpsc::channel();
+    let worker = std::thread::spawn(move || {
+        let source = Source::Link(Link::parse("https://example.test/fala.wav").unwrap());
+        let result = run(
+            source,
+            None,
+            DEFAULT,
+            &actions,
+            &report,
+            &worker_control,
+            |_, dir, stop, _| {
+                std::fs::write(dir.join("parcial.wav"), b"parcial")?;
+                started.send(dir.to_owned())?;
+                let deadline = std::time::Instant::now() + Duration::from_secs(5);
+                while !stop.load(Acquire) && std::time::Instant::now() < deadline {
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+                anyhow::bail!("Download interrompido.");
+            },
+        );
+        assert!(result.is_err());
+    });
+    let job = Job {
+        control: control.clone(),
+        events,
+        worker: Some(worker),
+    };
+    let dir = temp_dir.recv_timeout(Duration::from_secs(5))?;
+    assert!(dir.join("parcial.wav").is_file());
+    drop(job);
+    assert!(control.stop.load(Acquire));
+    assert!(!dir.exists());
+    assert!(pending.try_recv().is_err());
     Ok(())
 }

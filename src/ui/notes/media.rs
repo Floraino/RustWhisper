@@ -1,5 +1,6 @@
 use super::*;
-use crate::controller::media::{Event, Job};
+use crate::controller::media::{Event, Job, Source};
+use rustwhisper::media::links::Link;
 use std::path::PathBuf;
 
 #[derive(Default)]
@@ -9,6 +10,9 @@ pub(in crate::ui) struct Import {
     notice: Option<String>,
     fraction: Option<f32>,
     paused: bool,
+    downloading: bool,
+    show_link: bool,
+    link: String,
 }
 
 impl Import {
@@ -20,8 +24,13 @@ impl Import {
         let job = self.job.as_ref()?;
         let result = loop {
             match job.events.try_recv() {
+                Ok(Event::Download(fraction)) => {
+                    self.downloading = true;
+                    self.fraction = fraction;
+                }
                 Ok(Event::Progress(fraction)) => {
                     self.paused = false;
+                    self.downloading = false;
                     self.fraction = fraction;
                 }
                 Ok(Event::Paused) => self.paused = true,
@@ -77,6 +86,8 @@ impl Panel {
                     "Salvando nota…"
                 } else if job.cancelled() {
                     "Cancelando…"
+                } else if self.notes.media.downloading {
+                    "Baixando mídia…"
                 } else if self.notes.media.paused {
                     if self.live.meeting.can_start(self.live.stage) {
                         "Retomando a transcrição…"
@@ -90,8 +101,12 @@ impl Panel {
                     ui.spinner();
                 }
                 ui.label(label);
-                if !job.saving() && !job.cancelled() && ui.button("Cancelar transcrição").clicked()
-                {
+                let cancel = if self.notes.media.downloading {
+                    "Cancelar download"
+                } else {
+                    "Cancelar transcrição"
+                };
+                if !job.saving() && !job.cancelled() && ui.button(cancel).clicked() {
                     job.cancel();
                 }
             });
@@ -101,9 +116,20 @@ impl Panel {
             return;
         }
 
+        let editable = self.dialog == Dialog::None && !self.transfer.writing && !self.backup.busy();
+        let mut focus_link = false;
         let chosen = ui
             .horizontal_wrapped(|ui| {
-                let clicked = ui.button("Transcrever arquivo…").clicked();
+                let clicked = ui
+                    .add_enabled(editable, egui::Button::new("Transcrever arquivo…"))
+                    .clicked();
+                if ui
+                    .add_enabled(editable, egui::Button::new("Transcrever link…"))
+                    .clicked()
+                {
+                    focus_link = !self.notes.media.show_link;
+                    self.notes.media.show_link = true;
+                }
                 ui.label(
                     RichText::new("Ou arraste um áudio ou vídeo para esta página.")
                         .color(muted(ui)),
@@ -111,6 +137,34 @@ impl Panel {
                 clicked
             })
             .inner;
+        let mut link = None;
+        if self.notes.media.show_link && editable {
+            ui.horizontal_wrapped(|ui| {
+                let label = ui.label("Link de áudio, vídeo ou YouTube");
+                let mut field = egui::TextEdit::singleline(&mut self.notes.media.link)
+                    .char_limit(8192)
+                    .hint_text("https://…")
+                    .desired_width(250.)
+                    .show(ui);
+                field.state.clear_undoer();
+                let response = field.response.labelled_by(label.id);
+                if focus_link {
+                    response.request_focus();
+                }
+                let enter = response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                if ui.button("Baixar e transcrever").clicked() || enter {
+                    link = Some(Link::parse(&self.notes.media.link).map(Source::Link));
+                }
+                if ui.button("Fechar").clicked() {
+                    self.notes.media.link.clear();
+                    self.notes.media.show_link = false;
+                }
+            });
+            ui.label(
+                RichText::new("O app baixa a mídia e transcreve neste dispositivo.")
+                    .color(muted(ui)),
+            );
+        }
         if let Some(id) = self.notes.media.completed {
             ui.horizontal_wrapped(|ui| {
                 ui.label("Transcrição salva.");
@@ -126,24 +180,29 @@ impl Panel {
         if let Some(notice) = &self.notes.media.notice {
             ui.label(notice);
         }
-        if self.dialog != Dialog::None || self.transfer.writing || self.backup.busy() {
+        if !editable {
             return;
         }
-        let selection = if chosen {
-            crate::desktop::choose_media(self.controller.desktop.panel).transpose()
+        let selection = if link.is_some() {
+            link
+        } else if chosen {
+            crate::desktop::choose_media(self.controller.desktop.panel)
+                .transpose()
+                .map(|result| result.map(Source::File))
         } else {
             ui.input(|i| dropped(&i.raw.dropped_files))
+                .map(|result| result.map(Source::File))
         };
         let Some(selection) = selection else { return };
         self.notes.media.notice = None;
         let model = self.live.settings.model;
-        let next = selection.and_then(|path| {
+        let next = selection.and_then(|source| {
             ensure!(
                 model.installed(),
                 "Baixe o modelo local em Configurações → Voz antes de transcrever."
             );
             Job::start(
-                path,
+                source,
                 self.notes.filter,
                 model,
                 self.controller.actions.clone(),

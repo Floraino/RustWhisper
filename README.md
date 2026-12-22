@@ -1,8 +1,8 @@
 # RustWhisper
 
-A prévia 0.14.0 para Windows 11 usa o Nemotron no ditado quando ele está instalado. Por padrão, o reconhecimento é local e em português. Use a bolinha ou o atalho para iniciar. A fala ambiente sozinha não liga o microfone.
+A prévia 0.15.0 para Windows 11 usa o Nemotron no ditado quando ele está instalado. Por padrão, o reconhecimento é local e em português. Use a bolinha ou o atalho para iniciar. A fala ambiente sozinha não liga o microfone.
 
-A [prévia 0.14.0 para Mac](MACOS.md) inclui o código e o instalador local. A compilação no aparelho e o teste de microfone, janela, Globo/Fn, colagem, arquivos e reuniões ainda estão pendentes.
+A [prévia 0.15.0 para Mac](MACOS.md) inclui o código e o instalador local. A execução no aparelho ainda precisa de verificação.
 
 ## Primeiro teste
 
@@ -76,6 +76,12 @@ Se a nuvem falhar, o aplicativo tenta terminar com o modelo local. Para desativa
 1. Abra **Notas**, selecione a pasta desejada e use **Transcrever arquivo…** ou arraste um arquivo para essa página. Escolha um WAV, MP3, M4A, OGG/Opus, MP4, MOV ou WebM com áudio compatível e até duas horas. Cada vídeo precisa ter uma faixa de áudio que o aplicativo consiga ler.
 2. O Whisper usa o modelo local escolhido em **Configurações → Voz**. O app procura pausas próximas de 20 segundos para cortar entre falas e mantém o corte de 20 segundos quando o som é contínuo. Ruído de fundo pode esconder pausas e vozes baixas podem parecer silêncio. O ditado e as reuniões têm prioridade. Você pode usar **Cancelar transcrição** antes de salvar. Vídeo sem áudio, silêncio e erros de leitura detectados geram um aviso. Um arquivo já cortado pode terminar sem erro quando o contêiner não informa a duração esperada.
 3. Ao aparecer **Transcrição salva**, clique em **Abrir nota**. Você pode editar o texto, pesquisar na biblioteca e consultar o conteúdo no chat. Os horários indicam o início aproximado de cada trecho. Em MP4 e MOV com cortes definidos por metadados, os horários podem divergir do vídeo.
+
+## Transcrever links em Notas
+
+1. Em **Notas → Transcrever link…**, cole um endereço HTTPS direto de áudio ou vídeo ou o link de um vídeo público individual do YouTube. Clique em **Baixar e transcrever**. São aceitos até 500 MB e duas horas, um link por vez.
+2. O Rush baixa a mídia, transcreve neste computador com o Whisper e guarda o título e o texto com horários. Para links diretos, o título inicial usa o domínio do site. A mídia usa espaço temporário durante o trabalho. O endereço completo fica fora da nota.
+3. Use **Cancelar download** ou **Cancelar transcrição** durante o trabalho. Vídeos sem faixa pública disponível, lives e playlists não entram na importação. Para preparar a ferramenta do YouTube em outra instalação Windows, execute `scripts/setup_youtube.ps1`.
 4. O RustWhisper abre o arquivo escolhido para leitura. Guarda só a nota e usa o modelo de voz no seu dispositivo. Antes de escolher o arquivo, deixe-o disponível offline se a pasta vier de um serviço de sincronização.
 
 ## Chat com fontes

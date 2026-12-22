@@ -1,13 +1,17 @@
 use super::{Action, History, Request};
 use anyhow::{Context, Result, ensure};
-use rustwhisper::{media, models::Model};
+use rustwhisper::{
+    media::{self, links::Link},
+    models::Model,
+};
 use std::{
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{
         Arc,
         atomic::{AtomicBool, AtomicU8, Ordering::*},
         mpsc::{self, Receiver, RecvTimeoutError, Sender},
     },
+    thread::JoinHandle,
     time::Duration,
 };
 
@@ -42,6 +46,7 @@ impl Control {
 }
 
 pub enum Event {
+    Download(Option<f32>),
     Progress(Option<f32>),
     Paused,
     Finished(Result<i64>),
@@ -50,11 +55,12 @@ pub enum Event {
 pub struct Job {
     control: Arc<Control>,
     pub events: Receiver<Event>,
+    worker: Option<JoinHandle<()>>,
 }
 
 impl Job {
     pub fn start(
-        path: PathBuf,
+        source: Source,
         folder: Option<i64>,
         model: Model,
         actions: Sender<Action>,
@@ -62,14 +68,27 @@ impl Job {
         let (report, events) = mpsc::channel();
         let control = Arc::new(Control::default());
         let worker = control.clone();
-        std::thread::Builder::new()
+        let downloads = matches!(&source, Source::Link(_));
+        let handle = std::thread::Builder::new()
             .name("transcricao-de-arquivo".into())
             .spawn(move || {
-                let result = run(path, folder, model, &actions, &report, &worker);
+                let result = run(
+                    source,
+                    folder,
+                    model,
+                    &actions,
+                    &report,
+                    &worker,
+                    Link::download,
+                );
                 let _ = report.send(Event::Finished(result));
             })
             .context("Não consegui iniciar a transcrição do arquivo.")?;
-        Ok(Self { control, events })
+        Ok(Self {
+            control,
+            events,
+            worker: downloads.then_some(handle),
+        })
     }
 
     pub fn cancel(&self) {
@@ -85,21 +104,56 @@ impl Job {
     }
 }
 
+pub enum Source {
+    File(PathBuf),
+    Link(Link),
+}
+
 impl Drop for Job {
     fn drop(&mut self) {
         self.cancel();
+        // Ao sair, dê ao download tempo para remover a mídia temporária.
+        if let Some(worker) = self.worker.take() {
+            let _ = worker.join();
+        }
     }
 }
 
 fn run(
-    path: PathBuf,
+    source: Source,
     folder: Option<i64>,
     model: Model,
     actions: &Sender<Action>,
     report: &Sender<Event>,
     control: &Arc<Control>,
+    download: impl FnOnce(
+        &Link,
+        &Path,
+        &AtomicBool,
+        &mut dyn FnMut(Option<f32>),
+    ) -> Result<(PathBuf, String)>,
 ) -> Result<i64> {
-    let title = media::title(&path);
+    let mut temporary = None;
+    let (path, title) = match source {
+        Source::File(path) => {
+            let title = media::title(&path);
+            (path, title)
+        }
+        Source::Link(link) => {
+            ensure!(!control.stop.load(Acquire), "Transcrição cancelada.");
+            let dir = tempfile::Builder::new()
+                .prefix("rustwhisper-link-")
+                .tempdir()
+                .context("Não consegui preparar espaço para o download.")?;
+            let _ = report.send(Event::Download(None));
+            let downloaded = download(&link, dir.path(), &control.stop, &mut |progress| {
+                let _ = report.send(Event::Download(progress));
+            })?;
+            temporary = Some(dir);
+            let _ = report.send(Event::Progress(None));
+            downloaded
+        }
+    };
     let body = media::transcribe(
         &path,
         &control.stop,
@@ -108,6 +162,10 @@ fn run(
             let _ = report.send(Event::Progress(progress));
         },
     )?;
+    if let Some(dir) = temporary {
+        dir.close()
+            .context("Não consegui remover a mídia temporária.")?;
+    }
     let (reply, saved) = mpsc::channel();
     actions
         .send(Action::Media(Command::Save(Save {

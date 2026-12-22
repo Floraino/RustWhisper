@@ -1,5 +1,5 @@
 #[cfg(target_os = "macos")]
-pub(super) use native::{running, spawn, terminate};
+pub(crate) use native::{running, spawn, terminate};
 
 // None como destino encerra o registro inteiro, inclusive para workers que ainda vão iniciar.
 pub(super) fn stop(groups: &mut Option<Vec<u32>>, target: Option<u32>, mut kill: impl FnMut(i32)) {

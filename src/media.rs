@@ -1,4 +1,5 @@
 mod decode;
+pub mod links;
 mod transcript;
 
 use crate::engine::{NoSpeech, RATE, has_audio};

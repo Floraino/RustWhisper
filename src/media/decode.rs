@@ -24,7 +24,7 @@ mod pause;
 
 const CHUNK: usize = RATE * 20;
 const MAX_CHUNK: usize = CHUNK + pause::SEARCH;
-const MAX_SECONDS: u64 = 2 * 60 * 60;
+pub(super) const MAX_SECONDS: u64 = 2 * 60 * 60;
 const LONG: &str = "Este arquivo ultrapassa o limite de duas horas.";
 const CANCELLED: &str = "Transcrição de arquivo cancelada.";
 const MAX_PACKET_FRAMES: u64 = 256 * 1024;

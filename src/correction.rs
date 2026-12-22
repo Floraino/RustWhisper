@@ -10,7 +10,7 @@ pub mod minutes;
 pub mod notes;
 
 #[cfg(any(test, target_os = "macos"))]
-mod macos;
+pub(crate) mod macos;
 #[cfg(windows)]
 pub(crate) mod windows;
 
