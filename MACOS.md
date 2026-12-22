@@ -1,4 +1,4 @@
-# RustWhisper 0.15.0 no Mac
+# RustWhisper 0.16.0 no Mac
 
 O pacote inclui o código e o instalador. O próprio Mac cria e assina o aplicativo para uso pessoal. A compilação no Mac ainda precisa de confirmação. No Mac, a transcrição usa o Whisper.
 
@@ -7,10 +7,10 @@ O pacote inclui o código e o instalador. O próprio Mac cria e assina o aplicat
 Use um Mac com chip M1 ou posterior, macOS 14.2 ou mais recente e o Terminal nativo. Você precisa das ferramentas da Apple com SDK 14.2 ou superior, Python 3, [Rust estável](https://rustup.rs/) e [CMake](https://cmake.org/download/). Se faltarem as ferramentas da Apple, execute `xcode-select --install`. A instalação baixa bibliotecas e modelos de vários gigabytes. Guarde a pasta fora de locais sincronizados.
 
 1. Descompacte o arquivo na pasta Downloads do Mac. Se já usa outra versão do RustWhisper nesse Mac, encerre pelo menu.
-2. Abra o Terminal e execute os comandos abaixo. O primeiro entra na pasta. O segundo prepara o app com o Whisper em português, separação de vozes e chat local. Para instalar só o ditado e as funções que dispensam o Qwen e a identificação de vozes, retire `--completo`.
+2. Abra o Terminal e execute os comandos abaixo. O primeiro entra na pasta. O segundo prepara o app com o Whisper em português, separação de vozes. Para instalar sem a identificação de vozes, retire `--completo`.
 
 ```sh
-cd ~/Downloads/RustWhisper-0.15.0
+cd ~/Downloads/RustWhisper-0.16.0
 python3 scripts/setup_macos.py --completo
 ```
 
@@ -27,7 +27,7 @@ O app usa `~/Library/Application Support/RustWhisper` para dados e modelos. Os a
 3. Mude de janela durante o ditado. Confira que nada foi colado em outra janela. Em Configurações → Atalhos, teste **Segurar** e uma combinação alternativa. No modo **Alternar**, Fn com seta deve ser ignorado. Em **Segurar**, a combinação deve cancelar sem colar.
 4. Arraste a bolinha para os quatro cantos. O X do painel deve manter o controle visível. Reabra pelo menu na barra superior. Confira os temas, a animação e a opção de iniciar com o sistema. Autorize em Itens de Início se o Mac pedir.
 5. Abra uma chamada de teste autorizada. O uso externo do microfone é uma pista, inclusive se for outro tipo de app. O convite pode aparecer sem gravar. Abra **Reuniões** pelo menu se não houver convite. Só clique em **Iniciar** com consentimento dos participantes. O som da saída pode incluir outros apps. Libere o áudio do sistema quando solicitado e, se necessário, reabra e tente de novo. Observe os dois medidores, teste silenciar cada fonte, finalize e confira a nota. Em saídas com vários fluxos, só o primeiro é usado.
-6. Teste um resumo e uma pergunta sobre uma nota fictícia. Encerre pelo menu e confira que o Ollama privado foi encerrado. Um encerramento forçado do sistema pode impedir a limpeza.
+6. Para testar a IA de texto, configure um destino em **IA e consumo** e siga o [guia de tons](README.md#tom-por-aplicativo). Dite no Mail ou no WhatsApp com um texto fictício. Teste também um resumo de uma nota fictícia.
 7. Reabra e vá a **Notas → Transcrever arquivo**. Escolha um áudio curto e arraste um vídeo de teste. Confira se a nota tem título e horários. Teste também cancelar antes de salvar. [Guia de mídia](README.md#transcrever-arquivos-em-notas).
 
 ## Transferir os dados

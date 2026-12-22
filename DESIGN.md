@@ -243,7 +243,7 @@ O painel interno e os diálogos têm raio 12. O histórico agrupa as frases do m
 - **Histórico.** O horário fica à esquerda, com Copiar e Excluir à direita. Uma marca de confirmação substitui o ícone de cópia por cerca de 1,5 s. A confirmação de exclusão aparece na própria linha.
 - **Dicionário.** O seletor alterna entre Dicionário e Snippets. A introdução tem raio 24 e exemplos ilustrados. O formulário entra no lugar da lista. O histórico permite abrir a frase original quando houve mudança.
 - **Estatísticas.** O seletor alterna entre Hoje, Semana, Mês e Tudo. No calendário de seis meses, as setas percorrem os dias na vertical e as semanas na horizontal.
-- **Configurações.** O seletor de tema ou modo de gravação desliza em 150 ms. Quatro miniaturas indicam a posição da bolinha. Os interruptores de correção local e de início com o Windows levam 180 ms para mudar de posição.
+- **Configurações.** O seletor de tema ou modo de gravação desliza em 150 ms. Quatro miniaturas indicam a posição da bolinha. O interruptor de início com o Windows leva 180 ms para mudar de posição.
 - **Bolinha.** Ao passar o ponteiro, um arco azul se ilumina em 220 ms. A abertura dura 645 ms. Primeiro aparece a onda, depois as ações e por fim o texto. O recolhimento dura 280 ms.
 - **Prévia flutuante.** As quatro últimas linhas acompanham a fala. Na revisão, a rolagem começa no topo. Sem destino, Colar e Enviar ficam atenuados e a dica orienta a usar Copiar.
 - **Avisos.** A mensagem flutuante aparece ao lado da bolinha por 3 a 5 s, conforme o tamanho do texto. O aviso do painel dura 3,5 s. A entrada e a saída levam 200 ms cada.

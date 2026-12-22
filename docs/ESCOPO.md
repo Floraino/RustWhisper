@@ -25,6 +25,7 @@ Pedro quer substituir o OpenWhispr no uso pessoal. Ele dita em outro aplicativo,
 | 16 | [Arquivos locais em Notas](decisions/0016-arquivos-locais.md), transcrição de áudio e vídeo com horários, progresso e cancelamento |
 | 17 | [Nemotron no ditado ao vivo](decisions/0017-nemotron-local.md), padrão no Windows instalado, alternância com Whisper e comparação de áudio guardado |
 | 18 | [Links em Notas](decisions/0018-transcrever-links.md), download de mídia direta HTTPS e vídeos públicos do YouTube com transcrição local |
+| 19 | [Tom por aplicativo e IA de texto por API](decisions/0019-tom-e-texto-por-api.md), sem modelo local de texto |
 
 O quadro define a ordem inicial. Há teste manual de Pedro após cada par de fases. Cada fase maior passa por novo alinhamento antes da implementação. Sem prazo fixo ou servidor pago obrigatório.
 
@@ -39,6 +40,8 @@ Na fase 12, Pedro confirmou modelos locais para separar até oito vozes por reun
 Na fase 13, Pedro confirmou arquivo protegido por senha, gravações opcionais, prévia e substituição com cópia de segurança. Levar conteúdo, estatísticas, atalhos e preferências portáteis. Manter permissões e integrações no computador de destino. Ver [ADR 0013](decisions/0013-backup-portatil.md).
 
 Na fase 14, levar o mesmo aplicativo ao Mac com Apple Silicon e macOS 14.2 ou mais recente. Instalação pessoal, ditado com Globo/Fn, reuniões confirmadas e troca manual de backup entre os sistemas. Ver [ADR 0014](decisions/0014-macos.md).
+
+Na fase 19, Pedro retirou o modelo local de texto por causa do peso. Onde as fases 07, 09, 10 e 12 citam Qwen ou Ollama, vale a IA por API autorizada. A voz continua local. A nuvem própria do RustWhisper fica para uma fase futura com alinhamento próprio.
 
 ## Dados
 

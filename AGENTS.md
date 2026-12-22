@@ -22,9 +22,9 @@ Ditado pessoal em português que insere texto no aplicativo em uso. Histórico, 
 | Função | Provedor | Credencial |
 |---|---|---|
 | Baixar modelo e motor | Hugging Face e GitHub | Nenhuma |
-| IA local | Whisper, Nemotron no Windows e Ollama (opcional, correção, notas e chat) | Nenhuma |
+| IA local | Whisper e Nemotron no Windows, apenas voz | Nenhuma |
 | Transcrição externa opcional | Groq e OpenAI, apenas áudio final | Cofre do Windows ou Chaves do Mac |
-| IA de texto opcional | Groq, OpenAI e OpenRouter conforme ADR 0015 | Cofre do Windows ou Chaves do Mac |
+| IA de texto opcional (correção com tom, notas, reuniões e chat) | Groq, OpenAI e OpenRouter conforme ADRs 0015 e 0019 | Cofre do Windows ou Chaves do Mac |
 
 ## Referência de produto
 

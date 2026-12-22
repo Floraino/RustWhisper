@@ -1,8 +1,8 @@
 # RustWhisper
 
-A prévia 0.15.0 para Windows 11 usa o Nemotron no ditado quando ele está instalado. Por padrão, o reconhecimento é local e em português. Use a bolinha ou o atalho para iniciar. A fala ambiente sozinha não liga o microfone.
+A prévia 0.16.0 para Windows 11 usa o Nemotron no ditado quando ele está instalado. Por padrão, o reconhecimento é local e em português. Use a bolinha ou o atalho para iniciar. A fala ambiente sozinha não liga o microfone.
 
-A [prévia 0.15.0 para Mac](MACOS.md) inclui o código e o instalador local. A execução no aparelho ainda precisa de verificação.
+A [prévia 0.16.0 para Mac](MACOS.md) inclui o código e o instalador local. A execução no aparelho ainda precisa de verificação.
 
 ## Primeiro teste
 
@@ -29,7 +29,7 @@ Alguns editores, campos web da mesma janela, jogos e aplicativos com privilégio
 2. Em **Snippets**, clique em **Criar snippet**. Em **Quando eu disser**, use “minha assinatura”. Em **Inserir este texto**, escreva duas linhas, com “Até logo” e “Equipe • {{data}} às {{hora}}”. Salve, dite a frase e confira a revisão. O app usa a data e a hora locais no fim da gravação. As duas palavras faladas contam uma vez nas estatísticas.
 3. Uma frase só pode ter uma regra. A expressão mais longa tem prioridade. O aplicativo ignora diferenças de maiúsculas, preserva acentos e aplica as regras uma única vez. A prévia ainda pode mudar. As dicas ao Whisper usam até 100 termos recentes, com limite de 550 unidades UTF-16. Frases com vírgulas entram apenas nas regras finais. A sugestão de grafia depende do reconhecimento.
 4. O app insere várias linhas diretamente nos campos compatíveis do Windows (Edit e RichEdit). Outros campos, incluindo muitos navegadores, podem exigir **Copiar** na revisão e colagem manual. As regras não leem a área de transferência. Só a ação **Enviar** pede Enter.
-5. Em **Configurações → Preferências**, ative **Correção com IA local** se quiser revisar pontuação e repetições com o Qwen3 4B. A opção começa desligada. O carregamento ocorre em segundo plano e pode demorar na primeira vez. Se a revisão demorar mais de três segundos, falhar, mudar palavras protegidas ou exceder 1.500 caracteres de entrada, o ditado segue com as regras locais. Confira a pontuação antes de enviar mensagens importantes.
+5. Para revisar o texto com IA e ajustar o tom, veja [Tom por aplicativo](#tom-por-aplicativo). A opção começa desligada.
 6. Se a frase mudar, **Ver original** permite ler e copiar o que o motor reconheceu. A busca considera as duas versões. Excluir apaga as duas juntas. Apagar uma regra não muda ditados anteriores.
 
 ## Modelos e gravações
@@ -37,22 +37,40 @@ Alguns editores, campos web da mesma janela, jogos e aplicativos com privilégio
 1. Em **Configurações → Voz → Motor do ditado**, escolha **Nemotron** ou **Whisper**. A escolha vale no próximo ditado. O Nemotron lê a fala em partes e atualiza a prévia na bolinha. O Large V3 Turbo Q5 é o modelo inicial do Whisper, que continua disponível para ditados e é usado para arquivos e reuniões. O botão de lixeira só remove modelos Whisper inativos, após confirmação.
 2. Em **Voz**, escolha quando liberar a memória do motor local. As opções são 1, 5, 15 ou 30 minutos sem uso. **Nunca** mantém o modelo pronto após o primeiro uso até sair ou trocar de motor. O padrão é 5 minutos.
 3. Em **Configurações → Sistema**, ative **Guardar gravações** se quiser ouvir seus ditados. A opção começa desligada. Para ajustar o prazo de 7 dias, arraste ou edite o número entre 1 e 90. Cada novo áudio guarda o prazo escolhido no dia da gravação. Desativar permite apagar os áudios imediatamente ou mantê-los até vencer.
-4. Dite uma frase de teste e salve. Em **Início**, use **Transcrever novamente** numa entrada com áudio guardado. Escolha Nemotron ou Whisper Turbo e clique em **Transcrever**. **Cancelar** preserva a entrada atual. **Substituir texto** usa a nova leitura local sem aplicar snippets ou a revisão do Qwen. As estatísticas ficam iguais. Nada é colado em outro aplicativo.
+4. Dite uma frase de teste e salve. Em **Início**, use **Transcrever novamente** numa entrada com áudio guardado. Escolha Nemotron ou Whisper Turbo e clique em **Transcrever**. **Cancelar** preserva a entrada atual. **Substituir texto** usa a nova leitura local sem aplicar snippets ou a revisão da IA. As estatísticas ficam iguais. Nada é colado em outro aplicativo.
 5. Excluir o ditado apaga também a gravação. O vencimento apaga apenas o áudio. O aplicativo verifica os prazos ao abrir e a cada minuto. Quando o aplicativo está fechado, a limpeza aguarda a próxima abertura.
 
 Se o Nemotron estiver indisponível no Windows, execute `scripts/setup_nemotron.ps1` no PowerShell x64 com Visual Studio Build Tools e o SDK do Windows. O modelo ocupa cerca de 560 MB em disco. O Nemotron mantém o áudio no computador. A configuração de envio de áudio vale quando o motor selecionado é Whisper.
 
 ## Modo econômico e IA de texto
 
-Na migração do modo econômico, a correção automática com o Qwen e o envio de áudio antigo são desligados. A bolinha usa o motor local selecionado, o dicionário e os atalhos. As ações locais de notas, chat e reuniões continuam disponíveis com o Qwen instalado. Se quiser o Qwen em todo ditado, ative novamente **Correção com IA local** em **Preferências**.
+A IA de texto funciona só por serviços externos que você escolher e autorizar. Sem isso, o ditado, o dicionário, os atalhos, a busca e a transcrição continuam locais. Correção automática, resumos, sugestões de notas e respostas do chat ficam desligados. O Qwen e o Ollama não são mais usados.
 
-1. Abra **Configurações → IA e consumo** ou **IA** na janela estreita. A RAM é medida a cada dois segundos com o painel aberto. Os valores separam aplicativo, motor de voz e IA local. No Windows, a medida é de RAM privada residente. No Mac, a memória residente pode contar páginas compartilhadas mais de uma vez. A memória dedicada da placa de vídeo fica fora da medida.
+1. Abra **Configurações → IA e consumo** ou **IA** na janela estreita. A RAM é medida a cada dois segundos com o painel aberto. Os valores separam aplicativo e motor de voz. No Windows, a medida é de RAM privada residente. No Mac, a memória residente pode contar páginas compartilhadas mais de uma vez. A memória dedicada da placa de vídeo fica fora da medida.
 2. Para usar texto externo, salve uma chave própria em **Nuvem**. Deixe **Enviar áudio** desativado. Em **IA e consumo**, selecione o destino e use **Salvar autorização**. Apagar ou substituir uma chave desfaz a autorização que a utiliza. **Desativar nuvem de texto** revoga a autorização.
 3. O [OpenRouter gratuito](https://openrouter.ai/docs/guides/routing/routers/free-router) escolhe o modelo disponível. Preço máximo zero e [filtros de privacidade](https://openrouter.ai/docs/guides/routing/provider-selection) podem impedir a consulta. Para usar a Groq gratuitamente, confirme que a conta está no [plano grátis](https://console.groq.com/docs/billing-faqs). O app depende dessa declaração. Mudanças de plano podem gerar cobrança mesmo com limite local zero. Ao autorizar ambas, só uma resposta HTTP 429 do OpenRouter permite repetir o pedido na Groq. Não há troca para serviço pago.
-4. **Corrigir automaticamente meus ditados na nuvem** começa desligado. Ativar e salvar permite enviar o texto final de cada ditado, inclusive dentro de notas, antes da expansão de atalhos. A prévia e o áudio ficam locais. A pergunta ditada no chat é um rascunho local. A correção tem até três segundos. Se falhar, continuam valendo as regras locais.
+4. **Corrigir automaticamente meus ditados na nuvem** começa desligado. Ativar e salvar permite enviar o texto final de cada ditado, inclusive dentro de notas, antes da expansão de atalhos. Aplicativos com o tom **Sem alteração** não enviam nada. A prévia e o áudio ficam locais. A pergunta ditada no chat é um rascunho local. A correção tem até três segundos. Se falhar, continuam valendo as regras locais.
 5. Para texto pago, salve um teto mensal positivo em dólares e autorize o destino pago. Zero bloqueia as rotas pagas. O app contabiliza tentativas por dispositivo e mês UTC. Antes de enviar, reserva uma estimativa com base no tamanho da entrada e no máximo da saída. O uso informado pelo serviço reduz a reserva ao gasto estimado. Se o custo ficar incerto, a reserva continua até o fim do mês.
 
 O painel usa tarifas de referência de [Groq](https://console.groq.com/docs/model/openai/gpt-oss-120b), [OpenAI](https://developers.openai.com/api/docs/models/gpt-5.4-mini) e [OpenRouter pago](https://openrouter.ai/openai/gpt-5.4-mini). O teto cobre os pedidos de texto pagos deste dispositivo. A fatura pode incluir outras chaves, preços atualizados, tarifas, áudio ou uso em outro computador. Confira os controles do provedor. O consumo fica em `usage.sqlite3`, sem textos, chaves ou áudios. Limite, autorização e consumo ficam fora do backup.
+
+## Tom por aplicativo
+
+Com a correção automática ligada, cada ditado segue o tom do aplicativo em foco quando você começa a falar.
+
+| Tom | Começa em |
+|---|---|
+| Formal | Outlook e Gmail |
+| Casual | WhatsApp, Telegram e Discord |
+| Neutro | Teams, Slack, Word e outros aplicativos |
+| Sem alteração | Editores de código e terminais |
+
+1. Em **IA e consumo**, escolha um destino, marque **Corrigir automaticamente meus ditados na nuvem** e salve.
+2. Em **Configurações → Preferências → Tom por aplicativo**, mude o que quiser. Aplicativos fora da lista usam **Outros aplicativos**.
+3. A IA pode tirar vícios de fala, corrigir concordância e trocar palavras. O app recusa a resposta se números, datas, links, e-mails, negações, nomes no meio da frase ou termos do dicionário mudarem. Essa conferência não garante o sentido inteiro. **Ver original** mostra o que você falou.
+4. Se a revisão falhar, demorar mais de três segundos ou o ditado passar de 1.500 caracteres, o texto segue sem ela e com o aviso **Sem revisão da IA**.
+
+No navegador, o app lê o título da janela para reconhecer sites como Gmail e WhatsApp Web. A leitura ocorre no início do ditado, só com a correção ligada. O título e o nome do aplicativo não são guardados nem enviados. O serviço recebe o texto e a instrução do tom. No Edge, uma página comum com título parecido com “WhatsApp - Site” pode ser confundida com o WhatsApp. Os tons não entram no backup.
 
 ## Nuvem opcional para áudio
 
@@ -67,7 +85,7 @@ Se a nuvem falhar, o aplicativo tenta terminar com o modelo local. Para desativa
 1. Clique em **Nova nota** e escreva um título. O corpo aceita títulos, negrito, itálico, listas e tarefas. Ao editar, você vê os sinais do Markdown, como `**texto**`. Em **Prévia**, veja o texto formatado e marque tarefas. O app salva depois de uma pausa de 0,8 segundo e ao trocar de nota ou fechar. O corpo aceita até 2 MiB. Se aparecer um erro, preserve seu texto e tente salvar outra vez.
 2. Em **Notas**, use **+ Pasta**, selecione uma pasta e use **+ Subpasta** para criar o segundo nível. O menu acima do título move a nota. Apenas pastas vazias podem ser excluídas. Em janelas estreitas, alterne entre **Biblioteca** e **Editor**.
 3. Posicione o cursor no corpo e use o atalho ou **Ditar na nota**. Finalize pelo atalho ou em **Inserir na nota**. **Copiar** apenas copia e salva no histórico. Se o editor já estiver em outra nota, recupere o ditado pelo histórico. Para criar uma nota de um ditado anterior, use o ícone de folha ao lado de **Copiar ditado**. O ditado original permanece no histórico e conta apenas uma vez.
-4. **Ctrl+K** pesquisa notas, transcrições e ditados, mesmo sem acentos. Use **Ctrl+F** se Ctrl+K estiver reservado para ditado. Em **IA local** ou **IA na nuvem**, escolha **Resumir**, **Organizar em tópicos** ou **Melhorar o texto**. As duas opções aceitam até 8 KiB. A nuvem exige que você confira o destino e o texto antes de enviar. Revise o resultado na aba **Sugestão da IA**. A próxima sugestão substitui apenas a anterior.
+4. **Ctrl+K** pesquisa notas, transcrições e ditados, mesmo sem acentos. Use **Ctrl+F** se Ctrl+K estiver reservado para ditado. Em **IA na nuvem**, escolha **Resumir**, **Organizar em tópicos** ou **Melhorar o texto**. O limite é de 8 KiB. Confira o destino e o texto antes de enviar. Revise o resultado na aba **Sugestão da IA**. A próxima sugestão substitui apenas a anterior.
 5. Para importar, encerre o OpenWhispr pela bandeja. Em **Notas → Importar do OpenWhispr**, clique em **Conferir neste PC** ou escolha o arquivo `transcriptions.db` do OpenWhispr 1.12.7. Se usar um arquivo copiado, faça a cópia depois de encerrar o programa. O RustWhisper cria uma cópia temporária em memória e mostra as quantidades e exemplos. Você pode cancelar. Apenas **Confirmar importação** grava os itens.
 6. A importação considera uma área pessoal identificável. Contas ou áreas ambíguas bloqueiam a leitura. Registros apagados, compartilhados, incompletos ou de autoria incerta podem ficar de fora. Limites de 512 MiB no arquivo, 100 mil registros e 64 MiB de textos. As datas usam o horário local. Áudios, contas, chaves e estatísticas ficam de fora. Repetir traz registros novos, preserva suas edições e não restaura textos já importados e apagados.
 
@@ -92,7 +110,7 @@ Se a nuvem falhar, o aplicativo tenta terminar com o modelo local. Para desativa
 4. Confira a data e o trecho embaixo da resposta. Clique no título para abrir a nota ou ler o ditado. Se a IA não tiver como responder, experimente usar uma palavra do registro ou selecionar a nota. A IA pode interpretar um trecho errado.
 5. Para perguntar por voz, clique no microfone do chat. A prévia usa o Whisper local. Pare, revise e só então envie. O áudio e a pergunta ficam fora do histórico de ditados e das estatísticas. Cancelar a gravação descarta a fala. Uma pergunta enviada fica no histórico de conversas.
 6. Use **Pesquisar chats**, **Arquivar**, **Restaurar** ou **Excluir**. Na janela estreita, abra **Conversas** para ver a lista. Excluir uma nota permite apagar junto as conversas que a citaram, inclusive as arquivadas. Se mantiver as conversas, as respostas ainda podem reproduzir informações da nota. Excluir um ditado também remove seu cartão de fonte e preserva as conversas e os totais.
-7. **Neste dispositivo** usa o Qwen3 4B local. Para consultar a nuvem, configure o [destino de texto](#modo-econômico-e-ia-de-texto) e escolha a opção externa no chat. Confira os trechos, a pergunta e o destino antes de confirmar. Cancelar depois do envio pode não impedir a transmissão ou a cobrança. Uma falha local nunca inicia um envio externo.
+7. Para receber respostas, configure o [destino de texto](#modo-econômico-e-ia-de-texto). Confira os trechos, a pergunta e o destino antes de confirmar. Cancelar depois do envio pode não impedir a transmissão ou a cobrança.
 
 ## Reuniões
 
@@ -114,9 +132,9 @@ A lista traz horários e títulos dos próximos sete dias e atualiza a cada 15 m
 1. Ao terminar no painel, abra **Resumo**. Para voltar depois, use **Reuniões → Histórico → Ver reunião** ou **Ver reunião** na nota. Reuniões antigas continuam disponíveis com os canais originais.
 2. Em **Transcrição**, espere a separação local de até oito vozes. Confira **Pessoa 1**, **Pessoa 2** e as demais antes de gerar o resumo. **Editar pessoa** permite renomear em todas as falas da pessoa, mudar só aquele trecho ou escolher um nome existente e juntar as falas. **Identificar** dá um nome a uma fala sem identificação. **Ver original** mostra a versão intacta com **Microfone** e **PC**. As correções valem só aqui.
 3. Se duas vozes coincidirem, o app atribui a linha inteira à voz que ocupou mais tempo nela. Menos de um segundo de fala pode não gerar identificação. Uma voz pode aparecer com dois nomes. Caso a separação falhe, o texto fica disponível e você pode identificar as falas manualmente.
-4. Escolha **Geral**, **Individual**, **Diária**, **Vendas** ou **Entrevista**. Em **+ Modelo**, salve instruções pessoais de até 2 KiB. Clique em **Gerar no dispositivo**, confira o resultado e marque as ações concluídas. Gerar de novo pede confirmação e substitui as marcações. O texto gerado fica separado da nota. Alterar nomes ou anotações pode deixar o resumo desatualizado.
+4. Escolha **Geral**, **Individual**, **Diária**, **Vendas** ou **Entrevista**. Em **+ Modelo**, salve instruções pessoais de até 2 KiB. Clique em **Resumir na nuvem**, confira a prévia, confirme o envio e marque as ações concluídas. Um novo resumo substitui o anterior e as marcações. O texto gerado fica separado da nota. Alterar nomes ou anotações pode deixar o resumo desatualizado.
 5. Em **Perguntar**, faça uma pergunta completa sobre o que foi dito. Clique em um horário da resposta para ir ao trecho original. Cada pergunta usa uma seleção de até 20 trechos, com até oito referências na resposta. Anotações e resumo ajudam a escolher falas. Só as falas servem de fonte. A busca pode deixar trechos de fora. Confira as respostas antigas depois de editar nomes. Use **Limpar perguntas** para excluir todas as perguntas e respostas da reunião, inclusive as que não aparecem entre as 50 mais recentes.
-6. **Gerar no dispositivo** e **Perguntar no dispositivo** usam o Qwen. **Resumir na nuvem** e **Perguntar na nuvem** mostram o destino e o texto antes da confirmação. O resumo envia instruções, falas com nomes e anotações. Confira se tem autorização para compartilhar esse material. Perguntas de até 2 KiB enviam apenas a pergunta e as falas selecionadas. O áudio fica aqui. O resumo aceita até 256 KiB de falas e anotações e pode exigir vários pedidos. Se interromper uma operação externa ou sair da revisão, as partes já enviadas podem ser cobradas. Uma falha mantém o resumo anterior. Confira prazos e responsáveis nas falas. Excluir a nota apaga a reunião e seus registros. Conversas do chat geral têm opção separada de exclusão.
+6. **Resumir na nuvem** e **Perguntar na nuvem** mostram o destino e o texto antes da confirmação. O resumo envia instruções, falas com nomes e anotações. Confira se tem autorização para compartilhar esse material. Perguntas de até 2 KiB enviam apenas a pergunta e as falas selecionadas. O áudio fica aqui. O resumo aceita até 256 KiB de falas e anotações e pode exigir vários pedidos. Se interromper uma operação externa ou sair da revisão, as partes já enviadas podem ser cobradas. Uma falha mantém o resumo anterior. Confira prazos e responsáveis nas falas. Excluir a nota apaga a reunião e seus registros. Conversas do chat geral têm opção separada de exclusão.
 
 ## Backup e restauração
 
@@ -128,7 +146,7 @@ A lista traz horários e títulos dos próximos sete dias e atualiza a cada 15 m
 
 Para desfazer a troca, restaure o arquivo `Antes-de-restaurar-…rwb` em `%LOCALAPPDATA%\RustWhisper\backups` usando a mesma senha da restauração. O botão **Copiar caminho** ajuda a localizá-lo.
 
-O arquivo inclui ditados e originais, estatísticas, pastas e notas, conversas e fontes, dicionário, reuniões, tarefas, resumos, perguntas, modelos pessoais, tema, posição da bolinha, atalho, modo de ditado e tempo de repouso. A conta de nuvem, chaves, calendários, permissões, detecção de reuniões, retenção, correção local e escolha de motor continuam como estavam no destino. Instale os modelos de IA nesse PC se precisar.
+O arquivo inclui ditados e originais, estatísticas, pastas e notas, conversas e fontes, dicionário, reuniões, tarefas, resumos, perguntas, modelos pessoais, tema, posição da bolinha, atalho, modo de ditado e tempo de repouso. A conta de nuvem, chaves, calendários, permissões, detecção de reuniões, retenção, tons por aplicativo e escolha de motor continuam como estavam no destino. Instale os modelos de IA nesse PC se precisar.
 
 **Atenção aos áudios.** O backup manual começa sem gravações. A cópia automática antes da troca inclui as gravações vigentes do destino. Restaurar preserva os vencimentos e ignora os áudios já vencidos. Os próprios arquivos de backup continuam com o que continham quando foram criados. Apague as cópias antigas quando não precisar mais delas.
 
@@ -153,8 +171,6 @@ Copy-Item -LiteralPath "$env:CARGO_TARGET_DIR\release\rustwhisper.exe" -Destinat
 ```
 
 O script `setup-speakers.ps1` baixa [Sherpa ONNX 1.13.8](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v1.13.8), Pyannote Segmentation 3.0 e CAM++ Advanced para `%LOCALAPPDATA%\RustWhisper\speakers`. Confere os arquivos baixados. O teste de duas vozes usa PowerShell 7 e as vozes Maria e Zira do Windows.
-
-Para instalar o modelo local de revisão, notas, reuniões e chat pelo PowerShell 7, rode `.\scripts\setup-correction.ps1` com internet. O script verifica o pacote portátil do [Ollama 0.40.25](https://github.com/ollama/ollama/releases/tag/v0.40.25) e a versão de [Qwen3 4B](https://ollama.com/library/qwen3:4b) em `%LOCALAPPDATA%\RustWhisper`. Nenhum serviço de inicialização é criado. O teste `local_corrector` requer essa instalação.
 
 Use **Sair** na bandeja antes de substituir o executável. O teste de voz artificial requer uma voz pt-BR do Windows e o teste da ponte usa Python 3. O conjunto completo baixa o Tiny em uma pasta temporária. Os testes da nuvem usam um servidor local e uma chave artificial em um registro temporário do cofre.
 

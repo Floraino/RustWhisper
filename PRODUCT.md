@@ -20,7 +20,7 @@ Atalho alternável ou por pressão contínua, clique em controle flutuante, revi
 
 ## Capabilities and Constraints
 
-Aplicativo nativo em Rust. Histórico local, sem gravação permanente de áudio nesta etapa, processamento no PC. A correção opcional usa Qwen3 4B localmente. O histórico preserva o original quando o texto muda. A troca de foco interrompe a autorização de inserção. Somente a ação Enviar inclui Enter.
+Aplicativo nativo em Rust. Histórico local, sem gravação permanente de áudio nesta etapa, processamento no PC. A IA de texto é opcional e funciona por serviços autorizados, com tom por aplicativo. O histórico preserva o original quando o texto muda. A troca de foco interrompe a autorização de inserção. Somente a ação Enviar inclui Enter.
 
 ## Brand Commitments
 
