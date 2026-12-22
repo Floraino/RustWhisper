@@ -10,4 +10,4 @@ Em 21/12/2026 Pedro pediu o tom por aplicativo e a retirada do modelo local de t
 - **Falha não perde ditado.** Limite de 2,6 segundos por revisão. Depois disso, o texto segue sem ela e com aviso.
 - **Arquivos já instalados.** As pastas `ollama` e `ollama-models` só podem ser apagadas depois do teste da versão nova por Pedro.
 
-A nuvem própria do RustWhisper exige contas, servidor e custo mensal. Fica para uma fase com alinhamento próprio. Nada foi preparado para ela aqui.
+A nuvem própria do RustWhisper exige contas, servidor e custo mensal. Em 2026-12-21, Pedro decidiu abrir o código e descartar essa nuvem. Cada pessoa usa a própria chave.

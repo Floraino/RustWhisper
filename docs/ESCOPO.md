@@ -41,7 +41,7 @@ Na fase 13, Pedro confirmou arquivo protegido por senha, gravações opcionais, 
 
 Na fase 14, levar o mesmo aplicativo ao Mac com Apple Silicon e macOS 14.2 ou mais recente. Instalação pessoal, ditado com Globo/Fn, reuniões confirmadas e troca manual de backup entre os sistemas. Ver [ADR 0014](decisions/0014-macos.md).
 
-Na fase 19, Pedro retirou o modelo local de texto por causa do peso. Onde as fases 07, 09, 10 e 12 citam Qwen ou Ollama, vale a IA por API autorizada. A voz continua local. A nuvem própria do RustWhisper fica para uma fase futura com alinhamento próprio.
+Na fase 19, Pedro retirou o modelo local de texto por causa do peso. Onde as fases 07, 09, 10 e 12 citam Qwen ou Ollama, vale a IA por API autorizada. A voz continua local. O RustWhisper será de código aberto e não terá nuvem própria. Cada pessoa usa a própria chave.
 
 ## Dados
 

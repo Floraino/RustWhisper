@@ -24,6 +24,8 @@
 
 ## Log
 
+- 2026-12-21 — Pedro decidiu abrir o código do RustWhisper e não criar nuvem própria. A publicação e a licença do projeto ainda dependem dele.
+
 - 2026-12-21 — Pedro testou a 0.16.0, informou que funcionou e autorizou a exclusão. Apagadas as pastas `ollama` e `ollama-models` do RustWhisper, só com Ollama e Qwen3 4B, e liberados 4,6 GB. As versões 0.15.0 e anteriores perdem a IA local de texto se forem abertas.
 
 - 2026-12-21 — Prévia 0.16.0 instalada com tom por aplicativo e sem o modelo local de texto. Passaram 392 testes Rust, incluindo motores, rede e mídia sintética. O Codex ficou sem créditos, e a revisão independente foi feita por outro agente. Pendentes serviço real, microfone físico e Mac. [Verificação](19-tom/REVIEW.md).
