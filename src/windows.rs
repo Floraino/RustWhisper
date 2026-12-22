@@ -184,6 +184,12 @@ pub fn front_app() -> Option<usize> {
     };
     let window = unsafe { GetForegroundWindow() };
     let program = || {
+        let mut class = [0u16; 64];
+        let len = unsafe { GetClassNameW(window, class.as_mut_ptr(), class.len() as i32) };
+        // O console clássico informa o programa que roda dentro dele.
+        if String::from_utf16_lossy(&class[..len.max(0) as usize]) == "ConsoleWindowClass" {
+            return Some("conhost".into());
+        }
         let mut pid = 0;
         let raw = unsafe {
             GetWindowThreadProcessId(window, &mut pid);
@@ -198,9 +204,16 @@ pub fn front_app() -> Option<usize> {
         let ok = unsafe {
             QueryFullProcessImageNameW(process.as_raw_handle(), 0, path.as_mut_ptr(), &mut len)
         };
+        if ok == 0 {
+            return None;
+        }
         let path = String::from_utf16_lossy(&path[..len as usize]);
-        let name = std::path::Path::new(&path).file_stem()?.to_str()?;
-        (ok != 0).then(|| name.to_owned())
+        Some(
+            std::path::Path::new(&path)
+                .file_stem()?
+                .to_str()?
+                .to_owned(),
+        )
     };
     crate::tone::find(&program().unwrap_or_default(), || {
         let mut title = [0u16; 1024];

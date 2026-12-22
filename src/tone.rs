@@ -146,6 +146,10 @@ pub const APPS: [App; 10] = [
             "eclipse",
             "neovide",
             "gvim",
+            "emacs",
+            "datagrip64",
+            "rubymine64",
+            "dataspell64",
             "tabby",
             "hyper",
         ],
@@ -241,11 +245,9 @@ fn site(title: &str) -> Option<usize> {
             .position(|app| app.sites.contains(&name.as_str()))
     };
     // O Discord é o único que põe o próprio nome no começo.
-    if let Some((first, _)) = title.split_once(" | ")
-        && label(first) == "Discord"
-    {
-        return known("discord");
-    }
+    let discord = title
+        .split_once(" | ")
+        .is_some_and(|(first, _)| label(first) == "Discord");
     let title = title
         .replace(" — ", " - ")
         .replace(" – ", " - ")
@@ -260,11 +262,12 @@ fn site(title: &str) -> Option<usize> {
     }
     // Só o fim identifica o site. O começo pode ser o assunto de um e-mail.
     let last = parts.pop()?;
-    known(last).or_else(|| {
+    let end = known(last).or_else(|| {
         // shortcut: o Edge acrescenta o nome livre do perfil, então um resultado "WhatsApp - Site"
         // sem perfil passa por WhatsApp. Ler o endereço da página se isso atrapalhar.
         edge.then(|| parts.pop().and_then(known)).flatten()
-    })
+    });
+    end.or_else(|| discord.then(|| known("discord")).flatten())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -331,6 +334,8 @@ mod tests {
             ("notepad", Tone::Neutral),
             ("Code", Tone::Original),
             ("WindowsTerminal", Tone::Original),
+            ("datagrip64", Tone::Original),
+            ("emacs", Tone::Original),
             ("com.jetbrains.intellij.ce", Tone::Original),
         ] {
             // Um título fora dos navegadores nunca é lido.
@@ -387,6 +392,10 @@ mod tests {
             (
                 "Discord - Pesquisa Google - Google Chrome",
                 "Outros aplicativos",
+            ),
+            (
+                "Discord | Novidades - ana@exemplo.invalid - Gmail - Google Chrome",
+                "Gmail",
             ),
             ("WhatsApp – Wikipédia - Google Chrome", "Outros aplicativos"),
             ("Contrato do Outlook - Google Chrome", "Outros aplicativos"),

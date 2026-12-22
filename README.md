@@ -67,10 +67,10 @@ Com a correção automática ligada, cada ditado segue o tom do aplicativo em fo
 
 1. Em **IA e consumo**, escolha um destino, marque **Corrigir automaticamente meus ditados na nuvem** e salve.
 2. Em **Configurações → Preferências → Tom por aplicativo**, mude o que quiser. Aplicativos fora da lista usam **Outros aplicativos**.
-3. A IA pode tirar vícios de fala, corrigir concordância e trocar palavras. O app recusa a resposta se números, datas, links, e-mails, negações, nomes no meio da frase ou termos do dicionário mudarem. Essa conferência não garante o sentido inteiro. **Ver original** mostra o que você falou.
+3. A IA pode tirar vícios de fala, corrigir concordância e trocar palavras. O app recusa a resposta se números, datas, links, e-mails, negações, nomes no meio da frase ou termos do dicionário mudarem. Essa conferência não garante o sentido inteiro. Uma negação pode mudar de lugar na frase sem ser notada. **Ver original** mostra o que você falou.
 4. Se a revisão falhar, demorar mais de três segundos ou o ditado passar de 1.500 caracteres, o texto segue sem ela e com o aviso **Sem revisão da IA**.
 
-No navegador, o app lê o título da janela para reconhecer sites como Gmail e WhatsApp Web. A leitura ocorre no início do ditado, só com a correção ligada. O título e o nome do aplicativo não são guardados nem enviados. O serviço recebe o texto e a instrução do tom. Se o sistema não informar qual é o aplicativo, nada é enviado e o ditado segue sem revisão. No Edge, uma página comum com título parecido com “WhatsApp - Site” pode ser confundida com o WhatsApp. Os tons não entram no backup.
+No navegador, o app lê o título da janela para reconhecer sites como Gmail e WhatsApp Web. A leitura ocorre no início do ditado, só com a correção ligada. O título e o nome do aplicativo não são guardados nem enviados. O serviço recebe o texto e a instrução do tom. Se o sistema não informar qual é o aplicativo, nada é enviado e o ditado segue sem revisão. No Edge, uma página comum com título parecido com “WhatsApp - Site” pode ser confundida com o WhatsApp. Os tons não entram no backup. Abrir uma versão anterior e mudar qualquer preferência nela restaura os tons iniciais, então confira-os ao voltar.
 
 ## Nuvem opcional para áudio
 

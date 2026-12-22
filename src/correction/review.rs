@@ -49,33 +49,43 @@ pub(super) fn parse(original: &str, reply: &str) -> Result<String> {
             && before.exact == after.exact
             && before.dates == after.dates
             && before.negatives == after.negatives
-            && before.names.iter().all(|n| after.words.contains(n))
-            && after.names.iter().all(|n| before.words.contains(n)),
+            && before.relative == after.relative
+            && in_order(&before.names, &after.words)
+            && in_order(&after.names, &before.words),
         INVALID
     );
     Ok(text.split_whitespace().collect::<Vec<_>>().join(" "))
 }
 
+fn in_order(names: &[String], words: &[String]) -> bool {
+    let mut words = words.iter();
+    names.iter().all(|name| words.any(|word| word == name))
+}
+
 /// O que uma troca de tom não pode mudar.
+// shortcut: não vê a que palavra cada negação se refere, então "não quero ir, quero ficar" pode
+// trocar de sentido. Comparar a palavra seguinte se isso aparecer no uso, com mais recusas.
 #[derive(Default)]
 struct Facts {
     words: Vec<String>,
     exact: Vec<String>,
     dates: Vec<String>,
+    relative: Vec<&'static str>,
     negatives: Vec<String>,
     names: Vec<String>,
 }
 
 impl Facts {
     fn read(text: &str) -> Self {
-        // "um", "uma" e "meio" ficam fora por também serem artigo e vício de fala.
-        const NUMBERS: &str = "zero dois duas tres quatro cinco seis sete oito nove dez onze doze treze catorze quatorze quinze dezesseis dezessete dezoito dezenove vinte trinta quarenta cinquenta sessenta setenta oitenta noventa cem cento duzentos duzentas trezentos trezentas quatrocentos quatrocentas quinhentos quinhentas seiscentos seiscentas setecentos setecentas oitocentos oitocentas novecentos novecentas mil milhao milhoes bilhao bilhoes trilhao trilhoes meia";
-        const DATES: &str = "segunda terca quarta quinta sexta sabado domingo janeiro fevereiro marco abril maio junho julho agosto setembro outubro novembro dezembro hoje ontem amanha";
+        // "um" e "uma" só contam depois de outro número. "meio" fica fora por ser vício de fala.
+        const NUMBERS: &str = "zero dois duas tres quatro cinco seis sete oito nove dez onze doze treze catorze quatorze quinze dezesseis dezessete dezoito dezenove vinte trinta quarenta cinquenta sessenta setenta oitenta noventa cem cento duzentos duzentas trezentos trezentas quatrocentos quatrocentas quinhentos quinhentas seiscentos seiscentas setecentos setecentas oitocentos oitocentas novecentos novecentas mil milhao milhoes bilhao bilhoes trilhao trilhoes meia primeiro primeira segundo terceiro terceira quarto quinto sexto setimo setima oitavo oitava nono nona decimo decima";
+        const DATES: &str = "segunda terca quarta quinta sexta sabado domingo janeiro fevereiro marco abril maio junho julho agosto setembro outubro novembro dezembro hoje ontem anteontem amanha";
         const NEGATIVES: &str =
             "nao nunca nem jamais sem nada ninguem nenhum nenhuma nenhuns nenhumas";
         let listed = |list: &str, word: &str| list.split(' ').any(|w| w == word);
         let mut facts = Self::default();
         let mut starts_sentence = true;
+        let mut after_comma = false;
         for raw in text.split_whitespace() {
             let token = raw.trim_matches(|c: char| ".,?!:;…()[]\"'“”‘’«»".contains(c));
             let starts = std::mem::replace(
@@ -86,20 +96,48 @@ impl Facts {
             if !written && !token.contains(['$', '%', '€', '£']) {
                 continue;
             }
-            let word = fold(token);
+            let word = match fold(token).as_str() {
+                "ta" => "esta".into(),
+                "to" => "estou".into(),
+                "pra" => "para".into(),
+                word => word.to_owned(),
+            };
+            let last = |n: usize| {
+                let i = facts.words.len().checked_sub(n)?;
+                Some(facts.words[i].as_str())
+            };
+            let repeated = after_comma && last(1) == Some(word.as_str());
+            after_comma = raw.ends_with(',');
+            let joined = last(1) == Some("e")
+                && last(2).is_some_and(|w| listed(NUMBERS, w) || w.contains(char::is_numeric));
+            let below_zero = last(1) == Some("menos") && last(2) != Some("ou");
+            let after_tomorrow = last(1) == Some("de") && last(2) == Some("depois");
+            let coming = word == "vem" && last(1) == Some("que");
             // Pontuação interna indica valor, link, e-mail ou domínio.
             if token.contains(|c: char| {
                 c.is_numeric() || !c.is_alphanumeric() && !matches!(c, '-' | '\'' | '’')
             }) {
                 facts.exact.push(token.to_owned());
-            } else if listed(NUMBERS, &word) {
+            } else if listed(NUMBERS, &word) || joined && matches!(word.as_str(), "um" | "uma") {
+                if below_zero {
+                    facts.exact.push("menos".into());
+                }
                 facts.exact.push(word.clone());
             } else if let day = word.strip_suffix("-feira").unwrap_or(&word)
                 && listed(DATES, day)
             {
+                if after_tomorrow {
+                    facts.dates.push("depois".into());
+                }
                 facts.dates.push(day.to_owned());
+            } else if coming || matches!(word.as_str(), "proximo" | "proxima") {
+                facts.relative.push("próximo");
+            } else if matches!(word.as_str(), "passado" | "passada") {
+                facts.relative.push("passado");
             } else if listed(NEGATIVES, &word) {
-                facts.negatives.push(word.clone());
+                if !repeated {
+                    facts.negatives.push(word.clone());
+                }
             } else if !starts && token.starts_with(char::is_uppercase) {
                 facts.names.push(word.clone());
             }
@@ -156,6 +194,14 @@ mod tests {
                 "Veja https://exemplo.invalid/X e me fale.",
             ),
             ("custa R$ 50 à vista", "O valor é R$ 50 à vista."),
+            ("tá bom", "Está bem."),
+            ("não, não vou hoje", "Não vou hoje."),
+            ("semana que vem eu entrego", "Entrego na próxima semana."),
+            (
+                "são mais ou menos cinco caixas",
+                "São cerca de cinco caixas.",
+            ),
+            ("comprei um caderno", "Comprei caderno."),
         ] {
             assert_eq!(result(spoken, written).unwrap(), written, "{spoken}");
         }
@@ -175,6 +221,16 @@ mod tests {
             ("são cinco caixas", "São caixas."),
             ("o código é dois dois", "O código é dois."),
             ("a reunião é na segunda", "A reunião é na terça."),
+            ("são vinte e um reais", "São vinte reais."),
+            ("faz menos cinco graus", "Faz cinco graus."),
+            ("depois de amanhã eu viajo", "Amanhã eu viajo."),
+            ("anteontem eu viajei", "Ontem eu viajei."),
+            ("moro no terceiro andar", "Moro no quinto andar."),
+            ("entrego na semana que vem", "Entreguei na semana passada."),
+            (
+                "diga à Ana que o Bruno chegou",
+                "Diga ao Bruno que a Ana chegou.",
+            ),
             ("entrego em março", "Entrego em maio."),
             ("fale com a Ana agora", "Fale com a Bia agora."),
             ("fale com ela agora", "Fale com a Bia agora."),

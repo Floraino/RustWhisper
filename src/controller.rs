@@ -582,10 +582,7 @@ fn run(
                     ..Default::default()
                 };
                 session.begin(destination.is_some(), from_key);
-                review_route = live.remote_review(
-                    rustwhisper::cloud::Route::configuration().ok().flatten(),
-                    platform::front_app,
-                );
+                review_route = None;
                 match Recorder::start() {
                     Ok(mic) => {
                         files.interrupt();
@@ -595,6 +592,15 @@ fn run(
                         pending = false;
                         streamed = 0;
                         recorder = Some(mic);
+                        // O microfone abre antes, pois ler o título pode demorar.
+                        review_route = live.remote_review(
+                            rustwhisper::cloud::Route::configuration().ok().flatten(),
+                            || {
+                                let app = platform::front_app();
+                                // Se o foco já mudou, o tom seria o de outro aplicativo.
+                                app.filter(|_| target.is_none_or(|t| t.is_current()))
+                            },
+                        );
                         if live.nemotron {
                             let cancel = stream_cancel.insert(Cancel::default()).0.clone();
                             send(Request::BeginNemotron(session.id, cancel))?;
