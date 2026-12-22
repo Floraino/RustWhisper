@@ -92,9 +92,9 @@ impl Form {
         egui::ComboBox::from_id_salt("text-route")
             .width(ui.available_width())
             .truncate()
-            .selected_text(self.route.map_or("Somente neste dispositivo", Route::label))
+            .selected_text(self.route.map_or("Desligada", Route::label))
             .show_ui(ui, |ui| {
-                ui.selectable_value(&mut self.route, None, "Somente neste dispositivo");
+                ui.selectable_value(&mut self.route, None, "Desligada");
                 for route in Route::ALL {
                     ui.selectable_value(&mut self.route, Some(route), route.label());
                 }
@@ -134,7 +134,7 @@ impl Form {
             hint(
                 ui,
                 if economic {
-                    "Ao ativar, cada ditado envia o texto final ao destino acima, inclusive em notas. O áudio fica aqui. Se a revisão demorar ou falhar, o ditado segue sem ela."
+                    "Ao ativar, cada ditado envia o texto final ao destino acima, inclusive em notas, exceto onde o tom é Sem alteração. O áudio fica aqui. Escolha os tons em Preferências. Se a revisão demorar ou falhar, o ditado segue sem ela."
                 } else {
                     "Ative o modo econômico para enviar somente o texto final dos ditados."
                 },
@@ -186,7 +186,10 @@ impl Form {
             };
             hint(ui, &format!("Em uso · {} · {how}", route.label()));
         } else {
-            hint(ui, "Em uso · somente IA de texto local");
+            hint(
+                ui,
+                "IA de texto desligada. Correção, chat, resumos e ações de notas precisam de um destino.",
+            );
         }
         if !self.notice.is_empty() {
             ui.label(&self.notice);
@@ -274,7 +277,7 @@ fn money(cents: u64) -> String {
 impl Panel {
     pub(super) fn economy_panel(&mut self, ui: &mut Ui) {
         let editable = self.live.meeting.can_start(self.live.stage);
-        let economic = !self.live.settings.correct && self.live.settings.provider.is_none();
+        let economic = self.live.settings.provider.is_none();
         self.economy.refresh(ui);
         card(ui).inner_margin(15).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -292,16 +295,15 @@ impl Panel {
                         .add_enabled(editable, egui::Button::new("Ativar"))
                         .clicked()
                 {
-                    self.send(Action::Correction(false));
                     self.send(Action::Voice(crate::controller::Voice::Provider(None)));
                 }
             });
             hint(
                 ui,
                 if economic {
-                    "Voz local · Qwen só quando você escolher uma ação local"
+                    "Voz local · Texto só nos serviços que você autorizar"
                 } else {
-                    "Ativar desliga o envio de áudio do Whisper e o Qwen automático."
+                    "Ativar desliga o envio de áudio do Whisper."
                 },
             );
             ui.add_space(6.);
@@ -313,19 +315,15 @@ impl Panel {
                 };
                 let mib = |v: u64| v as f64 / 1_048_576.;
                 ui.label(
-                    title(
-                        format!("{:.1} MiB · {kind}", mib(m.app + m.speech + m.text)),
-                        19.,
-                    )
-                    .color(accent(ui)),
+                    title(format!("{:.1} MiB · {kind}", mib(m.app + m.speech)), 19.)
+                        .color(accent(ui)),
                 );
                 hint(
                     ui,
                     &format!(
-                        "Aplicativo {:.1}  ·  Motor de voz {:.1}  ·  IA local {:.1} MiB",
+                        "Aplicativo {:.1}  ·  Motor de voz {:.1} MiB",
                         mib(m.app),
-                        mib(m.speech),
-                        mib(m.text)
+                        mib(m.speech)
                     ),
                 );
             } else {

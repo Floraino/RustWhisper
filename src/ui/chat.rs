@@ -37,7 +37,6 @@ pub(super) struct Chat {
     sidebar: bool,
     deleting: bool,
     filter: Filter,
-    service: Option<Route>,
     preview: Option<Preview>,
     job: Option<work::Job>,
     problem: Option<String>,
@@ -130,7 +129,6 @@ impl Chat {
         self.turns.clear();
         self.reading = None;
         self.filter = Filter::default();
-        self.service = None;
         self.deleting = false;
         self.problem = None;
         self.sidebar = false;

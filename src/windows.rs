@@ -176,6 +176,39 @@ impl Target {
     }
 }
 
+/// Destino do ditado para escolher o tom. O título não sai desta consulta.
+pub fn front_app() -> usize {
+    use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
+    };
+    let window = unsafe { GetForegroundWindow() };
+    let program = || {
+        let mut pid = 0;
+        let raw = unsafe {
+            GetWindowThreadProcessId(window, &mut pid);
+            OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid)
+        };
+        if raw.is_null() {
+            return None;
+        }
+        let process = unsafe { OwnedHandle::from_raw_handle(raw) };
+        let mut path = [0u16; 1024];
+        let mut len = path.len() as u32;
+        let ok = unsafe {
+            QueryFullProcessImageNameW(process.as_raw_handle(), 0, path.as_mut_ptr(), &mut len)
+        };
+        let path = String::from_utf16_lossy(&path[..len as usize]);
+        let name = std::path::Path::new(&path).file_stem()?.to_str()?;
+        (ok != 0).then(|| name.to_owned())
+    };
+    crate::tone::find(&program().unwrap_or_default(), || {
+        let mut title = [0u16; 1024];
+        let len = unsafe { GetWindowTextW(window, title.as_mut_ptr(), title.len() as i32) };
+        String::from_utf16_lossy(&title[..len.max(0) as usize])
+    })
+}
+
 fn input_events(text: &str, send_enter: bool) -> Result<Vec<INPUT>> {
     ensure!(
         !text.trim().is_empty()
@@ -222,6 +255,11 @@ fn modifiers_down(key_state: impl Fn(i32) -> i16) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reading_the_front_window_always_returns_a_known_destination() {
+        assert!(front_app() < crate::tone::APPS.len());
+    }
 
     #[test]
     fn reject_own_app_missing_focus_and_uncertain_windows() {

@@ -25,7 +25,6 @@ pub(in crate::ui) struct Review {
     templates: Vec<(String, String)>,
     template: String,
     editing: Option<(String, String)>,
-    confirm: bool,
     existing_template: bool,
     removing_template: bool,
     question: String,
@@ -43,7 +42,7 @@ pub(in crate::ui) struct Review {
 struct Job {
     id: i64,
     state: &'static str,
-    cancel: Option<Cancel>,
+    _cancel: Cancel,
     result: mpsc::Receiver<(String, String, Result<Output>)>,
 }
 enum Output {
@@ -63,16 +62,9 @@ impl Review {
             ctx.memory(|m| m.has_focus(egui::Id::new(("meeting-question", r.note.id))))
         })
     }
-    fn take_local_job(&mut self) -> Option<Job> {
-        // A nota pode ser apagada após sair. Soltar Cancel impede o envio das próximas partes.
-        self.job.take().filter(|job| job.cancel.is_none())
-    }
     pub(super) fn leave(&mut self) {
         if self.active() {
-            *self = Self {
-                job: self.take_local_job(),
-                ..Default::default()
-            };
+            *self = Self::default();
         }
     }
 
@@ -92,7 +84,6 @@ impl Review {
             template,
             templates,
             answers,
-            job: self.take_local_job(),
             ..Default::default()
         };
         Ok(())
@@ -107,7 +98,7 @@ impl Review {
         self.rename = None;
     }
 
-    fn launch(&mut self, ctx: &egui::Context, question: bool, cloud: Option<Pending>) {
+    fn launch(&mut self, ctx: &egui::Context, question: bool, pending: Pending) {
         let Some(record) = &self.record else { return };
         if self.busy() || self.preview.is_some() {
             return;
@@ -117,7 +108,7 @@ impl Review {
         let flag = cancel.0.clone();
         self.job = Some(Job {
             id: record.note.id,
-            cancel: cloud.is_some().then_some(cancel),
+            _cancel: cancel,
             state: if question {
                 "Conferindo as falas…"
             } else {
@@ -130,24 +121,9 @@ impl Review {
         let query = self.question.trim().to_owned();
         let notes = record.note.body.clone();
         let transcript = record.transcript();
-        let summary = record.summary.clone();
         let template = self.template.clone();
-        let instructions = self
-            .templates
-            .iter()
-            .find(|(name, _)| *name == template)
-            .map(|t| t.1.clone())
-            .unwrap_or_default();
         std::thread::spawn(move || {
-            let reply = if let Some(pending) = cloud {
-                pending.send(query, template, &flag)
-            } else if question {
-                meeting_chat::ask(&query, &transcript, &notes, &summary)
-                    .map(|a| Output::Question(query, a))
-            } else {
-                minutes::generate(&notes, &transcript, &template, &instructions)
-                    .map(|s| Output::Summary(template, s))
-            };
+            let reply = pending.send(query, template, &flag);
             let _ = send.send((notes, transcript, reply));
             panel.wake(&ctx);
         });
@@ -277,7 +253,6 @@ impl Panel {
             review.tab,
         ) {
             review.tab = i;
-            review.confirm = false;
             self.meetings.reveal = Some(Instant::now());
         }
         ui.add_space(16.);
@@ -288,14 +263,10 @@ impl Panel {
                 ui.spinner();
                 ui.label(if analyzing {
                     "Separando vozes neste dispositivo…"
-                } else if let Some(j) = &review.job
-                    && j.id == id
-                {
-                    j.state
                 } else {
-                    "Terminando outra reunião…"
+                    review.job.as_ref().map_or("", |j| j.state)
                 });
-                if review.job.as_ref().is_some_and(|j| j.cancel.is_some()) {
+                if review.busy() {
                     cancel = ui.button("Interromper envio").clicked();
                     ui.label("Sair da reunião também interrompe o envio.");
                 }
@@ -319,9 +290,9 @@ impl Panel {
         }
         let ready = !analyzing && !review.busy();
         let output = match review.tab {
-            0 => review.summary(ui, db, ready, self.live.correction_available),
+            0 => review.summary(ui, db, ready),
             1 => review.speech(ui, db, ready),
-            _ => review.chat(ui, db, ready, self.live.correction_available),
+            _ => review.chat(ui, db, ready),
         };
         if let Err(e) = output {
             self.notify(e.to_string())

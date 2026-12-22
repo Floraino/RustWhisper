@@ -196,7 +196,7 @@ fn run(mut command: Command, timeout: Duration) -> Result<String> {
         .spawn()
         .context(OFFLINE)?;
     #[cfg(windows)]
-    let (mut child, _job) = crate::correction::windows::attach(child).context(OFFLINE)?;
+    let (mut child, _job) = crate::process::windows::attach(child).context(OFFLINE)?;
     #[cfg(target_os = "macos")]
     let mut child = child;
     let deadline = std::time::Instant::now() + timeout;

@@ -148,17 +148,3 @@ fn portuguese_dictation_to_local_history() -> Result<()> {
     assert_eq!(history.totals()?, totals);
     Ok(())
 }
-
-#[test]
-#[ignore = "Requer a instalação opcional de Ollama e Qwen3 4B"]
-fn local_corrector() -> Result<()> {
-    let mut corrector = rustwhisper::correction::Corrector::default();
-    let start = Instant::now();
-    corrector.warm()?;
-    eprintln!("Aquecimento em {} ms", start.elapsed().as_millis());
-    let start = Instant::now();
-    let value = corrector.correct("bom dia eu eu terminei o relatório")?;
-    eprintln!("Correção em {} ms", start.elapsed().as_millis());
-    assert!(value.contains("relatório") && !value.contains("eu eu") && value.ends_with('.'));
-    Ok(())
-}

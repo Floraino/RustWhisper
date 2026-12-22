@@ -86,7 +86,7 @@ impl Panel {
         if let Some(preview) = &self.notes.preview {
             match preview.show(ui, "Confira a nota antes de enviar", false) {
                 Some(true) => match Route::selected().and_then(|r| self.notes.confirm(r)) {
-                    Ok(p) => self.notes.ask(Request::Confirmed(p), ui.ctx()),
+                    Ok(p) => self.notes.ask(p, ui.ctx()),
                     Err(e) => {
                         self.notes.preview = None;
                         self.notes.ai_error = Some(e.to_string());
@@ -187,11 +187,9 @@ impl Panel {
                     ui.set_opacity(0.5 + elapsed * 0.5);
                     ui.ctx().request_repaint();
                 }
-                start = self.notes.document(
-                    ui,
-                    self.live.correction_available,
-                    self.live.meeting.can_start(self.live.stage),
-                );
+                start = self
+                    .notes
+                    .document(ui, self.live.meeting.can_start(self.live.stage));
             });
         });
         if std::mem::take(&mut self.notes.review)
@@ -222,7 +220,7 @@ impl Panel {
 }
 
 impl Notebook {
-    fn document(&mut self, ui: &mut Ui, ai_ready: bool, idle: bool) -> Option<i64> {
+    fn document(&mut self, ui: &mut Ui, idle: bool) -> Option<i64> {
         let n = self.current.as_mut()?;
         let id = n.id;
         let mut start = None;
@@ -356,53 +354,39 @@ impl Notebook {
                     ui.selectable_value(&mut self.tab, idx, label);
                 }
             }
-            if let Some(job) = &self.job {
+            if self.job.is_some() {
                 ui.spinner();
-                if job.cancel.is_some() {
-                    ui.label("Aguardando o serviço…");
-                    if ui.button("Interromper").clicked() {
-                        self.job = None;
-                        self.ai_error = Some("O serviço pode já ter recebido a nota.".into());
-                    }
-                } else {
-                    ui.label("Processando no dispositivo…");
+                ui.label("Aguardando o serviço…");
+                if ui.button("Interromper").clicked() {
+                    self.job = None;
+                    self.ai_error = Some("O serviço pode já ter recebido a nota.".into());
                 }
             } else {
-                for (name, cloud) in [("IA local", false), ("IA na nuvem", true)] {
-                    ui.menu_button(name, |ui| {
-                        ui.label(if cloud {
-                            "Confira a prévia antes de enviar."
-                        } else if ai_ready {
-                            "Qwen3 4B  ·  Até 8 KiB"
-                        } else {
-                            "Modelo local indisponível."
-                        });
-                        if n.body.len() > 8192 {
-                            ui.label("Encurte a nota para até 8 KiB.");
+                ui.menu_button("IA na nuvem", |ui| {
+                    ui.label("Confira a prévia antes de enviar.");
+                    if n.body.len() > 8192 {
+                        ui.label("Encurte a nota para até 8 KiB.");
+                    }
+                    if !n.suggestion.is_empty() {
+                        ui.label("O resultado substitui a sugestão anterior.");
+                    }
+                    for (label, action) in [
+                        ("Resumir", ai::Action::Summarize),
+                        ("Organizar em tópicos", ai::Action::Organize),
+                        ("Melhorar o texto", ai::Action::Improve),
+                    ] {
+                        if ui
+                            .add_enabled(
+                                !n.body.trim().is_empty() && n.body.len() <= 8192,
+                                egui::Button::new(label),
+                            )
+                            .clicked()
+                        {
+                            ask = Some(action);
+                            ui.close();
                         }
-                        if !n.suggestion.is_empty() {
-                            ui.label("O resultado substitui a sugestão anterior.");
-                        }
-                        for (label, action) in [
-                            ("Resumir", ai::Action::Summarize),
-                            ("Organizar em tópicos", ai::Action::Organize),
-                            ("Melhorar o texto", ai::Action::Improve),
-                        ] {
-                            if ui
-                                .add_enabled(
-                                    (cloud || ai_ready)
-                                        && !n.body.trim().is_empty()
-                                        && n.body.len() <= 8192,
-                                    egui::Button::new(label),
-                                )
-                                .clicked()
-                            {
-                                ask = Some((action, cloud));
-                                ui.close();
-                            }
-                        }
-                    });
-                }
+                    }
+                });
             }
         });
         line(ui);
@@ -444,15 +428,11 @@ impl Notebook {
             self.changed();
             ui.ctx().request_repaint();
         }
-        if let Some((action, cloud)) = ask {
-            if cloud {
-                self.ai_error = selected_route()
-                    .and_then(|r| self.preview(action, r))
-                    .err()
-                    .map(|e| e.to_string());
-            } else {
-                self.ask(Request::Local(action), ui.ctx());
-            }
+        if let Some(action) = ask {
+            self.ai_error = selected_route()
+                .and_then(|r| self.preview(action, r))
+                .err()
+                .map(|e| e.to_string());
         }
         start
     }

@@ -14,7 +14,6 @@ impl Chat {
             self.changed_sources.clear();
             if self.turns.is_empty() {
                 self.id = None;
-                self.service = None;
                 self.generation += 1;
             }
             for s in self.turns.iter().flat_map(|turn| &turn.answer.sources) {

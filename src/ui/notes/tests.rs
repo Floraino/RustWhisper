@@ -10,7 +10,7 @@ fn deleting_a_note_waits_for_its_own_upload_to_stop() -> Result<()> {
         let (_tx, output) = mpsc::channel();
         b.job = Some(Job {
             id,
-            cancel: Some(Cancel::default()),
+            _cancel: Cancel::default(),
             output,
         });
         assert!(b.delete_confirmed(id).is_err());
@@ -127,7 +127,7 @@ fn failed_ai_does_not_disable_autosave() {
     let (tx, output) = mpsc::channel();
     b.job = Some(Job {
         id,
-        cancel: None,
+        _cancel: Cancel::default(),
         output,
     });
     tx.send(("Antes".into(), Err(anyhow::anyhow!("Erro de teste"))))

@@ -55,18 +55,13 @@ pub(super) struct Preview {
     pub messages: Vec<serde_json::Value>,
 }
 
-enum Request {
-    Local(ai::Action),
-    Confirmed(Preview),
-}
-
 pub(super) fn selected_route() -> Result<Route> {
     Route::selected()?.context("Escolha um destino em Configurações → IA e consumo.")
 }
 
 struct Job {
     id: i64,
-    cancel: Option<Cancel>,
+    _cancel: Cancel,
     output: Receiver<(String, anyhow::Result<String>)>,
 }
 
@@ -84,11 +79,7 @@ impl Notebook {
     }
 
     fn delete_confirmed(&mut self, id: i64) -> Result<(), &'static str> {
-        if self
-            .job
-            .as_ref()
-            .is_some_and(|j| j.id == id && j.cancel.is_some())
-        {
+        if self.job.as_ref().is_some_and(|j| j.id == id) {
             return Err("Antes de excluir a nota, interrompa o envio ou aguarde a resposta.");
         }
         let db = self.db.as_mut().ok_or("Não consegui abrir as notas.")?;
@@ -246,7 +237,7 @@ impl Notebook {
         Ok(preview)
     }
 
-    fn ask(&mut self, choice: Request, ctx: &egui::Context) {
+    fn ask(&mut self, mut preview: Preview, ctx: &egui::Context) {
         if self.processing() || !self.save() {
             return;
         }
@@ -256,21 +247,15 @@ impl Notebook {
         let (tx, output) = mpsc::channel();
         let cancel = Cancel::default();
         let flag = cancel.0.clone();
-        let cancel = matches!(choice, Request::Confirmed(_)).then_some(cancel);
         self.job = Some(Job {
             id: n.id,
-            cancel,
+            _cancel: cancel,
             output,
         });
         let ctx = ctx.clone();
         std::thread::spawn(move || {
-            let result = match choice {
-                Request::Local(action) => ai::suggest(action, &input),
-                Request::Confirmed(mut preview) => {
-                    complete(preview.route, preview.messages.remove(0), &flag)
-                        .and_then(|response| ai::parse(&input, &response))
-                }
-            };
+            let result = complete(preview.route, preview.messages.remove(0), &flag)
+                .and_then(|response| ai::parse(&input, &response));
             let _ = tx.send((input, result));
             ctx.request_repaint();
         });

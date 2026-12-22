@@ -223,7 +223,7 @@ impl DownloadProcess {
             let child = cmd
                 .spawn()
                 .context("Não consegui abrir o auxiliar do YouTube.")?;
-            let (child, job) = crate::correction::windows::attach(child)
+            let (child, job) = crate::process::windows::attach(child)
                 .map_err(|_| anyhow::anyhow!("Não consegui iniciar o auxiliar do YouTube."))?;
             Ok(Self {
                 child,
@@ -232,7 +232,7 @@ impl DownloadProcess {
         }
         #[cfg(target_os = "macos")]
         {
-            let child = crate::correction::macos::spawn(cmd)
+            let child = crate::process::macos::spawn(cmd)
                 .map_err(|_| anyhow::anyhow!("Não consegui iniciar o auxiliar do YouTube."))?;
             Ok(Self { child })
         }
@@ -244,11 +244,10 @@ impl DownloadProcess {
             #[cfg(windows)]
             let running = self.child.try_wait().context(UNAVAILABLE)?.is_none();
             #[cfg(target_os = "macos")]
-            let running =
-                crate::correction::macos::running(self.child.id()).context(UNAVAILABLE)?;
+            let running = crate::process::macos::running(self.child.id()).context(UNAVAILABLE)?;
             if !running {
                 #[cfg(target_os = "macos")]
-                crate::correction::macos::terminate(self.child.id());
+                crate::process::macos::terminate(self.child.id());
                 ensure!(
                     self.child.wait().context(UNAVAILABLE)?.success(),
                     UNAVAILABLE
@@ -265,7 +264,7 @@ impl Drop for DownloadProcess {
         #[cfg(windows)]
         drop(self.job.take());
         #[cfg(target_os = "macos")]
-        crate::correction::macos::terminate(self.child.id());
+        crate::process::macos::terminate(self.child.id());
         let _ = self.child.wait();
     }
 }

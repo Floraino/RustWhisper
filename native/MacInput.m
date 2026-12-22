@@ -136,6 +136,35 @@ static void onMain(dispatch_block_t work) {
     else dispatch_sync(dispatch_get_main_queue(), work);
 }
 
+int32_t rw_front_program(char *name, size_t size) {
+    __block pid_t pid = 0;
+    onMain(^{
+        NSRunningApplication *app = NSWorkspace.sharedWorkspace.frontmostApplication;
+        if ([app.bundleIdentifier getCString:name maxLength:size encoding:NSUTF8StringEncoding])
+            pid = app.processIdentifier;
+        else name[0] = 0;
+    });
+    return pid;
+}
+
+void rw_front_title(int32_t pid, char *title, size_t size) {
+    onMain(^{
+        CFTypeRef value = NULL;
+        AXUIElementRef app = AXUIElementCreateApplication(pid);
+        if (app) AXUIElementSetMessagingTimeout(app, 0.12);
+        AXUIElementRef front = app ? copyElement(app, kAXFocusedWindowAttribute, pid) : NULL;
+        if (front) {
+            AXUIElementSetMessagingTimeout(front, 0.12);
+            AXUIElementCopyAttributeValue(front, kAXTitleAttribute, &value);
+        }
+        if (!value || CFGetTypeID(value) != CFStringGetTypeID() ||
+            !CFStringGetCString(value, title, (CFIndex)size, kCFStringEncodingUTF8)) title[0] = 0;
+        if (value) CFRelease(value);
+        if (front) CFRelease(front);
+        if (app) CFRelease(app);
+    });
+}
+
 uint64_t rw_input_focus(bool *lines) {
     __block uint64_t result;
     onMain(^{ result = focus(lines); });

@@ -90,10 +90,8 @@ impl Chat {
                         }
                         ui.label(if job.sent {
                             "Aguardando o serviço…"
-                        } else if self.service.is_some() {
-                            "Conferindo fontes no dispositivo…"
                         } else {
-                            "Consultando no dispositivo…"
+                            "Conferindo fontes no dispositivo…"
                         });
                     });
                 }

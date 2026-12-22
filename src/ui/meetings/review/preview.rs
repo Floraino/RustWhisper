@@ -108,7 +108,7 @@ impl Review {
         match pending.preview.show(ui, label, question) {
             Some(true) => {
                 let grant = self.confirm(db, Route::selected()?)?;
-                self.launch(ui.ctx(), question, Some(grant));
+                self.launch(ui.ctx(), question, grant);
             }
             Some(false) => self.preview = None,
             None => {}

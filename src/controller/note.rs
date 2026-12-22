@@ -19,7 +19,6 @@ impl Live {
         if self.question.is_some() {
             cfg.provider = None;
             cfg.retention = 0;
-            cfg.correct = false;
         }
         cfg
     }

@@ -35,7 +35,7 @@ fn leaving_or_switching_meetings_cancels_cloud_before_the_next_part() -> Result<
         review.job = Some(Job {
             id,
             state: "",
-            cancel: Some(cancel),
+            _cancel: cancel,
             result,
         });
         if switch {
@@ -83,7 +83,7 @@ fn meeting_preview_is_single_use_and_bound_to_question_speaker_and_instructions(
 }
 
 #[test]
-fn late_summary_cannot_overwrite_names_or_another_meeting() -> Result<()> {
+fn late_summary_cannot_overwrite_changed_names() -> Result<()> {
     let mut db = History::open(std::path::Path::new(":memory:"))?;
     let id = db.begin_meeting("Bosque", None, 0)?;
     db.meeting_chunk(id, 2, 0, Channel::Pc, "Iniciar caminhada", &[])?;
@@ -94,12 +94,9 @@ fn late_summary_cannot_overwrite_names_or_another_meeting() -> Result<()> {
     review.job = Some(Job {
         id,
         state: "",
-        cancel: None,
+        _cancel: Cancel::default(),
         result,
     });
-    let other = db.begin_meeting("Rio", None, 0)?;
-    db.end_meeting(other, 0, false)?;
-    review.open(&db, other)?;
     db.speakers(id, &["Lia".into()])?;
     tx.send((
         String::new(),
@@ -110,23 +107,6 @@ fn late_summary_cannot_overwrite_names_or_another_meeting() -> Result<()> {
     .unwrap();
     assert!(review.poll(&db).is_err());
     assert!(db.insight(id)?.summary.is_empty());
-    assert!(db.insight(other)?.summary.is_empty());
     assert!(!review.busy());
-    Ok(())
-}
-
-#[test]
-#[ignore = "Requer o Qwen3 4B local"]
-fn first_person_tasks_are_linked_to_the_right_person() -> Result<()> {
-    let transcript = "[00:00:05] Lia · Já podemos começar a revisão do projeto?\n[00:00:14] Caio · Sim, deixei os exemplos na pasta da equipe.\n[00:00:31] Caio · Ficou decidido que vamos publicar o novo site na quarta-feira. Eu envio o texto até terça.\n[00:01:02] Lia · Vou conferir os links hoje. Quem pode preparar as imagens?";
-    let response = meeting_chat::ask("Quem vai enviar o texto e quando?", transcript, "", "")?;
-    assert_eq!(response.sources, [2]);
-    assert!(response.text.contains("Caio") && response.text.contains("terça"));
-    let summary = minutes::generate("", transcript, "Geral", "")?;
-    assert!(
-        summary
-            .lines()
-            .any(|s| s.starts_with("- [ ] ") && s.contains("Caio") && s.contains("terça"))
-    );
     Ok(())
 }

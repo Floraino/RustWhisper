@@ -1,18 +1,11 @@
 use super::*;
 
 impl Review {
-    pub(super) fn summary(
-        &mut self,
-        ui: &mut Ui,
-        db: &History,
-        ready: bool,
-        local: bool,
-    ) -> Result<()> {
+    pub(super) fn summary(&mut self, ui: &mut Ui, db: &History, ready: bool) -> Result<()> {
         let r = self.record.as_ref().unwrap();
         let id = r.note.id;
         let empty = r.note.transcript.is_empty() && r.note.body.trim().is_empty();
         let has_summary = !r.summary.is_empty();
-        let mut run = false;
         let mut cloud = false;
         let frame = card(ui).inner_margin(16);
         frame.show(ui, |ui| {
@@ -21,8 +14,6 @@ impl Review {
             ui.add_space(4.);
             let message = if empty {
                 "Nenhuma fala transcrita. Abra a nota e escreva uma anotação para resumir."
-            } else if !local {
-                "O Qwen local está indisponível. A nuvem exige confirmação."
             } else if r.stale && has_summary {
                 "Os nomes ou as anotações mudaram. Gere outro resumo para atualizar o texto."
             } else {
@@ -45,7 +36,7 @@ impl Review {
                     })
                     .response
                     .on_hover_text("Modelo do resumo");
-                if self.editing.is_none() && !self.confirm {
+                if self.editing.is_none() {
                     if ui.button("+ Modelo").clicked() {
                         self.existing_template = false;
                         self.editing = Some(Default::default());
@@ -57,59 +48,17 @@ impl Review {
                         self.editing = Some(t.clone());
                     }
                 }
-                if self.editing.is_none() && !self.confirm {
-                    ui.add_enabled_ui(ready && local && !empty, |ui| {
-                        let (rect, _) =
-                            ui.allocate_exact_size(vec2(160., 36.), egui::Sense::hover());
-                        if primary(
-                            ui,
-                            rect,
-                            if has_summary {
-                                "Refazer no dispositivo"
-                            } else {
-                                "Gerar no dispositivo"
-                            },
-                        ) {
-                            if has_summary {
-                                self.confirm = true;
-                            } else {
-                                run = true;
-                            }
-                        }
-                    });
+                if self.editing.is_none() {
                     cloud = ui
                         .add_enabled(ready && !empty, egui::Button::new("Resumir na nuvem…"))
                         .clicked();
                 }
             });
-            if self.confirm {
-                ui.add_space(8.);
-                ui.label(
-                    "Substituir o resumo e as marcações das tarefas? Suas notas ficam intactas.",
-                );
-                ui.horizontal_wrapped(|ui| {
-                    if ui.button("Cancelar").clicked() {
-                        self.confirm = false;
-                    }
-                    if ui
-                        .add_enabled(
-                            ready && local && !empty,
-                            egui::Button::new("Substituir resumo"),
-                        )
-                        .clicked()
-                    {
-                        self.confirm = false;
-                        run = true;
-                    }
-                });
-            }
         });
         if self.editing.is_some() {
             self.edit_template(ui, db)?;
         }
-        if run {
-            self.launch(ui.ctx(), false, None);
-        } else if cloud {
+        if cloud {
             self.preview(false, notes::selected_route()?)?;
             return Ok(());
         }

@@ -1,5 +1,5 @@
 use crate::{cloud::Route, history::History};
-use anyhow::{Result, ensure};
+use anyhow::{Result, bail, ensure};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Origin {
@@ -67,7 +67,6 @@ impl Preview {
 
 pub enum Decision {
     Empty,
-    Local(Vec<Source>),
     Review(Preview),
 }
 
@@ -87,7 +86,7 @@ pub fn decide(question: &str, sources: Vec<Source>, service: Option<Route>) -> R
             provider,
         })
     } else {
-        Decision::Local(sources)
+        bail!("Para responder, escolha um destino em Configurações → IA e consumo.")
     })
 }
 
@@ -116,10 +115,7 @@ mod tests {
         assert_eq!(preview.provider, p);
         assert_eq!(preview.question, "Quando chega?");
         assert!(preview.validate(&db).is_ok());
-        assert!(matches!(
-            decide("Quando chega?", sources, None)?,
-            Decision::Local(_)
-        ));
+        assert!(decide("Quando chega?", sources, None).is_err());
         assert!(matches!(
             decide("Quando chega?", vec![], Some(p))?,
             Decision::Empty

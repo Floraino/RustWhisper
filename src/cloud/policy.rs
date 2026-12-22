@@ -112,7 +112,7 @@ impl Route {
                 if automatic {
                     let cfg = Settings::load()?;
                     ensure!(
-                        !cfg.correct && cfg.provider.is_none(),
+                        cfg.provider.is_none(),
                         "Ative o modo econômico antes da correção na nuvem."
                     );
                 }

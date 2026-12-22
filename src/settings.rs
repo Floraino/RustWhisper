@@ -3,6 +3,7 @@ use crate::{
     engine,
     models::{self, Model},
     platform::Shortcut,
+    tone::Tones,
 };
 use anyhow::{Result, ensure};
 use rusqlite::{Connection, params};
@@ -15,7 +16,7 @@ pub struct Settings {
     pub pos: [f32; 2],
     pub dark: bool,
     pub detect: bool,
-    pub correct: bool,
+    pub tones: Tones,
     pub model: Model,
     pub nemotron: Option<bool>,
     pub idle: u32,
@@ -31,7 +32,7 @@ impl Default for Settings {
             pos: [1., 1.],
             dark: true,
             detect: true,
-            correct: false,
+            tones: Tones::default(),
             model: models::DEFAULT,
             nemotron: None,
             idle: 5,
@@ -96,11 +97,11 @@ impl Settings {
         )",
         )?;
         if !db.query_row(
-            "SELECT EXISTS(SELECT 1 FROM pragma_table_info('settings') WHERE name='correct')",
+            "SELECT EXISTS(SELECT 1 FROM pragma_table_info('settings') WHERE name='tones')",
             [],
             |r| r.get::<_, bool>(0),
         )? {
-            db.execute_batch("ALTER TABLE settings ADD COLUMN correct INTEGER NOT NULL DEFAULT 0")?;
+            db.execute_batch("ALTER TABLE settings ADD COLUMN tones TEXT NOT NULL DEFAULT ''")?;
         }
         if !db.query_row(
             "SELECT EXISTS(SELECT 1 FROM pragma_table_info('settings') WHERE name='model')",
@@ -149,7 +150,7 @@ impl Settings {
                     id INTEGER PRIMARY KEY CHECK(id=1), route TEXT NOT NULL,
                     automatic INTEGER NOT NULL CHECK(automatic IN (0,1)), binding BLOB NOT NULL
                 );
-                UPDATE settings SET correct=0,provider='';",
+                UPDATE settings SET provider='';",
             )?;
             if let Some(tx) = tx {
                 tx.commit()?;
@@ -157,7 +158,7 @@ impl Settings {
         }
         let row = db
             .query_row(
-                "SELECT shortcut,hold,x,y,dark,correct,model,idle,retention,provider,detect,nemotron FROM settings WHERE id=1",
+                "SELECT shortcut,hold,x,y,dark,tones,model,idle,retention,provider,detect,nemotron FROM settings WHERE id=1",
                 [],
                 |r| {
                     Ok((
@@ -165,7 +166,7 @@ impl Settings {
                         r.get(1)?,
                         [r.get(2)?, r.get(3)?],
                         r.get(4)?,
-                        r.get::<_, i64>(5)? == 1,
+                        Tones::decode(&r.get::<_, String>(5)?),
                         Model::from_id(&r.get::<_,String>(6)?).unwrap_or(models::DEFAULT),
                         r.get::<_,u32>(7).ok().filter(|n|IDLE.contains(n)).unwrap_or(5),
                         r.get::<_,u32>(8).ok().filter(|n|*n<=90).unwrap_or(0),
@@ -187,7 +188,7 @@ impl Settings {
                 hold,
                 pos,
                 dark,
-                correct,
+                tones,
                 model,
                 idle,
                 retention,
@@ -199,7 +200,7 @@ impl Settings {
                 hold,
                 pos,
                 dark,
-                correct,
+                tones,
                 model,
                 nemotron,
                 idle,
@@ -226,13 +227,13 @@ impl Settings {
     pub(crate) fn write(self, db: &Connection) -> Result<()> {
         self.checked()?;
         db.execute(
-            "INSERT OR REPLACE INTO settings (id,shortcut,hold,x,y,dark,correct,model,idle,retention,provider,detect,nemotron) VALUES (1,?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)",
+            "INSERT OR REPLACE INTO settings (id,shortcut,hold,x,y,dark,tones,model,idle,retention,provider,detect,nemotron) VALUES (1,?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)",
             params![
                 self.shortcut.code(),
                 self.hold,
                 self.pos[0],
                 self.pos[1],
-                self.dark,self.correct,self.model.id,self.idle,self.retention,match self.provider{Some(Provider::Groq)=>"groq",Some(Provider::OpenAI)=>"openai",_=>""},self.detect,self.nemotron
+                self.dark,self.tones.encode(),self.model.id,self.idle,self.retention,match self.provider{Some(Provider::Groq)=>"groq",Some(Provider::OpenAI)=>"openai",_=>""},self.detect,self.nemotron
             ],
         )?;
         Ok(())
@@ -242,6 +243,13 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tone::Tone;
+
+    fn custom_tones() -> Tones {
+        let mut tones = Tones::default();
+        tones.set(0, Tone::Original);
+        tones
+    }
 
     #[test]
     fn dictation_engine_defaults_to_nemotron_only_when_available_and_keeps_explicit_whisper()
@@ -264,7 +272,7 @@ mod tests {
     }
 
     #[test]
-    fn upgrade_keeps_preferences_but_stops_automatic_qwen_and_audio_upload_once() -> Result<()> {
+    fn upgrade_keeps_preferences_but_stops_old_correction_and_audio_upload_once() -> Result<()> {
         let db = Connection::open_in_memory()?;
         db.execute_batch("CREATE TABLE settings(id INTEGER PRIMARY KEY,shortcut INTEGER,hold INTEGER,x REAL,y REAL,dark INTEGER,correct INTEGER,model TEXT,idle INTEGER,retention INTEGER,provider TEXT,detect INTEGER)")?;
         db.execute(
@@ -273,9 +281,9 @@ mod tests {
         )?;
         let mut cfg = Settings::read(&db)?;
         assert_eq!(cfg.provider, None);
-        assert!(!cfg.correct && cfg.hold && !cfg.dark && !cfg.detect);
+        assert!(cfg.hold && !cfg.dark && !cfg.detect);
         assert_eq!((cfg.model.id, cfg.idle, cfg.retention), ("tiny", 15, 14));
-        cfg.correct = true;
+        cfg.tones.set(2, Tone::Formal);
         cfg.write(&db)?;
         assert_eq!(Settings::read(&db)?, cfg);
         Ok(())
@@ -302,7 +310,7 @@ mod tests {
             dark: false,
             shortcut: Shortcut::new(false, false, false, 0xA3)?,
             idle: 30,
-            correct: true,
+            tones: custom_tones(),
             detect: true,
             model: Model::from_id("tiny").unwrap(),
             nemotron: Some(true),
@@ -379,7 +387,7 @@ mod tests {
     }
 
     #[test]
-    fn older_settings_keep_theme_and_leave_correction_disabled() -> Result<()> {
+    fn older_settings_keep_theme_and_start_with_default_tones() -> Result<()> {
         let db = Connection::open_in_memory()?;
         db.execute_batch("CREATE TABLE settings(id INTEGER PRIMARY KEY,shortcut INTEGER,hold INTEGER,x REAL,y REAL,dark INTEGER)")?;
         db.execute(
@@ -387,13 +395,13 @@ mod tests {
             [Shortcut::default().code()],
         )?;
         let mut prefs = Settings::read(&db)?;
-        assert!(prefs.hold && !prefs.dark && !prefs.correct);
+        assert!(prefs.hold && !prefs.dark && prefs.tones == Tones::default());
         assert_eq!((prefs.retention, prefs.provider), (0, None));
         assert!(prefs.detect);
         prefs.detect = false;
-        prefs.correct = true;
+        prefs.tones = custom_tones();
         prefs.write(&db)?;
-        assert!(Settings::read(&db)?.correct);
+        assert_eq!(Settings::read(&db)?.tones, custom_tones());
         assert!(!Settings::read(&db)?.detect);
         Ok(())
     }
@@ -407,7 +415,7 @@ mod tests {
             hold: true,
             pos: [0.25, 0.75],
             dark: false,
-            correct: true,
+            tones: custom_tones(),
             ..Default::default()
         };
         custom.write(&db)?;

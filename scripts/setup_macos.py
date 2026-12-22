@@ -7,11 +7,9 @@ from pathlib import Path
 import platform
 import plistlib
 import shutil
-import socket
 import subprocess
 import sys
 import tempfile
-import time
 
 PROJECT = Path(__file__).resolve().parents[1]
 ROOT = Path.home() / "Library/Application Support/RustWhisper"
@@ -19,7 +17,6 @@ CACHE = Path.home() / "Library/Caches/RustWhisper"
 BUNDLE = "app.rustwhisper.local"
 WHISPER = "5eaee0cc9024eb9e9a99469199920c8b7f5cb9ec"
 MODEL = "ggml-large-v3-turbo-q5_0.bin"
-QWEN = "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7"
 
 
 def sdk_supported(version):
@@ -126,49 +123,6 @@ def speakers(work):
             check(ROOT / "speakers" / file.name, hashlib.sha256(file.read_bytes()).hexdigest())
 
 
-def chat(work):
-    archive = verified("https://github.com/ollama/ollama/releases/download/v0.40.25/ollama-darwin.tgz",
-                       CACHE / "ollama-0.40.25.tgz",
-                       "156f23311c9c6fe4c103f9f8dcbb9333856993d670991ab77205cfe23eadd988")
-    folder = work / "ollama"
-    folder.mkdir()
-    run("tar", "-xzf", archive, "-C", folder)
-    home = ROOT / "ollama"
-    if home.exists():
-        for file in folder.rglob("*"):
-            if file.is_file():
-                check(home / file.relative_to(folder), hashlib.sha256(file.read_bytes()).hexdigest())
-    else:
-        folder.rename(home)
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        port = sock.getsockname()[1]
-    addr = f"127.0.0.1:{port}"
-    env = dict(HOME=str(home), PATH="/usr/bin:/bin", OLLAMA_HOST=addr,
-               OLLAMA_MODELS=str(ROOT / "ollama-models"), OLLAMA_NO_CLOUD="1")
-    exe = home / "ollama"
-    server = subprocess.Popen([exe, "serve"], env=env, cwd=home, stderr=subprocess.DEVNULL)
-    try:
-        for _ in range(100):
-            owner = subprocess.run(["/usr/sbin/lsof", "-nP", "-a", "-sTCP:LISTEN", "-Fp",
-                                    f"-iTCP@{addr}"], capture_output=True, text=True)
-            if server.poll() is not None:
-                raise RuntimeError("O Ollama encerrou antes de ficar pronto.")
-            if owner.returncode == 0 and owner.stdout == f"p{server.pid}\n":
-                break
-            time.sleep(0.2)
-        else:
-            raise RuntimeError("Não foi possível confirmar a porta privada do Ollama.")
-        run(exe, "pull", "qwen3:4b", env=env)
-        tags = subprocess.check_output(["/usr/bin/curl", "-fsS", "--noproxy", "*",
-                                        f"http://{addr}/api/tags"], env=env, timeout=10)
-        if [m["digest"] for m in json.loads(tags)["models"] if m["name"] == "qwen3:4b"] != [QWEN]:
-            raise ValueError("A versão do Qwen mudou. A correção continuará indisponível.")
-    finally:
-        server.kill()
-        server.wait()
-
-
 def install(complete):
     if not supported(platform.system(), platform.machine(), platform.mac_ver()[0]):
         raise SystemExit("Use o Terminal nativo de um Mac com Apple Silicon e macOS 14.2 ou posterior.")
@@ -212,7 +166,6 @@ def install(complete):
             shutil.copy2(PROJECT / "assets" / asset, resources)
         if complete:
             speakers(work)
-            chat(work)
         run("codesign", "--force", "--sign", "-", app)
         run("codesign", "--verify", "--deep", "--strict", app)
         previous = None
@@ -230,5 +183,5 @@ def install(complete):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--completo", action="store_true", help="Inclui separação de vozes e chat local")
+    parser.add_argument("--completo", action="store_true", help="Inclui separação de vozes")
     install(parser.parse_args().completo)

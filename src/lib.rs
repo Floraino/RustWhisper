@@ -16,8 +16,10 @@ pub mod macos;
 pub mod media;
 pub mod memory;
 pub mod models;
+mod process;
 pub mod recordings;
 pub mod settings;
+pub mod tone;
 mod vault;
 #[cfg(target_os = "macos")]
 pub use macos as platform;

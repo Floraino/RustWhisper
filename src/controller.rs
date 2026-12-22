@@ -8,9 +8,9 @@ use crate::{
     settings::Settings,
 };
 use anyhow::{Context, Result};
-use processing::{Draft, Worker};
+use processing::Draft;
 use rustwhisper::history::vocabulary::{self, Kind, Rule};
-use rustwhisper::recordings;
+use rustwhisper::{recordings, tone::Tone};
 use voice::Final;
 pub use voice::{Cancel, CompareModel, Voice};
 
@@ -35,7 +35,6 @@ pub struct Live {
     pub analyzing: Vec<i64>,
     pub agenda: Arc<meeting::agenda::Agenda>,
     pub playing: Option<i64>,
-    pub correction_available: bool,
     pub can_insert: bool,
     pub note: Option<i64>,
     pub question: Option<i64>,
@@ -93,7 +92,7 @@ pub enum Action {
     Cloud(u64, Result<String>, Vec<u8>),
     Edit(Edit),
 
-    Correction(bool),
+    Tone(usize, Tone),
     Poll,
     Key(bool, Option<Target>, Option<i64>),
     #[cfg(target_os = "macos")]
@@ -257,8 +256,6 @@ fn run(
     let mut session = Session::default();
     let mut rules: Arc<[Rule]> = history.rules()?.into();
     let _ = updates.send(Update::Rules(rules.clone(), None));
-    live.correction_available = rustwhisper::correction::available();
-    let mut worker: Option<Worker> = None;
     let mut review_route = None;
     let mut draft: Option<Draft> = None;
     let mut clock = (String::new(), String::new());
@@ -582,12 +579,13 @@ fn run(
                     note: requested_field.filter(|&id| id > 0),
                     question: requested_field.filter(|&id| id < 0),
                     nemotron,
-                    correction_available: live.correction_available,
                     ..Default::default()
                 };
                 session.begin(destination.is_some(), from_key);
-                review_route =
-                    live.remote_review(rustwhisper::cloud::Route::configuration().ok().flatten());
+                review_route = live.remote_review(
+                    rustwhisper::cloud::Route::configuration().ok().flatten(),
+                    platform::front_app,
+                );
                 match Recorder::start() {
                     Ok(mic) => {
                         files.interrupt();
@@ -607,9 +605,6 @@ fn run(
                                 Request::BeginWithHints
                             };
                             send(begin(session.id, vocabulary::hints(&rules)))?;
-                        }
-                        if live.voice_settings().correct {
-                            worker.get_or_insert_with(Worker::start).warm();
                         }
                     }
                     Err(e) => {
@@ -689,10 +684,8 @@ fn run(
                             clock = history.local_clock()?;
                         }
                         draft = Some(match review_route.take() {
-                            Some(route) => Draft::remote(text, route),
-                            None => {
-                                Draft::new(text, worker.as_ref().filter(|_| live.settings.correct))
-                            }
+                            Some((route, tone)) => Draft::remote(text, route, tone),
+                            None => Draft::new(text),
                         });
                     }
                     Err(err) => {
@@ -778,7 +771,7 @@ fn run(
             | Action::Shortcut(_)
             | Action::Dark(_)
             | Action::Hold(_)
-            | Action::Correction(_) => {
+            | Action::Tone(..) => {
                 match action {
                     Action::Detection(enabled) => {
                         live.settings.detect = enabled;
@@ -789,19 +782,8 @@ fn run(
                     Action::Position(pos) => live.settings.pos = pos,
                     Action::Shortcut(key) => live.settings.shortcut = key,
                     Action::Dark(dark) => live.settings.dark = dark,
-                    Action::Correction(on)
-                        if session.stage == Stage::Idle && (!on || live.correction_available) =>
-                    {
-                        if on && rustwhisper::cloud::Route::disable_automatic().is_err() {
-                            live.error("Não consegui desativar a revisão na nuvem.".into());
-                            continue;
-                        }
-                        live.settings.correct = on;
-                        if on {
-                            worker.get_or_insert_with(Worker::start).warm();
-                        } else {
-                            worker = None;
-                        }
+                    Action::Tone(app, tone) if session.stage == Stage::Idle => {
+                        live.settings.tones.set(app, tone)
                     }
                     Action::Hold(hold) if session.stage == Stage::Idle => live.settings.hold = hold,
                     _ => continue,

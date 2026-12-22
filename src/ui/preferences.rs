@@ -1,5 +1,6 @@
 use super::*;
 use rustwhisper::platform::Shortcut;
+use rustwhisper::tone::{APPS, Tone};
 #[cfg(windows)]
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_F1, VK_RCONTROL};
 #[cfg(target_os = "macos")]
@@ -243,7 +244,7 @@ impl Panel {
         egui::ScrollArea::vertical().id_salt(("prefs",self.tab)).show(&mut inner,|ui|{
             ui.set_width(ui.available_width());
             ui.label(title(match self.tab { PRIVACY=>"Privacidade e dados",ECONOMY=>"IA e consumo",_=>labels[self.tab]},18.));
-            hint(ui,["Ajuste o tema, a bolinha e a correção do ditado.","Escolha como começar e terminar um ditado.","Controle a inicialização e os dados deste computador.","Escolha o modelo do Whisper para ditar neste dispositivo.","Escolha onde finalizar os ditados e gerencie suas chaves.", "Crie um arquivo protegido ou restaure um backup neste computador.","Acompanhe a memória e defina como usar IA de texto neste dispositivo."][self.tab]);
+            hint(ui,["Ajuste o tema, a bolinha e o tom do ditado.","Escolha como começar e terminar um ditado.","Controle a inicialização e os dados deste computador.","Escolha o modelo do Whisper para ditar neste dispositivo.","Escolha onde finalizar os ditados e gerencie suas chaves.", "Crie um arquivo protegido ou restaure um backup neste computador.","Acompanhe a memória e escolha o serviço de IA de texto."][self.tab]);
             ui.add_space(16.);
             if self.tab==ECONOMY {
                 self.economy_panel(ui);
@@ -275,18 +276,7 @@ impl Panel {
                     });
                     hint(ui,"Você também pode arrastar a bolinha pela tela.");
                     ui.add_space(17.);
-                    group(ui,"Correção com IA local",|ui|{
-                        if !self.live.correction_available && !settings.correct {
-                            ui.disable();
-                        }
-                        if toggle(ui, "correction", "correção com IA local", settings.correct) {
-                            self.send(Action::Correction(!settings.correct));
-                        }
-                    });
-                    hint(ui,"Ativar carrega o Qwen3 4B para corrigir ditados de até 1.500 caracteres e desliga a correção na nuvem. Para economizar memória, deixe desligado. Veja IA e consumo.");
-                    if !self.live.correction_available {
-                        hint(ui,"A correção local está indisponível neste computador.");
-                    }
+                    self.tones(ui);
                 }
                 1=>self.shortcuts(ui),
                 3=>self.models(ui),
@@ -325,6 +315,41 @@ impl Panel {
             if !self.feedback.is_empty(){ui.label(&self.feedback);}
             if self.live.notice.starts_with("Preferência"){ui.label(&self.live.notice);}
         });
+    }
+
+    fn tones(&mut self, ui: &mut Ui) {
+        ui.label(title("Tom por aplicativo", 15.));
+        hint(
+            ui,
+            "Vale para a correção automática na nuvem. O serviço recebe o texto e o tom, sem o nome do aplicativo ou o título da janela. Sem alteração não envia nada.",
+        );
+        if ui.button("Abrir IA e consumo").clicked() {
+            self.tab = ECONOMY;
+        }
+        ui.add_space(8.);
+        let idle = self.live.stage == Stage::Idle;
+        for (i, app) in APPS.iter().enumerate() {
+            let saved = self.live.settings.tones.get(i);
+            let mut tone = saved;
+            group(ui, app.name, |ui| {
+                ui.add_enabled_ui(idle, |ui| {
+                    let combo = egui::ComboBox::from_id_salt(("tone", i))
+                        .width(150.)
+                        .selected_text(tone.name())
+                        .show_ui(ui, |ui| {
+                            for option in Tone::ALL {
+                                ui.selectable_value(&mut tone, option, option.name());
+                            }
+                        });
+                    ui.ctx().accesskit_node_builder(combo.response.id, |n| {
+                        n.set_label(format!("Tom em {}", app.name))
+                    });
+                });
+            });
+            if tone != saved {
+                self.send(Action::Tone(i, tone));
+            }
+        }
     }
 
     fn shortcuts(&mut self, ui: &mut Ui) {

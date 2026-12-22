@@ -48,10 +48,8 @@ impl Chat {
                 let empty = self.draft.trim().is_empty();
                 let name = if empty {
                     "Ditar pergunta"
-                } else if self.service.is_some() {
-                    "Conferir prévia"
                 } else {
-                    "Enviar pergunta"
+                    "Conferir prévia"
                 };
                 Frame::new()
                     .corner_radius(24)
@@ -187,23 +185,5 @@ impl Chat {
                     ui.selectable_value(&mut self.filter.period, period, name);
                 }
             });
-        egui::ComboBox::from_id_salt("service")
-            .width(104.)
-            .truncate()
-            .selected_text(self.service.map_or("Neste dispositivo", Route::label))
-            .show_ui(ui, |ui| {
-                ui.selectable_value(&mut self.service, None, "Neste dispositivo · Qwen3 4B");
-                ui.label(
-                    RichText::new("Nuvem com confirmação")
-                        .size(12.)
-                        .color(muted(ui)),
-                );
-                if let Ok(Some(route)) = Route::selected() {
-                    ui.selectable_value(&mut self.service, Some(route), route.label());
-                }
-                ui.label("Escolha o destino em Configurações → IA e consumo");
-            })
-            .response
-            .on_hover_text("Escolher IA para esta conversa");
     }
 }

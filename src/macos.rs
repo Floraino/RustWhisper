@@ -24,6 +24,24 @@ unsafe extern "C" {
     fn rw_input_reopen();
     fn rw_input_at_login() -> bool;
     fn rw_input_startup(change: i32) -> i32;
+    fn rw_front_program(name: *mut c_char, size: usize) -> i32;
+    fn rw_front_title(pid: i32, title: *mut c_char, size: usize);
+}
+
+/// Destino do ditado para escolher o tom. O título não sai desta consulta.
+pub fn front_app() -> usize {
+    let text = |read: &dyn Fn(*mut c_char, usize)| {
+        let mut bytes = [0u8; 4096];
+        read(bytes.as_mut_ptr().cast(), bytes.len());
+        CStr::from_bytes_until_nul(&bytes)
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_default()
+    };
+    let pid = std::cell::Cell::new(0);
+    let program = text(&|name, size| pid.set(unsafe { rw_front_program(name, size) }));
+    crate::tone::find(&program, || {
+        text(&|title, size| unsafe { rw_front_title(pid.get(), title, size) })
+    })
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

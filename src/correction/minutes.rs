@@ -1,11 +1,9 @@
-use super::{Corrector, MODEL, assistant_content, invalid_character};
+use super::invalid_character;
 use anyhow::{Context, Result, anyhow, ensure};
 use serde_json::{Value, json};
-use std::time::{Duration, Instant};
 
 const EMPTY: &str = "Reunião sem conteúdo para resumir.";
 const INVALID: &str = "A IA devolveu um resumo inválido. Tente de novo.";
-const OFFLINE: &str = "A IA local não respondeu. Verifique a instalação e tente de novo.";
 
 pub const TEMPLATES: [&str; 5] = ["Geral", "Individual", "Diária", "Vendas", "Entrevista"];
 
@@ -41,50 +39,12 @@ pub(crate) fn validate_template(template: &str, instructions: &str) -> Result<()
     Ok(())
 }
 
-pub fn generate(
-    notes: &str,
-    transcript: &str,
-    template: &str,
-    instructions: &str,
-) -> Result<String> {
-    let mut local = Corrector::default();
-    summarize(
-        notes,
-        transcript,
-        template,
-        instructions,
-        |body, timeout| local.chat(body, timeout),
-    )
-}
-
-fn summarize(
-    notes: &str,
-    transcript: &str,
-    template: &str,
-    instructions: &str,
-    mut chat: impl FnMut(Value, Duration) -> Result<Value>,
-) -> Result<String> {
-    let parts = parts(notes, transcript, template, instructions)?;
-    let deadline = Instant::now() + Duration::from_secs(300);
-    summarize_parts(parts, |pair| {
-        let left = deadline
-            .checked_duration_since(Instant::now())
-            .context("O resumo excedeu cinco minutos. Tente de novo.")?;
-        let reply = chat(request(pair), left.min(Duration::from_secs(120)))
-            .map_err(|_| anyhow!(OFFLINE))?;
-        let content = assistant_content(&reply).map_err(|_| anyhow!(INVALID))?;
-        ensure!(reply["message"].get("tool_calls").is_none(), INVALID);
-        Ok(content.to_owned())
-    })
-}
-
 pub fn messages(
     notes: &str,
     transcript: &str,
     template: &str,
     instructions: &str,
 ) -> Result<Vec<Value>> {
-    // A API externa recebe JSON sem o esquema nativo que acompanha o pedido do Qwen.
     let mut messages = parts(notes, transcript, template, instructions)?;
     for pair in &mut messages {
         let system = pair[0]["content"].as_str().context(INVALID)?;
@@ -194,27 +154,6 @@ Retorne JSON com listas de textos curtos sem formatação. Em sintese resuma o o
         system.push_str(focus);
     }
     json!([{"role":"system","content":system},{"role":"user","content":data}])
-}
-
-fn request(messages: Value) -> Value {
-    let list = json!({"type":"array","items":{"type":"string"}});
-    json!({
-        "model": MODEL, "stream": false, "think": false,
-        "messages": messages,
-        "format":{
-            "type":"object", "additionalProperties":false,
-            "required":["sintese","assuntos","decisoes","tarefas","questoes"],
-            "properties":{
-                "sintese":list,"assuntos":list,"decisoes":list,"questoes":list,
-                "tarefas":{"type":"array","items":{
-                    "type":"object","additionalProperties":false,
-                    "required":["acao","responsavel","prazo"],
-                    "properties":{"acao":{"type":"string"},"responsavel":{"type":"string"},"prazo":{"type":"string"}}
-                }}
-            }
-        },
-        "options":{"temperature":0,"num_ctx":16384,"num_predict":2048}
-    })
 }
 
 type Sections = [Vec<String>; 5];

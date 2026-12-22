@@ -2,7 +2,6 @@
 pub struct Memory {
     pub app: u64,
     pub speech: u64,
-    pub text: u64,
 }
 
 fn measure(
@@ -13,22 +12,10 @@ fn measure(
     let mut memory = Memory {
         app: resident(root)?,
         speech: 0,
-        text: 0,
     };
-    let mut parents = vec![root];
-    while let Some(parent) = parents.pop() {
-        for (pid, name) in children(parent)? {
-            match name.as_str() {
-                "rw-engine-v4" | "rw-nemotron-v1" if parent == root => {
-                    memory.speech += resident(pid)?
-                }
-                "ollama" => {
-                    memory.text += resident(pid)?;
-                    parents.push(pid);
-                }
-                "llama-server" => memory.text += resident(pid)?,
-                _ => {}
-            }
+    for (pid, name) in children(root)? {
+        if matches!(name.as_str(), "rw-engine-v4" | "rw-nemotron-v1") {
+            memory.speech += resident(pid)?;
         }
     }
     Some(memory)
@@ -146,24 +133,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn counts_only_our_engines_and_their_text_workers() {
+    fn counts_only_our_engines() {
         let children = |parent| {
-            Some(match parent {
-                1 => vec![
-                    (2, "rw-engine-v4".into()),
-                    (3, "ollama".into()),
-                    (4, "other".into()),
-                    (5, "ollama".into()),
-                    (10, "rw-nemotron-v1".into()),
-                ],
-                3 => vec![(6, "llama-server".into()), (7, "ollama-helper".into())],
-                5 => vec![(8, "ollama".into())],
-                8 => vec![(9, "llama-server".into())],
-                _ => panic!("processo fora da árvore do Ollama"),
-            })
+            assert_eq!(parent, 1);
+            Some(vec![
+                (2, "rw-engine-v4".into()),
+                (4, "other".into()),
+                (10, "rw-nemotron-v1".into()),
+            ])
         };
         let resident = |pid| match pid {
-            4 | 7 => panic!("não deve medir um processo alheio"),
+            4 => panic!("não deve medir um processo alheio"),
             _ => Some(u64::from(pid) * 1024),
         };
         assert_eq!(
@@ -171,10 +151,9 @@ mod tests {
             Some(Memory {
                 app: 1024,
                 speech: 12 * 1024,
-                text: (3 + 5 + 6 + 8 + 9) * 1024
             })
         );
-        assert_eq!(measure(1, children, |pid| (pid != 6).then_some(1)), None);
+        assert_eq!(measure(1, children, |pid| (pid != 2).then_some(1)), None);
     }
 
     #[test]

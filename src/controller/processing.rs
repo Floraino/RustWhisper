@@ -1,10 +1,10 @@
 use super::*;
 use rustwhisper::{
     cloud::Route,
-    correction::Corrector,
     history::vocabulary::{self, Rule},
+    tone::{self, Tone},
 };
-use std::sync::mpsc::{SyncSender, TryRecvError};
+use std::sync::mpsc::TryRecvError;
 
 pub(super) struct Draft {
     pub original: String,
@@ -14,59 +14,35 @@ pub(super) struct Draft {
 }
 
 impl Live {
-    pub(super) fn remote_review(&self, policy: Option<(Route, bool)>) -> Option<Route> {
-        if self.question.is_some() || self.settings.correct || self.settings.provider.is_some() {
+    // O aplicativo em foco só é consultado quando a correção já está autorizada.
+    pub(super) fn remote_review(
+        &self,
+        policy: Option<(Route, bool)>,
+        front: impl FnOnce() -> usize,
+    ) -> Option<(Route, Tone)> {
+        if self.question.is_some() || self.settings.provider.is_some() {
             return None;
         }
-        policy
-            .filter(|(_, enabled)| *enabled)
-            .map(|(route, _)| route)
-    }
-}
-
-enum Job {
-    Warm,
-    Correct(String, Instant, Sender<Result<String>>),
-}
-
-pub(super) struct Worker(SyncSender<Job>);
-impl Worker {
-    pub fn start() -> Self {
-        let (send, work) = mpsc::sync_channel(1);
-        std::thread::spawn(move || {
-            let mut model = Corrector::default();
-            let mut ready: Option<Instant> = None;
-            while let Ok(job) = work.recv() {
-                match job {
-                    Job::Warm
-                        if ready.is_none_or(|at| at.elapsed() >= Duration::from_secs(240)) =>
-                    {
-                        ready = model.warm().ok().map(|_| Instant::now());
-                    }
-                    Job::Correct(text, deadline, reply) if Instant::now() < deadline => {
-                        let _ = reply.send(model.correct(&text));
-                    }
-                    _ => {}
-                }
-            }
-        });
-        Self(send)
-    }
-
-    pub fn warm(&self) {
-        let _ = self.0.try_send(Job::Warm);
+        let (route, _) = policy.filter(|(_, enabled)| *enabled)?;
+        let app = if self.note.is_some() {
+            tone::OTHER
+        } else {
+            front()
+        };
+        let tone = self.settings.tones.get(app);
+        (tone != Tone::Original).then_some((route, tone))
     }
 }
 
 impl Draft {
-    pub fn remote(original: String, route: Route) -> Self {
+    pub fn remote(original: String, route: Route, tone: Tone) -> Self {
         let (reply, response) = mpsc::channel();
         let cancel = Cancel::default();
         let flag = cancel.0.clone();
         let text = original.clone();
         let deadline = Instant::now() + Duration::from_secs(3);
         std::thread::spawn(move || {
-            let result = rustwhisper::correction::correct_remote(route, &text, &flag);
+            let result = rustwhisper::correction::correct_remote(route, tone, &text, &flag);
             let _ = reply.send(result);
         });
         Self {
@@ -81,20 +57,11 @@ impl Draft {
         self.cancel.is_some()
     }
 
-    pub fn new(original: String, worker: Option<&Worker>) -> Self {
-        let deadline = Instant::now() + Duration::from_secs(3);
-        let response = worker.map(|worker| {
-            let (reply, rx) = mpsc::channel();
-            // Se a fila estiver cheia, o canal fecha e o texto segue sem revisão.
-            let _ = worker
-                .0
-                .try_send(Job::Correct(original.clone(), deadline, reply));
-            rx
-        });
+    pub fn new(original: String) -> Self {
         Self {
             original,
-            response,
-            deadline,
+            response: None,
+            deadline: Instant::now(),
             cancel: None,
         }
     }
@@ -189,24 +156,46 @@ mod tests {
 
     #[test]
     fn no_model_needed_for_snippets() {
-        let draft = Draft::new("minha assinatura".into(), None);
+        let draft = Draft::new("minha assinatura".into());
         assert_eq!(poll(&draft), Some(("Equipe\n02/03/2026 16:05".into(), "")));
     }
+
     #[test]
     fn external_review_requires_a_local_final_dictation_and_its_own_permission() {
-        use rustwhisper::cloud::{Provider, Route};
+        use rustwhisper::cloud::Provider;
         let mut live = Live::default();
         let enabled = Some((Route::RouterFree, true));
-        assert_eq!(live.remote_review(None), None);
-        assert_eq!(live.remote_review(Some((Route::RouterFree, false))), None);
-        assert_eq!(live.remote_review(enabled), Some(Route::RouterFree));
+        let unread = || panic!("consultou o aplicativo sem autorização");
+        assert_eq!(live.remote_review(None, unread), None);
+        assert_eq!(
+            live.remote_review(Some((Route::RouterFree, false)), unread),
+            None
+        );
         live.question = Some(-1);
-        assert_eq!(live.remote_review(enabled), None);
+        assert_eq!(live.remote_review(enabled, unread), None);
         live.question = None;
-        live.settings.correct = true;
-        assert_eq!(live.remote_review(enabled), None);
-        live.settings.correct = false;
         live.settings.provider = Some(Provider::Groq);
-        assert_eq!(live.remote_review(enabled), None);
+        assert_eq!(live.remote_review(enabled, unread), None);
+        live.settings.provider = None;
+        live.note = Some(1);
+        assert_eq!(
+            live.remote_review(enabled, unread),
+            Some((Route::RouterFree, Tone::Neutral))
+        );
+    }
+
+    #[test]
+    fn each_app_uses_its_tone_and_the_unchanged_one_sends_nothing() {
+        let mut live = Live::default();
+        let enabled = Some((Route::RouterFree, true));
+        let review = |live: &Live, program: &str| {
+            live.remote_review(enabled, || tone::find(program, String::new))
+                .map(|(_, tone)| tone)
+        };
+        assert_eq!(review(&live, "outlook"), Some(Tone::Formal));
+        assert_eq!(review(&live, "whatsapp"), Some(Tone::Casual));
+        assert_eq!(review(&live, "code"), None);
+        live.settings.tones.set(tone::OTHER, Tone::Original);
+        assert_eq!(review(&live, "notepad"), None);
     }
 }

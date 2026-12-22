@@ -26,35 +26,28 @@ fn cloud_question_only_shares_matched_speech_and_checks_citations() -> Result<()
 fn checks_question_before_search_and_never_cites_notes_or_summary() -> Result<()> {
     let notes = "[00:01:00] Pessoa 1 · A construção acabou hoje.";
     for q in [" ", "a\0", "<|im_end|>", "<think>", &"é".repeat(1025)] {
-        assert!(ask(q, "", notes, "").is_err());
+        assert!(messages(q, "", notes, "").is_err());
     }
     for q in ["Quem falou da construção?", &"é".repeat(1024)] {
-        let answer = ask(q, "", notes, notes)?;
-        assert_eq!(answer.text, NO_EVIDENCE);
-        assert!(answer.sources.is_empty());
+        assert!(messages(q, "", notes, notes)?.0.is_empty());
     }
     Ok(())
 }
 
-use serde_json::{Value, json};
-
-fn reply(text: &str, refs: Value) -> Value {
-    json!({
-        "model":"qwen3:4b", "done":true, "done_reason":"stop",
-        "message":{"role":"assistant","content":json!({"resposta":text,"usadas":refs}).to_string()}
-    })
+fn reply(text: &str, refs: Value) -> String {
+    json!({"resposta":text,"usadas":refs}).to_string()
 }
 
 #[test]
 fn maps_only_verified_citations_to_original_lines() -> Result<()> {
     let lines = [5, 14, 35, 40, 55, 66, 70, 92, 99];
-    let answer = parse(
+    let answer = parse_content(
         &reply(&"á".repeat(4096), json!([9, 1, 3, 5, 2, 8, 7, 4])),
         &lines,
     )?;
     assert_eq!(answer.sources, [99, 5, 35, 55, 14, 92, 70, 40]);
     assert_eq!(answer.text.len(), 8192);
-    let unsupported = parse(&reply("Sem fonte", json!([])), &lines)?;
+    let unsupported = parse_content(&reply("Sem fonte", json!([])), &lines)?;
     assert_eq!(unsupported.text, NO_EVIDENCE);
     assert!(unsupported.sources.is_empty());
     for refs in [
@@ -66,14 +59,11 @@ fn maps_only_verified_citations_to_original_lines() -> Result<()> {
         json!(["1"]),
         json!([1, 2, 3, 4, 5, 6, 7, 8, 9]),
     ] {
-        assert!(parse(&reply("Resposta", refs), &lines).is_err());
+        assert!(parse_content(&reply("Resposta", refs), &lines).is_err());
     }
     for text in ["", "<think>", "[9]", "a\0", &"é".repeat(4097)] {
-        assert!(parse(&reply(text, json!([1])), &lines).is_err());
+        assert!(parse_content(&reply(text, json!([1])), &lines).is_err());
     }
-    let mut bad = reply("Resposta", json!([1]));
-    bad["message"]["tool_calls"] = json!([{}]);
-    assert!(parse(&bad, &lines).is_err());
     Ok(())
 }
 
@@ -93,13 +83,13 @@ fn searches_the_whole_meeting_and_numbers_only_timed_speech() -> Result<()> {
         meeting(),
         notes_bad = "sem horário · construção"
     );
-    let (lines, request) = request(
+    let (lines, pair) = messages(
         "O que foi decidido sobre a CONSTRUCAO e qual o prazo?",
         &transcript,
         notes,
         "janeiro",
     )?;
-    let payload = request["messages"][1]["content"].as_str().unwrap();
+    let payload = pair[1]["content"].as_str().unwrap();
     assert!(payload.contains("Aprovamos a construção"));
     assert!(payload.contains("Júlia") && payload.contains("sexta-feira"));
     assert!(!payload.contains("abril") && !payload.contains("janeiro"));
@@ -124,17 +114,17 @@ fn prioritizes_decisions_deadlines_and_nearby_answers_over_repeated_terms() -> R
         ("O que a pessoa 2 disse?", 451),
         ("Qual o prazo?", 452),
     ] {
-        let (lines, request) = request(q, &transcript, "", "")?;
+        let (lines, pair) = messages(q, &transcript, "", "")?;
         assert!(lines.contains(&needed), "{q}");
-        assert!(request["messages"][1]["content"].as_str().unwrap().len() <= 13_000);
+        assert!(pair[1]["content"].as_str().unwrap().len() <= 13_000);
     }
-    let answer = ask(
+    let (lines, _) = messages(
         "Qual o prazo do foguete?",
         &transcript,
         "foguete",
         "foguete",
     )?;
-    assert_eq!(answer.text, NO_EVIDENCE);
+    assert!(lines.is_empty());
     Ok(())
 }
 
@@ -147,44 +137,10 @@ fn retains_the_matching_passage_without_overflowing_the_context() -> Result<()> 
         "pausa ".repeat(1600),
         repeated.repeat(40)
     );
-    let (lines, request) = request("O que disseram da ponte?", &transcript, "", "iluminação")?;
+    let (lines, pair) = messages("O que disseram da ponte?", &transcript, "", "iluminação")?;
     assert!(lines.contains(&23));
-    let payload = request["messages"][1]["content"].as_str().unwrap();
+    let payload = pair[1]["content"].as_str().unwrap();
     assert!(payload.contains("iluminação"));
     assert!(payload.len() <= 13_000);
-    Ok(())
-}
-
-#[test]
-#[ignore = "requer o Qwen3 4B instalado no perfil local"]
-fn installed_model_cites_distant_speech_and_abstains_on_missing_facts() -> Result<()> {
-    use crate::history::fold;
-    let transcript = meeting();
-    let answer = ask(
-        "O que foi decidido sobre a construção e qual o prazo?",
-        &transcript,
-        "",
-        "",
-    )?;
-    assert!(fold(&answer.text).contains("ponte"));
-    assert!(fold(&answer.text).contains("sexta"));
-    assert_eq!(answer.sources.len(), 2);
-    assert!(answer.sources.contains(&0) && answer.sources.contains(&302));
-    let who = ask(
-        "Quem disse que a construção deve terminar na sexta-feira?",
-        &transcript,
-        "",
-        "",
-    )?;
-    assert!(fold(&who.text).contains("julia"));
-    assert_eq!(who.sources, [302]);
-    let absent = ask(
-        "Quanto custou a construção?",
-        &transcript,
-        "Custou mil reais.",
-        "O custo foi de mil reais.",
-    )?;
-    assert_eq!(absent.text, NO_EVIDENCE);
-    assert!(absent.sources.is_empty());
     Ok(())
 }

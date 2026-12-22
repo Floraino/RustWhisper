@@ -67,20 +67,18 @@ fn search(
 fn prepare(
     question: &str,
     filter: Filter,
-    provider: Option<Route>,
     previous: &[Source],
     cancel: &AtomicBool,
 ) -> Result<Outcome> {
     let db = notes::database()?;
     let sources = search(&db, question, filter, previous)?;
     ensure!(!cancel.load(Ordering::Relaxed), "Pergunta cancelada.");
-    Ok(match decide(question, sources, provider)? {
+    Ok(match decide(question, sources, Route::selected()?)? {
         Decision::Empty => Outcome::Done(Answer {
             text: NO_EVIDENCE.into(),
             sources: vec![],
         }),
         Decision::Review(preview) => Outcome::Review(preview),
-        Decision::Local(sources) => Outcome::Done(ai::local(question, &sources)?),
     })
 }
 
@@ -111,7 +109,7 @@ impl Chat {
         }
         let preview = self.preview.take();
         if let Some(p) = &preview
-            && (p.question != question || Some(p.provider) != self.service)
+            && p.question != question
         {
             self.problem = Some("A pergunta mudou. Confira a prévia novamente.".into());
             return;
@@ -119,7 +117,6 @@ impl Chat {
         let (tx, output) = mpsc::channel();
         let cancelled = Cancel::default();
         let flag = cancelled.0.clone();
-        let provider = self.service;
         let filter = self.filter;
         let previous = self
             .turns
@@ -137,7 +134,7 @@ impl Chat {
         std::thread::spawn(move || {
             let result = match preview {
                 Some(p) => confirmed(p, &flag),
-                None => prepare(&question, filter, provider, &previous, &flag),
+                None => prepare(&question, filter, &previous, &flag),
             };
             let _ = tx.send(result);
             ctx.request_repaint();
@@ -193,7 +190,6 @@ impl Chat {
 fn cloud_cannot_skip_review_or_use_an_edited_preview() {
     let mut chat = Chat {
         draft: "Pergunta?".into(),
-        service: Some(Route::GroqFree),
         ..Default::default()
     };
     let ctx = egui::Context::default();

@@ -168,17 +168,10 @@ impl Review {
         Ok(())
     }
 
-    pub(super) fn chat(
-        &mut self,
-        ui: &mut Ui,
-        db: &History,
-        ready: bool,
-        local: bool,
-    ) -> Result<()> {
+    pub(super) fn chat(&mut self, ui: &mut Ui, db: &History, ready: bool) -> Result<()> {
         let r = self.record.as_ref().unwrap();
         let id = r.note.id;
         let rows: Vec<_> = r.note.transcript.lines().collect();
-        let mut ask = false;
         let mut cloud = false;
         let question_id = egui::Id::new(("meeting-question", id));
         let frame = card(ui).inner_margin(16);
@@ -188,8 +181,6 @@ impl Review {
             ui.label(
                 RichText::new(if rows.is_empty() {
                     "Não há falas para consultar."
-                } else if !local {
-                    "O Qwen local está indisponível. A nuvem exige confirmação."
                 } else {
                     "A resposta usa as falas da reunião. Clique em um horário para ver o original."
                 })
@@ -209,16 +200,10 @@ impl Review {
                 let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
                 ui.horizontal_wrapped(|ui| {
                     let valid = !self.question.trim().is_empty();
-                    ask = ui
-                        .add_enabled(
-                            local && valid,
-                            egui::Button::new("Perguntar no dispositivo"),
-                        )
-                        .clicked()
-                        || (enter && local && valid);
                     cloud = ui
                         .add_enabled(valid, egui::Button::new("Perguntar na nuvem…"))
-                        .clicked();
+                        .clicked()
+                        || (enter && valid);
                 });
             });
         });
@@ -280,9 +265,6 @@ impl Review {
         }
         if let Some(index) = jump {
             self.jump(index);
-        }
-        if ask {
-            self.launch(ui.ctx(), true, None);
         }
         Ok(())
     }
