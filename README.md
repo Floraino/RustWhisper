@@ -1,52 +1,56 @@
 # RustWhisper
 
-Ditado por voz em português para o Windows. Você aperta um atalho, fala, e o texto aparece no aplicativo em que está escrevendo. O reconhecimento da voz roda no seu computador, sem conta e sem mensalidade.
+Global voice transcription for Windows. Press a shortcut in any app, speak, and the text appears where you are typing. Speech recognition runs on your own computer, with no account and no subscription.
 
-**[Baixar para Windows](https://github.com/Floraino/RustWhisper/releases/latest)** · [Guia de uso](docs/GUIA.md) · [Versão para Mac](MACOS.md)
+**[Download for Windows](https://github.com/Floraino/RustWhisper/releases/latest)** · [Português](README.pt-BR.md) · [User guide (Portuguese)](docs/GUIA.md) · [Mac version (Portuguese)](MACOS.md)
 
-## O que ele faz
+> **Language:** RustWhisper currently transcribes Brazilian Portuguese, and its interface is in Portuguese. "Global" means it works across the whole system, not that it recognizes every language.
 
-- **Ditado em qualquer aplicativo.** Atalho global para alternar ou segurar, bolinha flutuante com prévia ao vivo e revisão antes de colar. Se você troca de janela, o texto não é inserido no lugar errado.
-- **Dicionário e atalhos de voz.** Ensine nomes, corrija trocas frequentes e insira textos prontos, com data e hora.
-- **Histórico e estatísticas.** Busca sem depender de acentos, palavras ditadas, velocidade, calendário e tempo economizado estimado.
-- **Notas.** Pastas, Markdown, tarefas e ditado direto no editor.
-- **Arquivos e links.** Transcreve áudio, vídeo, links diretos e vídeos públicos do YouTube, com horários.
-- **Reuniões.** Grava o microfone e o som do computador depois da sua confirmação, transcreve durante a chamada e separa as vozes.
-- **Tom por aplicativo.** Texto formal no e-mail, casual no WhatsApp e sem alteração no editor de código.
-- **Resumos e chat com fontes.** Pergunte sobre suas notas, ditados e reuniões e veja de onde veio a resposta.
-- **Backup com senha.** Leve seus dados para outro computador.
+## Features
 
-Tom, resumos e chat usam IA pela internet. Começam desligados e precisam de uma chave sua da Groq, OpenAI ou OpenRouter. Todo o resto funciona sem chave.
+- **Global transcription.** One system-wide shortcut, in toggle or hold mode. A floating bubble shows a live preview, and you can review the text before pasting. If you switch windows, the text is not inserted in the wrong place.
+- **Dictionary and voice snippets.** Teach it names, fix frequent mistakes and insert ready-made text with the date and time.
+- **History and statistics.** Accent-insensitive search, words dictated, speed, calendar and estimated time saved.
+- **Notes.** Folders, Markdown, tasks and dictation right in the editor.
+- **Files and links.** Transcribes audio, video, direct links and public YouTube videos, with timestamps.
+- **Meetings.** Records your microphone and computer audio after you confirm, transcribes during the call and separates speakers.
+- **Tone per app.** Formal in email, casual in WhatsApp, untouched in code editors.
+- **Summaries and chat with sources.** Ask about your notes, dictations and meetings, and see where each answer came from.
+- **Password-protected backup.** Move your data to another computer.
 
-## Privacidade
+Tone, summaries and chat use online AI. They are off by default and need your own Groq, OpenAI or OpenRouter key. Everything else works without a key.
 
-- O áudio e os textos ficam no computador por padrão. Nada é enviado sem você ativar e autorizar.
-- O RustWhisper não tem servidor próprio nem conta. As chaves ficam no cofre do sistema.
-- O microfone só liga por ação sua. Para sugerir uma reunião, o aplicativo observa se outro programa está usando o microfone, sem ouvir o som.
+Some apps, such as games and programs running as administrator, may not accept inserted text. You can always copy it instead.
 
-## Requisitos
+## Privacy
 
-| | Windows 10 ou 11 de 64 bits | Placa NVIDIA |
+- Audio and text stay on your computer by default. Nothing is sent unless you turn it on and authorize it.
+- RustWhisper has no server and no accounts. Keys are stored in the system credential vault.
+- The microphone only turns on when you act. To suggest recording a meeting, the app checks whether another program is using the microphone, without listening.
+
+## Requirements
+
+| | 64-bit Windows 10 or 11 | NVIDIA graphics card |
 |---|---|---|
-| Ditado com Nemotron | Sim | Não precisa |
-| Reuniões, arquivos e links com Whisper | Sim | Necessária |
+| Dictation with Nemotron | Required | Not needed |
+| Meetings, files and links with Whisper | Required | Required |
 
-Num PC com RTX 5060 Ti, o aplicativo usou 57 MB de RAM, o Nemotron 169 MB e o Whisper 299 MB. Sem placa de vídeo, o consumo de RAM é maior e ainda não foi medido.
+On a PC with an RTX 5060 Ti, the app used 57 MB of RAM, Nemotron 169 MB and Whisper 299 MB. Without a graphics card, RAM use is higher and has not been measured yet.
 
-## Instalar no Windows
+## Install on Windows
 
-1. Baixe `RustWhisper-Setup-0.16.0.exe` na [página de versões](https://github.com/Floraino/RustWhisper/releases/latest) e abra. Não precisa de administrador.
-2. O arquivo ainda não tem assinatura digital. Se o Windows mostrar um aviso, confira se o SHA-256 é igual ao da página de versões e escolha **Mais informações → Executar assim mesmo**.
-3. Escolha os componentes. O ditado baixa cerca de 560 MB. O Whisper baixa mais 1,3 GB e só aparece com placa NVIDIA.
-4. Coloque o cursor num campo de texto, use **Ctrl + Alt + F9**, fale e use o atalho de novo.
+1. Download `RustWhisper-Setup-0.16.0.exe` from the [releases page](https://github.com/Floraino/RustWhisper/releases/latest) and open it. No administrator rights needed.
+2. The installer is not digitally signed yet. If Windows shows a warning, check that the SHA-256 matches the one on the releases page, then choose **More info → Run anyway**.
+3. Choose the components. Dictation downloads about 560 MB. Whisper downloads another 1.3 GB and is only offered with an NVIDIA card.
+4. Place the cursor in a text field, press **Ctrl + Alt + F9**, speak, and press it again.
 
-Para atualizar, saia do aplicativo pela bandeja e abra o instalador novo. Seus dados são mantidos. Desinstalar remove o programa e os modelos, mas deixa histórico, notas e backups em `%LOCALAPPDATA%\RustWhisper`. As chaves continuam no cofre do sistema.
+To update, exit the app from the tray and open the new installer. Your data is kept. Uninstalling removes the program and models but leaves your history, notes and backups in `%LOCALAPPDATA%\RustWhisper`. Keys stay in the credential vault.
 
-A versão para Mac com Apple Silicon está no código e ainda não foi testada num aparelho. Veja [MACOS.md](MACOS.md).
+The Apple Silicon Mac version is available as source code and has not been tested on a real device yet. See [MACOS.md](MACOS.md).
 
-## Compilar
+## Build
 
-Requer Rust, Visual Studio Build Tools 2022, CMake e Python 3.
+Requires Rust, Visual Studio Build Tools 2022, CMake and Python 3.
 
 ```powershell
 $env:CARGO_TARGET_DIR = "$env:LOCALAPPDATA\RustWhisper\target"
@@ -54,8 +58,8 @@ cargo test
 cargo build --release
 ```
 
-Para gerar o instalador, instale também o Inno Setup 6.7.3, prepare os motores com os scripts de `scripts` e execute `scripts/build_installer.ps1`. O [escopo](docs/ESCOPO.md) e as [decisões](docs/decisions) explicam como o projeto foi construído.
+To build the installer, also install Inno Setup 6.7.3, prepare the engines with the scripts in `scripts` and run `scripts/build_installer.ps1`. The [scope](docs/ESCOPO.md) and [decision records](docs/decisions), in Portuguese, explain how the project was built.
 
-## Licença e créditos
+## License and credits
 
-Código sob a [licença MIT](LICENSE). A interface é adaptada do [OpenWhispr](https://github.com/OpenWhispr/openwhispr), também MIT. O reconhecimento usa [whisper.cpp](https://github.com/ggml-org/whisper.cpp), [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) e o modelo Nemotron da NVIDIA. A lista completa está em [TERCEIROS.txt](installer/TERCEIROS.txt).
+Released under the [MIT license](LICENSE). The interface is adapted from [OpenWhispr](https://github.com/OpenWhispr/openwhispr), also MIT. Recognition uses [whisper.cpp](https://github.com/ggml-org/whisper.cpp), [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) and NVIDIA's Nemotron model. The full list is in [TERCEIROS.txt](installer/TERCEIROS.txt).

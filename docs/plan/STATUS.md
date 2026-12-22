@@ -25,6 +25,7 @@
 
 ## Log
 
+- 2026-12-22 — README e versão 0.16.0 do GitHub em inglês, com a transcrição descrita como global no sistema. A apresentação em português fica em README.pt-BR.md.
 - 2026-12-22 — Projeto preparado para o GitHub a pedido de Pedro, com apresentação no README, [guia de uso](../GUIA.md) separado e instalador 0.16.0 como versão pública.
 - 2026-12-21 — Instalador do Windows criado com licença MIT. Downloads reais, atualização, reparo e desinstalação passaram em pasta isolada. Medida a RAM dos motores, 169 MiB no Nemotron e 299 MiB no Whisper. [Verificação](20-instalador/REVIEW.md).
 

@@ -1,6 +1,6 @@
 # Guia de uso
 
-Voltar para a [apresentação](../README.md).
+Voltar para a [apresentação](../README.pt-BR.md).
 
 ## Primeiro teste
 
