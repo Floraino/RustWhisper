@@ -7,7 +7,7 @@
 | 3. Sem alteração não chama a API | Atendido no código e em testes da decisão de envio. Destino ilegível ou foco que mudou também não envia. |
 | 4. Só texto e tom no pedido | Atendido. Um teste confere o conteúdo exato do pedido. |
 | 5. Conferência da resposta | Atendido para os itens listados, com limites abaixo. |
-| 6. Qwen e Ollama retirados | Atendido no código, nas telas, nos instaladores e nos guias. Os arquivos continuam no disco até o teste de Pedro. |
+| 6. Qwen e Ollama retirados | Atendido no código, nas telas, nos instaladores e nos guias. Os arquivos foram apagados depois do teste de Pedro. |
 | 7. Preferência antiga não autoriza envio | Atendido. A coluna antiga deixou de ser lida. |
 | 8. Vozes e YouTube | Atendido. Passaram o teste com duas vozes sintéticas e o download público. |
 
@@ -27,4 +27,4 @@ O Codex parou por falta de créditos antes de concluir. Deixou só a indicação
 - Instalação. Versão 0.16.0 no caminho habitual, SHA-256 `EFF3F46E92DBD1D45E5672FD39D3114ECDCDADE10BC8A5CCFE35AB17FA501A65`. A 0.15.0 ficou preservada com o SHA-256 conferido.
 - Mac. O Clippy cruzado para Apple Silicon passou no código Rust. O Objective-C novo só foi lido, sem compilação. O ZIP `RustWhisper-Mac-0.16.0.zip` tem SHA-256 `31A613CD312C181416571C3064880A5FA9BB6CEC37839D7F0AFFEE22B747625A`. Os testes dos instaladores passaram após a extração.
 
-Pendentes: correção com um serviço real, microfone físico, colagem em cada aplicativo, tempo de resposta e execução no Mac.
+Pedro testou a versão no Windows e informou que funcionou, sem detalhar os aplicativos e o serviço usados. Pendente a execução no Mac.

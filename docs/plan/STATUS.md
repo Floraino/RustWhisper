@@ -20,9 +20,11 @@
 | [16 — Arquivos em Notas](16-arquivos/REVIEW.md) | Prévia 0.13.1 com cortes por pausa instalada no Windows | Checkpoint 15–16. [Testar escolher, arrastar e cancelar um arquivo](../../README.md#transcrever-arquivos-em-notas) |
 | [17 — Nemotron ao vivo](17-nemotron/REVIEW.md) | Prévia 0.14.0 instalada no Windows | Conferir prévia na bolinha, colagem e comparação com microfone físico. Código preparado para Mac com Whisper |
 | [18 — Links em Notas](18-links/REVIEW.md) | Prévia 0.15.0 instalada no Windows, sessão anterior preservada | Checkpoint 17–18. Sair pela bandeja e reabrir para testar ditado e [links em Notas](../../README.md#transcrever-links-em-notas) |
-| [19 — Tom por aplicativo](19-tom/REVIEW.md) | Prévia 0.16.0 instalada no Windows, IA de texto só por API | Pedro testa os [tons](../../README.md#tom-por-aplicativo) com um serviço próprio. Só depois apagar `ollama` e `ollama-models`, com nova confirmação |
+| [19 — Tom por aplicativo](19-tom/REVIEW.md) | Prévia 0.16.0 instalada no Windows, IA de texto só por API | Testada por Pedro no Windows e arquivos do Ollama apagados. Falta executar no Mac |
 
 ## Log
+
+- 2026-12-21 — Pedro testou a 0.16.0, informou que funcionou e autorizou a exclusão. Apagadas as pastas `ollama` e `ollama-models` do RustWhisper, só com Ollama e Qwen3 4B, e liberados 4,6 GB. As versões 0.15.0 e anteriores perdem a IA local de texto se forem abertas.
 
 - 2026-12-21 — Prévia 0.16.0 instalada com tom por aplicativo e sem o modelo local de texto. Passaram 392 testes Rust, incluindo motores, rede e mídia sintética. O Codex ficou sem créditos, e a revisão independente foi feita por outro agente. Pendentes serviço real, microfone físico e Mac. [Verificação](19-tom/REVIEW.md).
 
