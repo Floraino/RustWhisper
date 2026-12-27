@@ -34,7 +34,7 @@ Alguns editores, campos web da mesma janela, jogos e aplicativos com privilégio
 
 Em **Configurações → Voz → Idioma da fala**, escolha o idioma ou **Detectar automaticamente**. A opção começa em **Português (Brasil)** e vale para ditados, notas, arquivos, links, reuniões e perguntas por voz.
 
-- A troca vale a partir da próxima fala. Um arquivo em andamento termina no idioma em que começou. Numa reunião, os próximos trechos já usam o idioma novo.
+- A troca vale a partir da próxima fala. Um arquivo em andamento termina no idioma em que começou. Durante um ditado ou uma reunião a opção fica bloqueada. Encerre para trocar.
 - Na detecção automática, falas curtas e a prévia podem sair no idioma errado. Se acontecer, escolha o idioma.
 - A correção com tom só funciona em Português (Brasil). Nos outros idiomas, nenhum texto é enviado para revisão.
 - Os menus e as respostas da IA continuam em português. O idioma não entra no backup.

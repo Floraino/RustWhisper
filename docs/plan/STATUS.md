@@ -26,6 +26,7 @@
 
 ## Log
 
+- 2026-12-27 — Revisão independente das fases 20 e 21 pelo Codex. [Achados conferidos](20-instalador/REVIEW.md#revisão-independente), correções do instalador pendentes. Corrigida a informação de que o idioma podia mudar durante uma reunião.
 - 2026-12-22 — Versão 0.17.0 publicada no GitHub a pedido de Pedro.
 
 - 2026-12-22 — Idioma da fala com 23 idiomas e detecção automática nos dois motores. Português e inglês testados com voz sintética. Tom por aplicativo segue só em português do Brasil. [Verificação](21-idiomas/REVIEW.md).
