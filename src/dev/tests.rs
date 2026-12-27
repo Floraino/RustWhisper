@@ -63,7 +63,8 @@ fn informal_descriptions_become_exact_terms() {
     );
     let (terms, ideas) = recognize("", "Quero uma melhoria no UI/UX");
     assert!(terms.is_empty());
-    assert_eq!(ideas.len(), base::GENERAL_IDEAS.len());
+    assert_eq!(ideas[..5], *base::GENERAL_IDEAS);
+    assert_eq!(ideas[5], DONE);
 }
 
 #[test]
@@ -144,4 +145,64 @@ fn the_prompt_is_one_line_and_only_has_checked_suggestions() {
         compose(" Crie um modal ", std::iter::empty()),
         "Crie um modal"
     );
+}
+
+#[test]
+fn the_thousand_words_are_unique_and_every_example_uses_its_word() {
+    let base = &words::BASE;
+    assert_eq!(base.words.len(), 1000);
+    assert_eq!(base.categories.len(), 10);
+    let names: std::collections::HashSet<_> = base.words.iter().map(|w| w.name).collect();
+    assert_eq!(names.len(), 1000);
+    assert!(base.categories.iter().all(|(_, tip)| !tip.is_empty()));
+    for word in &base.words {
+        assert!(
+            words::said(word.example)
+                .iter()
+                .any(|w| w.name == word.name),
+            "{}: {}",
+            word.name,
+            word.example
+        );
+    }
+}
+
+#[test]
+fn the_list_can_be_searched_and_filtered() {
+    assert_eq!(words::find("", None).len(), 1000);
+    assert_eq!(words::find("BOTAO", None)[0].name, "botão");
+    assert_eq!(words::find("crie", None)[0].name, "criar");
+    let interface = words::find("", Some(1));
+    assert!(!interface.is_empty() && interface.iter().all(|w| w.category == 1));
+    assert!(interface.is_sorted_by(|a, b| a.people >= b.people));
+    assert!(words::find("xyzxyz", None).is_empty());
+}
+
+#[test]
+fn vague_words_ask_for_criteria_and_changes_ask_for_a_check() {
+    let ideas = recognize("", "Deixa a tela de clientes mais bonita e moderna").1;
+    assert!(ideas.len() <= MAX_IDEAS);
+    assert!(
+        ideas
+            .iter()
+            .any(|i| i.contains("\"bonito\"") && i.contains("\"moderno\""))
+    );
+    assert!(ideas.iter().any(|i| i == DONE));
+    let ideas = recognize("", "Muda a cor do botão e testa no celular").1;
+    assert!(!ideas.iter().any(|i| i == DONE));
+    assert!(recognize("", "Escreve um poema sobre o mar").1.is_empty());
+}
+
+#[test]
+fn the_ai_gets_few_examples_and_is_told_not_to_copy_them() {
+    let sent = messages(
+        &"quero criar tela botão menu site bonito ".repeat(9),
+        &[],
+        &[],
+    );
+    let content: Value = serde_json::from_str(sent[1]["content"].as_str().unwrap()).unwrap();
+    let uses = content["usos"].as_array().unwrap();
+    assert!(!uses.is_empty() && uses.len() <= MAX_USES);
+    assert_eq!(uses[0]["palavra"], "bonito");
+    assert!(INSTRUCTION.contains("nunca copie"));
 }

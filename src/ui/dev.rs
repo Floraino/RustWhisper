@@ -1,6 +1,8 @@
 use super::*;
 use rustwhisper::cloud::{Provider, Route, chat};
-use rustwhisper::dev::{self, Config, PROGRAMS, Proposal};
+use rustwhisper::dev::{self, Config, PROGRAMS, Proposal, words};
+
+const PAGE: usize = 40;
 
 #[derive(Default)]
 pub(super) struct Form {
@@ -11,6 +13,11 @@ pub(super) struct Form {
     notice: String,
     route: Option<Route>,
     checked: Option<Instant>,
+    /// A lista de palavras ocupa o lugar das preferências enquanto está aberta.
+    pub(super) browsing: bool,
+    query: String,
+    category: Option<usize>,
+    shown: usize,
     id: u64,
     pub(super) request: String,
     pub(super) picks: Vec<(String, bool)>,
@@ -30,7 +37,15 @@ impl Form {
             }
         }
         self.notice.clear();
+        self.browsing = false;
         self.route = Route::selected().ok().flatten();
+    }
+
+    pub(super) fn browse(&mut self) {
+        self.browsing = true;
+        self.query.clear();
+        self.category = None;
+        self.shown = PAGE;
     }
 
     fn save(&mut self, config: Config) {
@@ -114,6 +129,7 @@ impl Panel {
         };
         ui.add_space(12.);
         let mut adjust = false;
+        let mut browse = false;
         preferences::group(ui, "Modo Dev", |ui| {
             if preferences::toggle(ui, "dev-home", "Modo Dev", config.enabled) {
                 self.dev.save(Config {
@@ -122,12 +138,16 @@ impl Panel {
                 });
             }
             adjust = ui.button("Ajustar").clicked();
+            browse = ui.button("Palavras").clicked();
         });
         if !self.dev.notice.is_empty() {
             ui.label(&self.dev.notice);
         }
-        if adjust {
+        if adjust || browse {
             self.open(Dialog::Settings);
+        }
+        if browse {
+            self.dev.browse();
         }
     }
 
@@ -139,7 +159,7 @@ impl Panel {
         ui.label(title("Modo Dev", 15.));
         preferences::hint(
             ui,
-            "Transforma o que você fala num pedido melhor de front-end e UI/UX. Você confere antes de usar. Vale nos programas marcados.",
+            "Transforma o que você fala num pedido melhor para a IA. Você confere antes de usar. Vale nos programas marcados.",
         );
         if self
             .dev
@@ -180,6 +200,10 @@ impl Panel {
         }
         if config != before {
             self.dev.save(config);
+        }
+        ui.add_space(10.);
+        if ui.button("Ver as mil palavras e exemplos").clicked() {
+            self.dev.browse();
         }
         ui.add_space(10.);
         let label = ui.label(title("Minhas palavras", 14.));
@@ -242,6 +266,76 @@ impl Panel {
             self.send(Action::Cancel);
         }
     }
+}
+
+pub(super) fn browse(ui: &mut Ui, form: &mut Form) {
+    let base = &words::BASE;
+    if ui.button("Voltar às preferências").clicked() {
+        form.browsing = false;
+    }
+    ui.add_space(6.);
+    ui.label(title("Mil palavras para pedir melhor", 16.));
+    let label = ui.label("Pesquisar");
+    let search = ui
+        .add(
+            egui::TextEdit::singleline(&mut form.query)
+                .hint_text("Palavra ou assunto")
+                .margin(Margin::symmetric(12, 8))
+                .char_limit(80)
+                .desired_width(f32::INFINITY),
+        )
+        .labelled_by(label.id);
+    let before = form.category;
+    ui.horizontal_wrapped(|ui| {
+        let names = base.categories.iter().map(|(name, _)| *name);
+        for (value, name) in std::iter::once((None, "Todas"))
+            .chain(names.enumerate().map(|(i, name)| (Some(i), name)))
+        {
+            // O fundo da opção escolhida é azul nos dois temas.
+            let mut text = RichText::new(name);
+            if form.category == value {
+                text = text.color(Color32::WHITE);
+            }
+            ui.selectable_value(&mut form.category, value, text);
+        }
+    });
+    if search.changed() || before != form.category {
+        form.shown = PAGE;
+    }
+    let found = words::find(&form.query, form.category);
+    ui.add_space(4.);
+    preferences::hint(
+        ui,
+        &match found.len() {
+            0 => "Nenhuma palavra encontrada. Tente outro termo ou escolha Todas.".to_owned(),
+            1 => "1 palavra".to_owned(),
+            n => format!("{n} palavras"),
+        },
+    );
+    if let Some(i) = form.category {
+        ui.label(format!("Melhor uso: {}", base.categories[i].1));
+    }
+    ui.add_space(6.);
+    for word in found.iter().take(form.shown) {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(title(word.name, 15.));
+            preferences::hint(ui, base.categories[word.category].0);
+            preferences::hint(
+                ui,
+                &if word.people < 5 {
+                    "pouco frequente, escolhida pela utilidade".to_owned()
+                } else {
+                    format!("{} de {} pessoas", word.people, words::PEOPLE)
+                },
+            );
+        });
+        ui.label(word.example);
+        ui.add_space(8.);
+    }
+    if found.len() > form.shown && ui.button("Mostrar mais").clicked() {
+        form.shown += PAGE;
+    }
+    preferences::hint(ui, words::SOURCE);
 }
 
 pub(super) fn review(

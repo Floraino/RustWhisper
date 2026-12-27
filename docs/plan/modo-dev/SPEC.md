@@ -36,3 +36,14 @@ Transforma um pedido falado num prompt melhor para IA de programação. Decisõe
 - O título do navegador não prova o endereço. Uma página cujo nome seja só "Claude" ou "ChatGPT" também ativa o modo.
 - Vale para português do Brasil e para a detecção automática de idioma.
 - As palavras próprias ficam em `modo-dev.json`, fora do backup do aplicativo. O arquivo precisa ser copiado à parte.
+
+## Ampliação: mil palavras (0.18.2)
+
+Pedido de Pedro em 2026-12-27: pesquisar as mil palavras mais usadas em prompts e dar inteligência ao Modo Dev, com categorias, exemplos e pesquisa com filtro. [Pesquisa](../../research/23-palavras-em-prompts.md).
+
+1. Mil palavras únicas em dez categorias, cada uma com um exemplo que usa a própria palavra.
+2. A tela pesquisa por palavra ou assunto, sem diferenciar acentos, e filtra por categoria. Cada categoria traz a orientação de melhor uso.
+3. A IA recebe até 12 exemplos ligados às palavras ditas e a ordem de não copiar deles assunto, número ou requisito.
+4. O pedido começa pelo verbo da ação e segue contexto, limites e critério de pronto, só com o que foi dito.
+5. Palavra vaga de aparência ou desempenho gera a sugestão de definir um critério. Pedido de mudança sem menção a teste gera a sugestão de testar e contar o que mudou.
+6. O modo passa a atender pedidos em geral, não só front-end e UI/UX. As listas prontas de elementos continuam sendo de interface.

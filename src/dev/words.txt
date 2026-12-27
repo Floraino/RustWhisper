@@ -1,0 +1,1010 @@
+# Ações|Comece o pedido pelo verbo da ação. "Mude a cor" leva à mudança; "pode sugerir" leva só a sugestões.
+623|fazer, faça, faz, feito, fazendo, fazem|Faça o botão salvar funcionar também com Enter
+525|ter, tenha, tem, tendo|A página deve ter um único título principal
+522|poder, pode, podem, posso, podendo|O cliente pode cancelar até a véspera
+454|criar, crie, criem, cria, criam, crio, criando, criado, criada, criados, criadas, criaria|Crie uma página de contato com nome, e-mail e mensagem
+402|usar, use, usem, usa, usam, uso, usando, usado, usada, usados, usadas, usaria|Use os componentes que já existem no projeto
+343|dever, deve, devem, deveria, devo, devido|O campo deve aceitar só números
+338|falar, fale, falando, fala, falam, falo, falado, falada|Fale com o cliente em tom simples e direto
+296|querer, quero, quer, queria, querem, querendo|Quero que o relatório abra em menos de dois segundos
+257|precisar, preciso, precisa, precisam, precisaria|Preciso que a busca aceite nomes incompletos
+253|escrever, escreva, escrevam, escreve, escrevem, escrevo, escrevendo, escrevido, escrevida|Escreva os testes da função de desconto
+245|dizer, diga, diz, dizem, dizendo|Diga o que você não conseguiu testar
+234|explicar, explique, expliquem, explica, explicam, explico, explicando, explicado, explicada, explicados, explicadas, explicaria|Explique a causa do erro antes de corrigir
+209|seguir, siga, segue, seguem, seguindo, seguido, seguida|Siga o estilo dos arquivos vizinhos
+178|existir, existe, existem, exista|Avise se já existe um cliente com esse e-mail
+175|apresentar, apresente, apresentem, apresenta, apresentam, apresento, apresentando, apresentado, apresentada, apresentados, apresentadas, apresentaria|Apresente primeiro o resultado e depois os detalhes
+172|considerar, considere, considerem, considera, consideram, considero, considerando, considerado, considerada, considerados, consideradas, consideraria|Considere que a pessoa pode estar no celular
+170|dar, dando, dada, dadas, daria|Evite dar duas mensagens para o mesmo erro
+164|saber, saba, sabam, sabe, sabem, sabo, sabendo, sabido, sabida|Quero saber quais arquivos mudaram
+160|ficar, fique, fiquem, fica, ficam, fico, ficando, ficado, ficada, ficados, ficadas, ficaria|O menu deve ficar fixo no topo ao rolar
+159|contar, conte, contem, conta, contam, conto, contando, contado, contada, contados, contadas, contaria|Conte só os itens ativos
+152|descrever, descreva, descreve, descrevendo|Descreva o comportamento esperado em cada caso
+146|colocar, coloque, coloquem, coloca, colocam, coloco, colocando, colocado, colocada, colocados, colocadas, colocaria|Coloque o total à direita, em negrito
+145|gerar, gere, gerem, gera, geram, gero, gerando, gerado, gerada, gerados, geradas, geraria|Gere um relatório em CSV com data, cliente e valor
+145|passar, passe, passa, passam, passando, passado, passadas, passaria|Passe o identificador do pedido pela URL
+138|analisar, analise, analisem, analisa, analisam, analiso, analisando, analisado, analisada, analisados, analisadas, analisaria|Analise a tela de cadastro e liste 5 problemas por gravidade
+137|responder, responda, responde, respondendo|Responda em português, com frases curtas
+135|ver, veja, vejo, vendo, ve, vem|Quero ver o total antes de confirmar
+134|chamar, chame, chamem, chama, chamam, chamo, chamando, chamado, chamados, chamadas, chamaria|Chame a API uma vez por busca, não a cada tecla
+133|encontrar, encontre, encontrem, encontra, encontram, encontro, encontrando, encontrado, encontrada, encontrados, encontradas, encontraria|Encontre onde o preço é calculado
+132|ajudar, ajude, ajudem, ajudam, ajudo, ajudando, ajudado, ajudada, ajudados, ajudadas, ajudaria|Me ajude a descobrir por que o login falha
+132|começar, comece, comecem, começa, começam, começo, começando, começado, começada, começados, começadas, começaria|Comece pelo erro que impede a compra
+130|detalhar, detalhe, detalhem, detalha, detalham, detalho, detalhando, detalhada, detalhados, detalhadas, detalharia|Detalhe os passos para repetir o erro
+129|gostar, gostaria, gosto, gosta, gostam|Gosto do layout atual, mude só as cores
+127|levar, leva, levem, levam, levando, levado|O link deve levar ao produto certo
+122|deixar, deixe, deixem, deixa, deixam, deixo, deixando, deixado, deixada, deixados, deixadas, deixaria|Deixe o botão principal com mais destaque que os outros
+119|relacionar, relacione, relacionem, relaciona, relacionam, relaciono, relacionando, relacionado, relacionada, relacionados, relacionadas, relacionaria|Relacione cada pedido a um cliente
+116|definir, defina, definam, define, definem, defino, definindo, definido, definida|Defina as cores em um só lugar
+113|desenvolver, desenvolva, desenvolvam, desenvolve, desenvolvem, desenvolvo, desenvolvendo, desenvolvido, desenvolvida|Desenvolva primeiro a versão mínima que eu possa testar
+112|tornar, torne, torna, tornam, torno, tornando, tornado|Torne o texto do botão mais direto
+109|incluir, inclua, incluam, inclue, incluem, incluo, incluindo, incluido, incluida|Inclua um texto alternativo em cada imagem
+107|voltar, volte, voltem, volta, voltam, volto, voltando, voltado, voltada, voltados, voltadas, voltaria|Volte para a lista na mesma posição da rolagem
+105|representar, represente, representem, representa, representam, represento, representando, representado, representada, representados, representadas, representaria|Represente o crescimento em um gráfico de linha
+104|manter, mantenha, mantém, mantendo, mantido, mantida|Mantenha o endereço das páginas como está
+103|mostrar, mostre, mostrem, mostra, mostram, mostro, mostrando, mostrado, mostrada, mostrados, mostradas, mostraria|Mostre o erro ao lado do campo
+100|entrar, entrem, entra, entram, entro, entrando, entrado, entrados, entradas, entraria|Permita entrar com e-mail e senha
+99|receber, receba, recebam, recebe, recebem, recebo, recebendo, recebido, recebida|Receba o pagamento e atualize o pedido uma única vez
+98|acontecer, acontece, aconteceu, acontecem, acontecendo, acontecido|Diga o que acontece ao clicar duas vezes
+98|aumentar, aumente, aumentem, aumenta, aumentam, aumento, aumentando, aumentado, aumentada, aumentados, aumentadas, aumentaria|Aumente a área de toque para 44 px
+98|continuar, continue, continuem, continua, continuam, continuo, continuando, continuado, continuada, continuados, continuadas, continuaria|Continue de onde parou sem refazer o que está pronto
+97|ensinar, ensine, ensinem, ensina, ensinam, ensino, ensinando, ensinado, ensinada, ensinados, ensinadas, ensinaria|Ensine a usar a tela com um exemplo curto
+97|entender, entenda, entendam, entende, entendem, entendo, entendendo, entendido, entendida|Entenda o fluxo atual antes de alterar
+95|escolher, escolha, escolhe, escolhido, escolhida|Escolha a opção mais simples e diga o motivo
+95|fornecer, forneca, fornecam, fornece, fornecem, forneco, fornecendo, fornecido, fornecida|Forneça o código completo do arquivo alterado
+94|citar, cite, citando, citado, citados, citadas|Cite a fonte de cada número
+94|tratar, trate, tratem, trata, tratam, trato, tratando, tratado, tratada, tratados, tratadas, trataria|Trate a falta de internet com uma mensagem clara
+93|determinar, determine, determinem, determina, determinam, determino, determinando, determinado, determinada, determinados, determinadas, determinaria|Determine a causa antes de propor a correção
+92|melhorar, melhore, melhorem, melhora, melhoram, melhoro, melhorando, melhorado, melhorada, melhorados, melhoradas, melhoraria|Melhore a leitura da tabela aumentando o espaço entre linhas
+91|controlar, controle, controlem, controla, controlam, controlo, controlando, controlado, controlada, controlados, controladas, controlaria|Controle o acesso por perfil
+90|resumir, resuma, resume, resumida|Resuma as mudanças em até cinco linhas
+89|funcionar, funcione, funcionem, funciona, funcionam, funciono, funcionando, funcionado, funcionada, funcionados, funcionadas, funcionaria|Deve funcionar sem internet
+88|indicar, indique, indiquem, indica, indicam, indico, indicando, indicado, indicada, indicados, indicadas, indicaria|Indique o arquivo e a linha do problema
+88|permitir, permita, permite, permitam, permitem, permitindo|Permita desfazer a exclusão por 10 segundos
+87|pedir, peça, peço, pede, pedindo|Peça a senha de novo antes de trocar o e-mail
+82|aplicar, aplique, apliquem, aplica, aplicam, aplico, aplicando, aplicado, aplicada, aplicados, aplicadas, aplicaria|Aplique a mesma cor a todos os botões principais
+82|viver, morar, mora, moram, viva, vive, vivem, vivo|Pergunte a cidade em que a pessoa mora
+80|construir, construa, construção, construido, construida|Construa a tela a partir desta imagem
+78|comprar, compre, comprem, compram, compro, comprando, comprado, comprada, comprados, compradas, compraria|A pessoa deve comprar em no máximo três telas
+78|oferecer, ofereca, oferecam, oferece, oferecem, ofereco, oferecendo, oferecido, oferecida|Ofereça uma ação quando a lista estiver vazia
+77|sair, saia, sai, saindo, saido|Ao sair, apague a sessão deste aparelho
+76|elaborar, elabore, elaborem, elabora, elaboram, elaboro, elaborando, elaborado, elaborada, elaborados, elaboradas, elaboraria|Elabore um roteiro de teste com dez passos
+76|esperar, espere, esperem, espera, esperam, espero, esperando, esperado, esperada, esperados, esperadas, esperaria|Espere a resposta do servidor antes de fechar a janela
+76|garantir, garanta, garantam, garante, garantem, garanto, garantindo, garantido, garantida|Garanta que o pedido não seja gravado duas vezes
+73|ocorrer, ocorre, ocorra, ocorrem, ocorrido|Diga quando o erro ocorre e em qual tela
+72|identificar, identifique, identifiquem, identifica, identificam, identifico, identificando, identificado, identificada, identificados, identificadas, identificaria|Identifique qual consulta deixa a página lenta
+72|tentar, tente, tentando, tenta|Mostre um botão para tentar de novo
+71|adicionar, adicione, adicionem, adiciona, adicionam, adiciono, adicionando, adicionado, adicionada, adicionados, adicionadas, adicionaria|Adicione um filtro por data à lista de pedidos
+71|testar, teste, testem, testa, testam, testo, testando, testado, testada, testados, testadas, testaria|Teste com lista vazia, um item e mil itens
+69|mudar, mude, mudem, muda, mudam, mudo, mudando, mudado, mudada, mudados, mudadas, mudaria|Mude a ordem dos campos: nome, e-mail, telefone
+68|buscar, busque, busquem, buscam, busco, buscando, buscado, buscada, buscados, buscadas, buscaria|Busque por nome sem diferenciar acentos
+67|enviar, envie, enviem, envia, enviam, envio, enviando, enviado, enviada, enviados, enviadas, enviaria|Envie o formulário só quando todos os campos estiverem certos
+67|ganhar, ganhe, ganhem, ganha, ganham, ganho, ganhando, ganhado, ganhada, ganhados, ganhadas, ganharia|Explique o que a pessoa ganha com o plano pago
+66|perder, perda, perdam, perde, perdem, perdo, perdendo, perdido, perdida|A pessoa não pode perder o texto ao trocar de aba
+66|perguntar, pergunte, perguntem, perguntam, pergunto, perguntando, perguntado, perguntada, perguntados, perguntadas, perguntaria|Pergunte antes se faltar uma decisão minha
+65|aprender, aprenda, aprendam, aprende, aprendem, aprendo, aprendendo, aprendido, aprendida|Quero aprender: explique cada passo da solução
+64|ler, leia, lendo|Leia o arquivo de regras antes de começar
+64|olhar, olhe, olhem, olha, olham, olho, olhando, olhado, olhada, olhados, olhadas, olharia|Olhe como a tela de clientes faz e siga o padrão
+63|alcançar, alcance, alcancem, alcança, alcançam, alcanço, alcançando, alcançado, alcançada, alcançados, alcançadas, alcançaria|O botão deve ser fácil de alcançar com o polegar
+63|evitar, evite, evitem, evita, evitam, evito, evitando, evitado, evitada, evitados, evitadas, evitaria|Evite dependências novas
+63|organizar, organize, organizem, organiza, organizam, organizo, organizando, organizado, organizada, organizados, organizadas, organizaria|Organize os arquivos por funcionalidade
+62|alterar, altere, alterem, altera, alteram, altero, alterando, alterado, alterada, alterados, alteradas, alteraria|Altere só o cabeçalho e mantenha o resto
+61|destacar, destaque, destaquem, destaca, destacam, destaco, destacando, destacado, destacada, destacados, destacadas, destacaria|Destaque o plano recomendado com uma borda
+61|resolver, resolva, resolvam, resolve, resolvem, resolvo, resolvendo, resolvido, resolvida|Resolva a causa do erro, não só o sintoma
+60|procurar, procure, procurem, procura, procuram, procuro, procurando, procurado, procurada, procurados, procuradas, procuraria|Procure outros lugares com o mesmo erro
+59|iniciar, inicie, iniciem, inicia, iniciam, iniciando, iniciado, iniciada, iniciados, iniciadas, iniciaria|Inicie o contador só depois do primeiro clique
+59|interpretar, interprete, interpretem, interpreta, interpretam, interpreto, interpretando, interpretado, interpretada, interpretados, interpretadas, interpretaria|Interprete "amanhã" conforme o fuso do usuário
+59|obter, obtenha, obtem, obtido|Obtenha a cotação uma vez por hora
+59|reescrever, reescreva|Reescreva o título com até 60 caracteres
+56|completar, complete, completem, completa, completam, completando, completado, completada, completados, completadas, completaria|Complete os textos que faltam na página
+55|ligar, ligue, liguem, liga, ligam, ligo, ligando, ligado, ligada, ligados, ligadas, ligaria|Permita ligar e desligar os avisos
+54|baixar, baixe, baixem, baixa, baixam, baixando, baixado, baixada, baixados, baixadas, baixaria|Permita baixar a nota em PDF
+54|pensar, pense, pensa, penso, pensando|Pense nos casos em que a lista está vazia
+54|retornar, retorne, retornem, retorna, retornam, retorno, retornando, retornado, retornada, retornados, retornadas, retornaria|Retorne uma lista vazia quando não houver resultado
+53|atualizar, atualize, atualizem, atualiza, atualizam, atualizo, atualizando, atualizado, atualizada, atualizados, atualizadas, atualizaria|Atualize o total sem recarregar a página
+53|limitar, limite, limitem, limita, limitam, limito, limitando, limitado, limitada, limitados, limitadas, limitaria|Limite a descrição a 200 caracteres
+53|transformar, transforme, transformem, transforma, transformam, transformo, transformando, transformado, transformada, transformados, transformadas, transformaria|Transforme esta lista em uma tabela
+52|aparecer, apareca, aparecam, aparece, aparecem, apareco, aparecendo, aparecido, aparecida|O aviso deve aparecer por quatro segundos
+52|estudar, estude, estudem, estuda, estudam, estudando, estudado, estudada, estudados, estudadas, estudaria|Estude o código do login antes de sugerir mudanças
+51|dividir, divida, dividam, divide, dividem, divido, dividindo, dividido, dividida|Divida o trabalho em etapas que eu possa testar
+51|focar, foque, foquem, foca, focam, focando, focado, focada, focados, focadas, focaria|Foque só na tela de pagamento
+51|produzir, produza, produzam, produze, produzem, produzo, produzindo, produzido, produzida|Produza uma versão curta e uma longa do texto
+51|vender, vendam, vende, vendem, vendendo, vendido, vendida|A página precisa vender um só produto
+51|verificar, verifique, verifiquem, verifica, verificam, verifico, verificando, verificado, verificada, verificados, verificadas, verificaria|Verifique se o e-mail já existe antes de salvar
+50|estabelecer, estabeleca, estabelecam, estabelece, estabelecem, estabeleco, estabelecendo, estabelecido, estabelecida|Estabeleça um prazo para cada etapa
+50|informar, informe, informem, informa, informam, informo, informando, informado, informada, informados, informadas, informaria|Informe o motivo quando o envio falhar
+50|pegar, pegue, pega, pego, pegando|Pegue o endereço do cadastro do cliente
+50|promover, promova, promovam, promove, promovem, promovo, promovendo, promovido, promovida|Crie uma faixa para promover a oferta da semana
+49|abrir, abra, abram, abre, abrem, abro, abrindo, abrido, abrida|Abra os detalhes em um modal
+49|pagar, pague, paguem, paga, pagam, pago, pagando, pagado, pagada, pagados, pagadas, pagaria|Permita pagar com Pix e cartão
+49|publicar, publique, publiquem, publica, publicam, publicando, publicado, publicada, publicados, publicadas, publicaria|Não publique nada sem a minha aprovação
+49|sentir, sinta, sente, sentindo|A pessoa deve sentir que o pedido foi recebido
+49|traduzir, traduza|Traduza os textos da tela e mantenha as variáveis
+48|compartilhar, compartilhe, compartilhem, compartilha, compartilham, compartilho, compartilhando, compartilhado, compartilhada, compartilhados, compartilhadas, compartilharia|Permita compartilhar o link da lista
+48|imaginar, imagine, imagina, imaginaria|Imagine um cliente que nunca usou o sistema
+48|listar, liste, listem, listam, listo, listando, listado, listada, listados, listadas, listaria|Liste os arquivos que você vai alterar
+46|acessar, acesse, acessem, acessa, acessam, acessando, acessado, acessada, acessados, acessadas, acessaria|Só administradores podem acessar esta página
+46|associar, associe, associem, associa, associam, associo, associando, associado, associada, associados, associadas, associaria|Associe o cupom a uma única compra
+46|avaliar, avalie, avaliem, avalia, avaliam, avalio, avaliando, avaliado, avaliada, avaliados, avaliadas, avaliaria|Avalie o risco de cada mudança
+45|ativar, ative, ativem, ativa, ativam, ativo, ativando, ativado, ativada, ativados, ativadas, ativaria|Ative o modo escuro conforme o sistema
+45|lembrar, lembre, lembra, lembro, lembrando|Lembre a última aba aberta
+45|trocar, troque, troca|Troque o ícone de lixeira por texto e ícone
+44|calcular, calcule, calculem, calcula, calculam, calculando, calculado, calculada, calculados, calculadas, calcularia|Calcule o frete por peso e distância
+44|sugerir, sugira, sugere, sugerido|Sugira três nomes e recomende um
+43|demonstrar, demonstre, demonstrem, demonstra, demonstram, demonstro, demonstrando, demonstrado, demonstrada, demonstrados, demonstradas, demonstraria|Demonstre o uso com dados fictícios
+43|medir, meça, mede, medo|Meça o tempo de abertura antes e depois
+43|tirar, tire, tirem, tira, tiram, tiro, tirando, tirado, tirada, tirados, tiradas, tiraria|Tire a sombra dos cartões
+42|criticar, critique, critiquem, critica, criticam, critico, criticando, criticado, criticada, criticados, criticadas, criticaria|Critique este layout como alguém que o vê pela primeira vez
+42|inserir, insira, insere, inserido|Insira os dados de exemplo só no ambiente de teste
+42|juntar, junte, juntem, junta, juntam, junto, juntando, juntado, juntada, juntados, juntadas, juntaria|Junte as duas funções que fazem a mesma coisa
+42|separar, separe, separem, separa, separam, separo, separando, separado, separada, separados, separadas, separaria|Separe o cálculo do acesso ao banco
+41|avançar, avance, avancem, avança, avançam, avanço, avançando, avançada, avançados, avançadas, avançaria|Avance para a próxima etapa só com os dados válidos
+41|executar, execute, executem, executa, executam, executo, executando, executado, executada, executados, executadas, executaria|Execute os testes e mostre a saída
+41|integrar, integre, integrem, integra, integram, integro, integrando, integrado, integrada, integrados, integradas, integraria|Integre o pagamento em modo de teste primeiro
+40|explorar, explore, explorem, explora, exploram, exploro, explorando, explorado, explorada, explorados, exploradas, exploraria|Explore duas direções visuais bem diferentes
+40|servir, serve, servem|Diga para que serve cada campo
+39|especificar, especifique, especifiquem, especifica, especificam, especificando, especificado, especificada, especificados, especificadas, especificaria|Especifique o tamanho máximo do arquivo
+39|guardar, guarde, guardem, guarda, guardam, guardo, guardando, guardado, guardada, guardados, guardadas, guardaria|Guarde a preferência de tema no navegador
+39|implementar, implemente, implementem, implementa, implementam, implemento, implementando, implementado, implementada, implementados, implementadas, implementaria|Implemente o login com Google seguindo o padrão atual
+39|reduzir, reduza, reduzam, reduze, reduzem, reduzo, reduzindo, reduzido, reduzida|Reduza o tamanho das imagens sem perda visível
+39|trazer, traza, trazam, traze, trazem, trazo, trazendo, trazido, trazida|A busca deve trazer primeiro os nomes exatos
+38|corrigir, corrija, corrige, corrigindo, corrigido|Corrija o total do carrinho, que ignora o frete
+37|fechar, feche, fechem, fecha, fecham, fecho, fechando, fechado, fechada, fechados, fechadas, fecharia|Feche o menu com Esc e com clique fora
+37|substituir, substitua, substituam, substitue, substituem, substituo, substituindo, substituido, substituida|Substitua a biblioteca antiga sem mudar as telas
+36|classificar, classifique, classifiquem, classifica, classificam, classifico, classificando, classificado, classificada, classificados, classificadas, classificaria|Classifique as mensagens em dúvida, elogio ou reclamação
+36|participar, participe, participem, participa, participam, participo, participando, participado, participada, participados, participadas, participaria|Mostre quem pode participar da reunião
+36|terminar, termine, terminem, termina, terminam, termino, terminando, terminado, terminada, terminados, terminadas, terminaria|Termine esta etapa antes de abrir outra
+35|parar, pare, parem, param, paro, parando, parado, parada, parados, paradas, pararia|Pare e me pergunte antes de apagar dados
+34|importar, importe, importem, importa, importam, importo, importando, importado, importada, importados, importadas, importaria|Importe o CSV e mostre as linhas recusadas
+33|exibir, exiba, exibam, exibe, exibem, exibo, exibindo, exibido, exibida|Exiba até 10 resultados por página
+33|instalar, instale, instalem, instala, instalam, instalo, instalando, instalado, instalada, instalados, instaladas, instalaria|Explique como instalar no Windows em três passos
+33|recomendar, recomende, recomendem, recomenda, recomendam, recomendo, recomendando, recomendado, recomendada, recomendados, recomendadas, recomendaria|Recomende uma opção e diga por quê
+32|combinar, combine, combinem, combina, combinam, combino, combinando, combinado, combinada, combinados, combinadas, combinaria|Combine os filtros de cidade e preço
+32|comparar, compare, comparem, compara, comparam, comparo, comparando, comparado, comparada, comparados, comparadas, compararia|Compare as duas soluções em custo, prazo e risco
+32|selecionar, selecione, selecionem, seleciona, selecionam, seleciono, selecionando, selecionado, selecionada, selecionados, selecionadas, selecionaria|Permita selecionar vários itens com Shift
+31|estruturar, estruture, estruturem, estruturam, estruturo, estruturando, estruturado, estruturada, estruturados, estruturadas, estruturaria|Estruture a resposta em causa, correção e teste
+31|refazer, refaça, refaz, refeito|Refaça só o cabeçalho e mantenha o conteúdo
+30|adaptar, adapte, adaptem, adapta, adaptam, adapto, adaptando, adaptado, adaptada, adaptados, adaptadas, adaptaria|Adapte a tabela para telas pequenas
+30|pesquisar, pesquise, pesquisem, pesquisam, pesquiso, pesquisando, pesquisado, pesquisada, pesquisados, pesquisadas, pesquisaria|Pesquise três opções e compare preço e limites
+29|conectar, conecte, conectem, conecta, conectam, conecto, conectando, conectado, conectada, conectados, conectadas, conectaria|Conecte a tela à API que já existe
+29|decidir, decida, decidam, decide, decidem, decido, decidindo, decidido, decidida|Decida os detalhes pequenos e pergunte sobre cobrança
+29|virar, vire, virem, vira, viram, viro, virando, virado, virada, virados, viradas, viraria|A lista deve virar cartões no celular
+28|mover, mova, movam, move, movem, movo, movendo, movido, movida|Mova o botão de ajuda para o rodapé
+28|planejar, planeje, planejem, planeja, planejam, planejo, planejando, planejado, planejada, planejados, planejadas, planejaria|Planeje a migração sem parar o site
+28|preencher, preencha, preencham, preenche, preenchem, preencho, preenchendo, preenchido, preenchida|Preencha a cidade a partir do CEP
+28|simplificar, simplifique, simplifiquem, simplifica, simplificam, simplifico, simplificando, simplificado, simplificada, simplificados, simplificadas, simplificaria|Simplifique o cadastro para três campos
+26|confirmar, confirme, confirmem, confirma, confirmam, confirmo, confirmando, confirmado, confirmada, confirmados, confirmadas, confirmaria|Confirme com a pessoa antes de cobrar
+26|digitar, digite, digitem, digita, digitam, digito, digitando, digitado, digitada, digitados, digitadas, digitaria|Mostre sugestões enquanto a pessoa digita
+25|remover, remova, removam, remove, removem, removo, removendo, removido, removida|Remova o código que ninguém chama
+24|ajustar, ajuste, ajustem, ajusta, ajustam, ajusto, ajustando, ajustado, ajustada, ajustados, ajustadas, ajustaria|Ajuste o alinhamento do preço à direita
+24|carregar, carregue, carreguem, carrega, carregam, carrego, carregando, carregado, carregada, carregados, carregadas, carregaria|Carregue as imagens só quando chegarem à tela
+24|converter, converta, convertam, converte, convertem, converto, convertendo, convertido, convertida|Converta o valor para reais com duas casas
+24|salvar, salve, salvem, salva, salvam, salvo, salvando, salvado, salvada, salvados, salvadas, salvaria|Salve o rascunho a cada 10 segundos
+24|validar, valide, validem, valida, validam, valido, validando, validado, validada, validados, validadas, validaria|Valide o CPF antes de enviar o formulário
+23|esquecer, esqueca, esquecam, esquece, esquecem, esqueco, esquecendo, esquecido, esquecida|Crie o fluxo para quem esquecer a senha
+23|rodar, rode, rodem, roda, rodam, rodo, rodando, rodado, rodada, rodados, rodadas, rodaria|Rode o projeto e confira a página no celular
+22|registrar, registre, registrem, registra, registram, registrando, registrado, registrada, registrados, registradas, registraria|Registre quem alterou o preço e quando
+21|concluir, conclua, concluam, conclue, concluem, concluo, concluindo, concluido, concluida|Conclua a tarefa e diga como posso conferir
+21|quebrar, quebre, quebrem, quebra, quebram, quebro, quebrando, quebrado, quebrada, quebrados, quebradas, quebraria|Faça as mudanças sem quebrar o login atual
+20|imprimir, imprima, imprimam, imprime, imprimem, imprimo, imprimindo, imprimido, imprimida|Crie uma versão para imprimir sem o menu
+20|programar, programe, programem, programam, programo, programando, programado, programada, programados, programadas, programaria|Programe o envio do resumo para toda segunda às 8h
+20|somar, some, somem, somam, somo, somando, somado, somada, somados, somadas, somaria|Some os valores em centavos para evitar arredondamento
+19|otimizar, otimize, otimizem, otimiza, otimizam, otimizo, otimizando, otimizado, otimizada, otimizados, otimizadas, otimizaria|Otimize a consulta que demora mais de um segundo
+19|propor, proponha, propõe|Proponha um plano antes de mexer no código
+18|alinhar, alinhe, alinhem, alinha, alinham, alinho, alinhando, alinhado, alinhada, alinhados, alinhadas, alinharia|Alinhe os rótulos à esquerda dos campos
+18|diminuir, diminua, diminuam, diminue, diminuem, diminuo, diminuindo, diminuido, diminuida|Diminua o espaço entre o título e o texto
+18|esconder, esconda, escondam, esconde, escondem, escondo, escondendo, escondido, escondida|Esconda o menu ao rolar para baixo
+18|ignorar, ignore, ignorem, ignora, ignoram, ignoro, ignorando, ignorado, ignorada, ignorados, ignoradas, ignoraria|Ignore linhas em branco ao importar
+18|incorporar, incorpore, incorporem, incorpora, incorporam, incorporo, incorporando, incorporado, incorporada, incorporados, incorporadas, incorporaria|Incorpore o vídeo sem início automático
+17|acelerar, acelere, acelerem, acelera, aceleram, acelero, acelerando, acelerado, acelerada, acelerados, aceleradas, aceleraria|Acelere a primeira abertura da página
+17|copiar, copie, copiem, copiam, copio, copiando, copiado, copiada, copiados, copiadas, copiaria|Copie o estilo do botão da página inicial
+17|ordenar, ordene, ordenem, ordena, ordenam, ordeno, ordenando, ordenado, ordenada, ordenados, ordenadas, ordenaria|Ordene os pedidos do mais novo para o mais antigo
+16|cobrir, cobrar, cobre, cobrando|Avise antes de cobrar a renovação
+16|colar, cole, colem, cola, colam, colo, colando, colado, colada, colados, coladas, colaria|Permita colar uma imagem direto no campo
+16|desenhar, desenhe, desenhem, desenha, desenham, desenho, desenhando, desenhado, desenhada, desenhados, desenhadas, desenharia|Desenhe o fluxo de compra em etapas
+16|gerenciar, gerencie, gerenciem, gerencia, gerenciam, gerencio, gerenciando, gerenciado, gerenciada, gerenciados, gerenciadas, gerenciaria|Crie uma tela para gerenciar usuários
+16|liberar, libere, liberem, libera, liberam, libero, liberando, liberado, liberada, liberados, liberadas, liberaria|Libere o botão quando o aceite estiver marcado
+16|revisar, revise, revisem, revisa, revisam, reviso, revisando, revisado, revisada, revisados, revisadas, revisaria|Revise o código procurando falhas de segurança
+15|conferir, confira, confere|Confira o resultado em 375 e 1280 px
+15|economizar, economize, economizem, economiza, economizam, economizo, economizando, economizado, economizada, economizados, economizadas, economizaria|Economize dados carregando imagens menores
+15|finalizar, finalize, finalizem, finaliza, finalizam, finalizo, finalizando, finalizado, finalizada, finalizados, finalizadas, finalizaria|Finalize com um resumo do que mudou
+15|navegar, navegue, naveguem, navega, navegam, navego, navegando, navegado, navegada, navegados, navegadas, navegaria|Permita navegar pelo menu com as setas
+15|proteger, proteja, protege|Proteja a rota para que só o dono veja o pedido
+14|centralizar, centralize, centralizem, centraliza, centralizam, centralizo, centralizando, centralizado, centralizada, centralizados, centralizadas, centralizaria|Centralize o formulário na tela
+14|devolver, devolva, devolvam, devolve, devolvem, devolvo, devolvendo, devolvido, devolvida|Devolva o foco ao botão que abriu o modal
+14|expandir, expanda, expandam, expande, expandem, expando, expandindo, expandido, expandida|Permita expandir cada pergunta
+14|extrair, extraia|Extraia nome, valor e data de cada nota
+13|apagar, apague, apaguem, apaga, apagam, apago, apagando, apagado, apagada, apagados, apagadas, apagaria|Apague o item só depois de pedir confirmação
+13|clicar, cliquem, clica, clicam, clico, clicando, clicado, clicada, clicados, clicadas, clicaria|Ao clicar no cartão, abra os detalhes
+13|configurar, configure, configurem, configura, configuram, configuro, configurando, configurado, configurada, configurados, configuradas, configuraria|Configure o limite de envio por variável de ambiente
+13|desligar, desligue, desliguem, desliga, desligam, desligo, desligando, desligado, desligada, desligados, desligadas, desligaria|Desligue as animações para quem prefere menos movimento
+13|impedir, impeça, impede, impedindo|Impeça dois cliques seguidos no botão pagar
+12|apoiar, suportar|O campo deve suportar emojis e acentos
+12|investir, invista|Mostre quanto a pessoa precisa investir por mês
+12|subir, suba, sobe|Permita subir arquivos de até 10 MB
+11|pausar, pause, pausem, pausa, pausam, pauso, pausando, pausado, pausada, pausados, pausadas, pausaria|Pause o vídeo ao trocar de aba
+11|reproduzir, reproduza, reproduzam, reproduze, reproduzem, reproduzo, reproduzindo, reproduzido, reproduzida|Reproduza o erro antes de corrigir
+10|investigar, investigue, investiguem, investiga, investigam, investigo, investigando, investigado, investigada, investigados, investigadas, investigaria|Investigue o erro pelos registros antes de mudar o código
+10|preservar, preserve, preservem, preserva, preservam, preservo, preservando, preservado, preservada, preservados, preservadas, preservaria|Preserve o que foi digitado quando der erro
+9|arrastar, arraste, arrastem, arrasta, arrastam, arrasto, arrastando, arrastado, arrastada, arrastados, arrastadas, arrastaria|Permita arrastar os cartões para mudar a ordem
+9|monitorar, monitore, monitorem, monitora, monitoram, monitoro, monitorando, monitorado, monitorada, monitorados, monitoradas, monitoraria|Monitore as falhas de pagamento
+8|editar, edite, editem, edita, editam, edito, editando, editado, editada, editados, editadas, editaria|Permita editar o nome direto na tabela
+8|formatar, formate, formatem, formata, formatam, formatando, formatado, formatada, formatados, formatadas, formataria|Formate a data como 31/12/2026
+8|priorizar, priorize, priorizem, prioriza, priorizam, priorizo, priorizando, priorizado, priorizada, priorizados, priorizadas, priorizaria|Priorize os erros que impedem a venda
+8|repetir, repita, repete|Repita a tentativa até três vezes
+7|excluir, exclua, exclui|Exclua o usuário e mantenha os pedidos dele
+7|exportar, exporte, exportem, exporta, exportam, exporto, exportando, exportado, exportada, exportados, exportadas, exportaria|Exporte só os dados filtrados
+5|cadastrar, cadastre, cadastrem, cadastra, cadastram, cadastrando, cadastrado, cadastrada, cadastrados, cadastradas, cadastraria|Permita cadastrar um cliente sem sair do pedido
+4|desativar, desative, desativem, desativa, desativam, desativo, desativando, desativado, desativada, desativados, desativadas, desativaria|Desative o botão enquanto salva
+4|sincronizar, sincronize, sincronizem, sincroniza, sincronizam, sincronizo, sincronizando, sincronizado, sincronizada, sincronizados, sincronizadas, sincronizaria|Sincronize as alterações quando a internet voltar
+3|filtrar, filtre, filtrem, filtra, filtram, filtrando, filtrado, filtrada, filtrados, filtradas, filtraria|Filtre os produtos por categoria e preço
+2|bloquear, bloqueie|Bloqueie o acesso após cinco senhas erradas
+# Interface|Diga a tela, o elemento e o que a pessoa deve conseguir fazer.
+174|tema, temas|Ofereça tema claro, escuro e do sistema
+156|imagem, imagens|Mostre a imagem do produto com zoom ao tocar
+146|baixo, abaixo|Ponha a ajuda logo abaixo do campo
+130|linha, linhas|Destaque a linha ao passar o mouse
+124|vídeo, vídeos|O vídeo deve começar sem som e com controles
+109|opção, opções|Mostre até cinco opções e um campo de busca
+108|campo, campos|Deixe o rótulo visível acima de cada campo
+96|título, títulos|O título deve dizer o resultado, em até oito palavras
+92|lado, lados|Ponha os dois cartões lado a lado no computador
+92|lista, listas|A lista deve mostrar nome, valor e situação
+91|site, sites|O site deve abrir em menos de três segundos no 4G
+88|modo, modos|Crie um modo compacto para listas longas
+83|usuário, usuários|O usuário deve ver só os próprios pedidos
+74|estilo, estilos|Use o estilo dos cartões que já existem
+70|logo, logotipo|Mantenha espaço livre em volta do logotipo
+70|mensagem, mensagens|A mensagem de erro deve dizer como resolver
+69|espaço, espaçamento, espaços|Dê mais espaço entre as seções do que entre os itens
+68|efeito, efeitos|Use o mesmo efeito em todos os botões
+68|fonte, fontes|Use uma só fonte, com dois pesos
+67|cor, cores|Use a cor principal só na ação mais importante
+66|página, páginas|Crie uma página de preços com três planos
+65|apresentação, apresentaçãos, apresentações|Faça uma apresentação de dez slides com uma ideia em cada
+64|aplicativo, app, aplicativos|O aplicativo deve lembrar o último filtro
+59|busca, buscas|A busca deve tolerar erros de digitação
+58|ferramenta, ferramentas|A ferramenta deve funcionar sem cadastro
+58|tabela, tabelas|A tabela deve manter o cabeçalho visível ao rolar
+52|tamanho, tamanhos|Use três tamanhos de texto em toda a página
+51|fundo, fundos|Use fundo claro e texto escuro
+50|claro, claros|No tema claro, use cinza suave para separar áreas
+49|centro, centros|Ponha o aviso no centro da tela
+48|letra, letras|A letra do corpo deve ter pelo menos 16 px
+47|branco, brancos|Aumente o espaço em branco em volta do título
+47|item, itens|Cada item deve abrir com clique ou Enter
+47|link|O link deve dizer o destino, não "clique aqui"
+46|coluna, colunas|Permita ordenar por qualquer coluna
+45|azul, azuis|Use azul só em links e ações
+45|posição, posiçãos, posições|Guarde a posição da rolagem ao voltar
+44|computador, computadores|No computador, mostre lista e detalhes lado a lado
+43|verde, verdes|Use verde e um texto para indicar sucesso
+41|aparência, aparências|Mude a aparência sem mudar o comportamento
+38|celular, celulares|No celular, o botão principal ocupa a largura toda
+36|caixa, caixas|Marque a caixa de aceite só com ação da pessoa
+36|design|Siga o design da página inicial
+35|preto, pretos|Troque o preto puro por um cinza bem escuro
+34|dispositivo, dispositivos|Teste em um dispositivo pequeno e em um grande
+33|altura, alturas|Dê a mesma altura aos cartões da linha
+33|cima, cimas|Ponha o total em cima da lista
+33|visual, visuais|Dê o mesmo visual a todos os formulários
+31|gráfico, gráficos|Use um gráfico de barras para comparar meses
+31|perfil|No perfil, separe dados pessoais e segurança
+28|vermelho, vermelhos|Use vermelho só em erros e exclusões
+27|foto, fotos|Aceite foto em JPG ou PNG de até 5 MB
+26|tela, telas|Na tela de clientes, mostre a busca no topo
+24|animação, animações|Use uma animação de 200 ms ao abrir o painel
+24|mapa, mapas|Mostre as lojas no mapa e também em lista
+21|bloco, blocos|Separe a página em blocos com um assunto cada
+20|botão, botões|O botão deve dizer Salvar pedido, não OK
+20|tag, tags|Permita filtrar por mais de uma tag
+19|interface, interfaces|A interface deve funcionar só com o teclado
+19|janela, janelas|A janela deve fechar com Esc
+18|escuro, escuros|No modo escuro, evite preto puro no fundo
+18|formulário, formulários|O formulário deve mostrar todos os erros de uma vez
+18|slide, slides|Cada slide deve ter uma mensagem principal
+18|sombra, sombras|Use sombra só no que flutua sobre a página
+17|cartão, cards, card|Cada cartão deve ter título, resumo e uma ação
+16|barra, barras|A barra de progresso deve mostrar a porcentagem
+16|direita, direitas|Alinhe os valores à direita
+15|aviso, avisos|O aviso deve sumir sozinho, menos quando for erro
+15|transição, transiçãos, transições|A transição entre etapas deve levar no máximo 300 ms
+14|login|O login deve manter o e-mail após uma senha errada
+14|seção, seçãos, seções|Crie uma seção de dúvidas com seis perguntas
+12|cadastro, cadastros|O cadastro deve pedir só nome, e-mail e senha
+12|canto, cantos|Ponha o aviso no canto inferior direito
+12|filtro, filtros|Mostre cada filtro ativo com um botão para remover
+12|largura, larguras|Limite a largura do texto a 70 caracteres
+12|teclado, teclados|O foco do teclado deve estar sempre visível
+11|esquerda, esquerdas|Alinhe o texto à esquerda
+11|estética, estéticas|Descreva a estética com três referências reais
+11|navegador, navegadores|Confira no navegador do celular e do computador
+11|senha, senhas|Permita mostrar a senha enquanto digita
+11|topo, topos|Ponha a busca no topo da página
+11|toque, toques|Dê pelo menos 44 px a cada área de toque
+10|exibição, exibiçãos, exibições|Ofereça exibição em lista e em grade
+10|mouse, mouses|Toda ação do mouse deve existir no teclado
+9|amarelo, amarelos|Use amarelo no fundo do aviso, não no texto
+9|clique, cliques|O primeiro clique já deve mostrar o resultado
+9|layoutado, grade|Use uma grade de 12 colunas no computador
+9|margem, margens|Use a mesma margem nas laterais de todas as páginas
+8|calendário, calendários|O calendário deve marcar os dias sem vaga
+8|layout|Mantenha o layout e troque só as cores
+8|menu, menus|O menu deve mostrar a página atual
+8|painel, paineis|O painel deve mostrar três números no topo
+7|alerta, alertas|Use o alerta só quando houver perda de dados
+7|contraste, contrastes|O contraste do texto deve ser de pelo menos 4,5 para 1
+6|aba, abas|Lembre a última aba aberta
+6|borda, bordas|Use borda de 1 px e a mesma curva em todos os campos
+6|navegação, navegaçãos, navegações|A navegação deve ter no máximo seis itens
+5|cabeçalho, cabeçalhos|O cabeçalho deve encolher ao rolar
+5|cinza, cinzas|Use cinza no texto secundário, com contraste suficiente
+5|rótulo, rótulos|O rótulo deve continuar visível durante a digitação
+4|acessibilidade, acessibilidades|Confira a acessibilidade com leitor de tela
+4|banner, banneres|O banner deve ter uma frase e um botão
+4|desktop|No desktop, deixe os filtros sempre abertos
+4|notificação, notificações|Agrupe as notificações do mesmo assunto
+4|subtítulo, subtítulos|Use o subtítulo para explicar o título em uma frase
+4|ícone, ícones|Todo ícone sem texto precisa de um nome acessível
+2|galeria, galerias|A galeria deve abrir a foto em tela cheia
+2|responsivo, responsivos|O menu responsivo deve virar gaveta abaixo de 768 px
+2|rolagem, rolagens|Evite rolagem horizontal no celular
+1|modal, modais|O modal deve prender o foco até fechar
+1|rodapé, rodapés|Ponha contato e termos no rodapé
+# Programação|Diga o que já existe no projeto, o que não pode mudar e como testar.
+223|resposta, respostas|A resposta da API deve ter sempre o mesmo formato
+156|problema, problemas|Descreva o problema, o esperado e o que aconteceu
+156|sistema, sistemas|O sistema deve registrar toda mudança de preço
+147|processo, processos|O processo deve poder ser retomado se parar
+134|modelo, modelos|Use o modelo mais barato que passe nos testes
+129|projeto, projetos|Siga a estrutura que o projeto já usa
+128|código, códigos|Mostre só o trecho de código que mudou
+126|linguagem, linguagens|Use a linguagem que o projeto já usa
+115|função, funçãos, funções|A função deve receber a data e devolver a idade
+114|desenvolvimento, desenvolvimentos|Use dados falsos no desenvolvimento
+114|jogo, jogos|O jogo deve ter placar, pausa e reinício
+103|versão, versãos, versões|Diga qual versão corrige o problema
+100|estrutura, estruturas|Mostre a estrutura de pastas proposta
+97|cliente, clientes|O cliente deve receber o recibo por e-mail
+95|técnica, técnicas|Explique a técnica e quando não usar
+92|rede, redes|Mostre a última versão salva quando a rede cair
+90|recurso, recursos|Marque como beta o recurso ainda em teste
+86|inteligência, inteligências|Use inteligência artificial só onde regras não bastam
+85|ambiente, ambientes|Separe o ambiente de teste do real
+83|método, métodos|O método deve falhar com uma mensagem clara
+82|programa, programas|O programa deve avisar quando o arquivo não existir
+80|gpt, chatgpt|Peça ao ChatGPT um formato fixo de resposta
+76|aplicação, aplicaçãos, aplicações|A aplicação deve abrir mesmo sem a API
+76|velocidade, velocidades|Meça a velocidade antes de otimizar
+75|segurança, seguranças|Revise a segurança do login e do envio de arquivos
+73|padrão, padrões|Siga o padrão de nomes do projeto
+68|solução, soluçãos, soluções|Prefira a solução que muda menos arquivos
+65|erro, erros|Cole o erro completo e diga quando acontece
+65|ia, ias|A IA deve pedir confirmação antes de enviar
+63|internet|Sem internet, guarde o texto e envie depois
+63|teste, testes|Crie um teste para o caso que falhou
+61|chave, chaves|A chave da API deve vir de variável de ambiente
+59|tarefa, tarefas|Divida a tarefa em partes de até um dia
+58|arquivo, arquivos|Altere só o arquivo do cabeçalho
+56|regra, regras|Escreva a regra com um exemplo que passa e outro que falha
+53|caminho, caminhos|Informe o caminho completo do arquivo alterado
+53|evento, eventos|Dispare o evento uma vez por compra
+52|plataforma, plataformas|Diga em quais plataformas a função existe
+49|objeto, objetos|Descreva o objeto devolvido, campo por campo
+48|memória, memórias|Meça a memória em repouso e durante o uso
+46|domínio, domínios|Mantenha o domínio atual e redirecione o antigo
+46|operação, operaçãos, operações|Mostre progresso em toda operação acima de um segundo
+45|script|O script deve poder rodar duas vezes sem duplicar dados
+45|software, softwares|Compare o software atual com duas alternativas
+44|comando, comandos|Mostre o comando exato para rodar os testes
+42|prompt|Escreva o prompt com objetivo, contexto e limite
+41|lógica, lógicas|Separe a lógica de preço da tela
+39|argumento, argumentos|Aceite o caminho do arquivo como argumento
+39|desempenho, performance|Melhore o desempenho da lista com mil itens
+38|classe, classes|Divida a classe que cuida de três assuntos
+38|programação, programaçãos, programações|Explique o conceito de programação com um exemplo curto
+38|variável, variáveis|Dê à variável um nome que diga o conteúdo
+36|comentário, comentários|Use comentário para o motivo, não para o óbvio
+36|condição, condiçãos|Escreva a condição de bloqueio em uma frase
+34|google, googles|Permita entrar com a conta do Google
+34|html|Use HTML semântico: header, main e footer
+34|implementação, implementaçãos, implementações|Descreva a implementação em três passos
+33|execução, execuçãos, execuções|Mostre a saída da execução, não só o código
+33|python|Escreva em Python 3.12, só com a biblioteca padrão
+33|servidor, servidores|A chave deve ficar no servidor, nunca na página
+32|manutenção, manutençãos, manutenções|Prefira o código de manutenção mais simples
+31|java, javas|Escreva em Java 21, com testes em JUnit
+30|api, apis|A API deve responder 404 quando o pedido não existir
+29|integração, integraçãos, integrações|Teste a integração com dados fictícios
+28|parâmetro, parâmetros|Explique cada parâmetro em uma linha
+28|sessão, sessãos, sessões|A sessão deve expirar em 30 minutos parada
+27|funcionalidade, funcionalidades|Entregue uma funcionalidade completa por vez
+27|máquina, máquinas|Teste em uma máquina sem nada instalado
+26|web|Crie uma versão web que funcione sem instalar
+25|instalação, instalaçãos, instalações|Descreva a instalação em até cinco passos
+24|android|No Android, respeite o botão voltar
+24|arquitetura, arquiteturas|Compare duas arquiteturas e recomende uma
+24|configuração, configuraçãos, configurações|Ponha a configuração em um só arquivo
+24|extensão, extensãos, extensões|Crie uma extensão do Chrome com o mínimo de permissões
+23|algoritmo, algoritmos|Explique o algoritmo e seu custo com mil itens
+23|componente, componentes|Crie um componente único para os três botões
+23|javascript, js|Use JavaScript só onde o HTML não resolver
+22|falha, falhas|Explique a falha em uma frase simples
+21|atualização, atualizaçãos, atualizações|A atualização não pode apagar as configurações
+21|biblioteca, bibliotecas|Só use biblioteca nova se explicar a necessidade
+20|módulo, módulos|Crie um módulo só para pagamentos
+20|windows|No Windows, teste com a tela em 125% de zoom
+18|array, vetor|Ordene o array sem alterar o original
+18|bot, chatbot|O chatbot deve dizer quando não souber
+17|hardware, hardwares|Diga o hardware mínimo necessário
+17|rota, rotas|Proteja a rota de administração
+17|string|A string pode vir vazia ou com acentos
+16|desenvolvedor, desenvolvedores|Escreva para um desenvolvedor que não conhece o projeto
+16|pasta, pastas|Crie os arquivos na pasta de componentes
+15|sintaxe, sintaxes|Corrija a sintaxe sem mudar o resultado
+14|url|A URL deve guardar os filtros ativos
+13|css|Use CSS puro, com as cores em variáveis
+13|nuvem, nuvens|Diga quais dados vão para a nuvem
+13|pacote, pacotes|Instale o pacote na versão indicada
+12|dependência, dependências|Não acrescente dependência sem me avisar
+12|permissão, permissãos, permissões|Confira a permissão no servidor a cada pedido
+12|processador, cpu|Diga quanto de processador a tarefa usa
+12|sql|Escreva o SQL com parâmetros, sem juntar textos
+11|documentação, documentaçãos, documentações|Atualize a documentação junto com o código
+11|exceção, exceçãos, exceções|Trate a exceção onde há como agir
+11|token|Guarde o token fora do código
+10|automação, automaçãos, automações|A automação deve avisar quando falhar
+10|linux|Dê também o comando para Linux
+10|log, logs|O log não pode conter senha nem texto do usuário
+9|fila, filas|Ponha os envios em uma fila com três tentativas
+9|php|Atualize o PHP sem mudar as rotas
+9|requisição, requisiçãos, requisições|Cancele a requisição antiga ao digitar de novo
+8|criptografia, criptografias|Use criptografia pronta, não crie a sua
+8|terminal, terminais|Dê os comandos para o terminal do Windows
+7|autenticação, autenticaçãos, autenticações|Use a autenticação que o projeto já tem
+7|framework|Mantenha o framework atual
+6|diretório, diretórios|Não grave nada fora do diretório do projeto
+6|loop|Evite consultar o banco dentro do loop
+4|node, nodes|Use a versão do Node indicada no projeto
+3|backend|Valide no backend mesmo que a tela já valide
+3|bug|Corrija o bug e crie um teste que o reproduza
+3|commit|Escreva o commit em português, no imperativo
+3|depuração, debug|Remova as mensagens de debug antes de entregar
+3|github|Não envie nada ao GitHub sem eu pedir
+3|react|Crie o componente React sem biblioteca nova
+2|cache, caches|Guarde em cache por uma hora e permita atualizar
+2|flutter, flutteres|Crie a tela em Flutter para Android e iPhone
+2|hospedagem, hospedagens|Compare a hospedagem por preço e limite
+1|git|Faça um commit no Git por tarefa
+1|plugin|O plugin deve funcionar sem alterar o tema
+0|branch|Trabalhe em um branch separado
+0|deploy|Faça o deploy só depois da minha aprovação
+0|frontend, front|No frontend, reutilize o botão que já existe
+0|typescript|Use TypeScript sem o tipo any
+# Dados|Mostre um exemplo de entrada, um de saída e o que fazer quando faltar um valor.
+215|nome, nomes|Aceite nome com acento, hífen e apóstrofo
+212|tipo, tipos|Mostre um ícone para cada tipo de arquivo
+198|informação, informações|Mostre a informação mais importante primeiro
+180|dado, dados|Use dados fictícios nos exemplos
+155|valor, valores|Mostre o valor com duas casas decimais
+148|moeda, real, reais|Guarde a moeda junto do valor
+125|número, números|O número do pedido não pode se repetir
+121|resultado, resultados|Mostre o resultado antes da explicação
+115|análise, análises|Faça a análise por mês e aponte o que mudou
+110|conteúdo, conteúdos|Separe o conteúdo do código da página
+109|diferença, diferenças|Mostre a diferença entre as duas versões
+103|nível, níveis|Mostre o nível de estoque com três faixas
+91|estado, estados|Preveja os estados carregando, vazio, erro e sucesso
+91|público, públicos|Diga quais dados serão de acesso público
+88|hora, horas|Mostre a hora no formato 14:30
+86|quantidade, quantidades|Não aceite quantidade negativa
+80|grupo, grupos|Permita dar permissão a um grupo de pessoas
+80|total, totais|O total deve bater com a soma das linhas
+79|data, datas|Use a data no fuso do usuário
+74|média, médias|Calcule a média sem contar valores vazios
+64|igual, iguais|Avise se já houver um cadastro igual
+60|fórmula, fórmulas|Explique a fórmula com um exemplo numérico
+60|medida, medidas|Informe cada medida em centímetros
+55|conjunto, conjuntos|Teste com um conjunto pequeno antes do completo
+49|origem, origens|Guarde a origem de cada cliente
+48|categoria, categorias|Cada produto pertence a uma categoria
+46|banco, bancos|Faça cópia do banco antes de mudar a estrutura
+44|distância, distâncias|Calcule a distância em quilômetros
+44|email, e-mail|Confirme o e-mail antes de liberar o acesso
+44|entrada|Mostre um exemplo de entrada válida e um de inválida
+43|nota, notas|Aceite nota de 0 a 10, com uma casa
+39|classificação, classificaçãos, classificações|Explique o critério da classificação
+39|unidade, unidades|Escreva sempre a unidade: kg, cm ou reais
+38|saída, saídas|A saída deve ser só JSON, sem texto em volta
+38|taxa, taxas|Mostre a taxa antes da confirmação
+37|peso, pesos|Aceite o peso em quilos, com vírgula
+36|histórico, históricos|Mostre no histórico quem mudou e quando
+36|matemática, matemáticas|Revise a matemática com dois exemplos
+35|caractere, caracteres|Mostre quantos caracteres ainda cabem
+35|documento, documentos|Resuma o documento e cite a página de cada ponto
+35|temperatura, temperaturas|Mostre a temperatura em graus Celsius
+33|registro, registros|Cada registro deve guardar data e autor
+32|relatório, relatórios|O relatório deve ter período, total e gráfico
+31|cálculo, cálculos|Mostre cada etapa do cálculo
+30|índice, índices|Crie um índice para a busca por e-mail
+28|endereço, endereços|Busque o endereço pelo CEP e permita corrigir
+28|frequência, frequências|Defina a frequência do envio: diária ou semanal
+28|telefone, telefones|Aceite telefone com ou sem DDD formatado
+27|célula, células|Destaque a célula com valor acima da meta
+26|horário, horários|Bloqueie um horário já reservado
+23|matriz, matrizes|Mostre a matriz como tabela de 3 por 3
+22|equação, equaçãos, equações|Resolva a equação e confira o resultado
+22|probabilidade, probabilidades|Explique a probabilidade com um exemplo simples
+22|soma, somas|Faça a soma no servidor e só mostre na tela
+21|armazenamento, armazenamentos|Avise quando o armazenamento estiver quase cheio
+21|consulta, consultas|A consulta deve trazer 20 registros por vez
+20|variação, variaçãos, variações|Mostre a variação em relação ao mês passado
+19|excel, exceis|A fórmula do Excel deve ignorar células vazias
+16|amostra, amostras|Teste com uma amostra de cem linhas
+15|estatística, estatísticas|Diga de onde vem cada estatística
+13|privado, privados|Mantenha o perfil privado por padrão
+12|métrica, métricas|Escolha uma métrica principal para acompanhar
+12|planilha, planilhas|Entregue a planilha com fórmulas, não só valores
+12|porcentagem, porcentagens|Mostre a porcentagem com uma casa decimal
+11|pdf|O PDF deve caber em uma página A4
+11|status|Mostre o status com cor e texto
+11|vazio, vazios|Diga o que fazer quando o campo estiver vazio
+10|json|Devolva JSON com os campos nome e valor
+7|backup, cópia|Teste também a volta do backup
+6|cep|Se o CEP não existir, permita digitar o endereço
+4|csv|O CSV deve usar ponto e vírgula e UTF-8
+3|identificador, identificadores|Use um identificador que não revele a quantidade
+2|xml|Leia o XML da nota e extraia o total
+# Texto e conteúdo|Diga quem vai ler, o tamanho, o tom e o formato.
+357|texto, textos|Escreva o texto em até 100 palavras
+253|palavra, palavras|Evite repetir a mesma palavra no parágrafo
+224|exemplo, exemplos|Dê um exemplo bom e um ruim
+181|detalhe, detalhes|Acrescente um detalhe concreto a cada benefício
+179|pergunta, perguntas|Faça uma pergunta por vez
+169|história, histórias|Conte a história de um cliente em três partes
+149|português|Escreva em português do Brasil
+141|frase, frases|Resuma a oferta em uma frase
+131|contexto, contextos|Contexto: é uma loja pequena, com 50 pedidos por dia
+120|livro, livros|Resuma o livro e separe fatos de opinião
+110|personagem, personagens|Descreva o personagem por objetivo e medo
+110|resumo, resumos|Faça um resumo com cinco pontos
+106|tópico, tópicos|Responda em tópicos curtos
+102|fato, fatos|Marque o que é fato e o que é suposição
+101|inglês|Mantenha em inglês só os termos técnicos
+100|conceito, conceitos|Explique o conceito e dê um uso prático
+99|descrição, descriçãos, descrições|Escreva a descrição do produto em 50 palavras
+97|estudo, estudos|Diga o tamanho e o ano do estudo
+87|sentido, sentidos|Reescreva sem mudar o sentido
+86|artigo, artigos|Escreva um artigo de 800 palavras para iniciantes
+84|termo, termos|Use sempre o mesmo termo para a mesma coisa
+81|pesquisa, pesquisas|Baseie a pesquisa em fontes oficiais
+74|introdução, introduçãos, introduções|Faça a introdução com o problema do leitor
+73|curso, cursos|Divida o curso em seis módulos
+73|música, músicas|Sugira uma música calma para o vídeo
+73|referência, referências|Use esta referência só para as cores
+71|chamada|Termine com uma chamada clara para testar grátis
+68|instagram, instagrans|Escreva para o Instagram, em formato quadrado
+68|youtube, youtubes|Crie um título de YouTube que diga o resultado
+66|formato, formatos|Entregue no formato de tabela com três colunas
+64|original, originais|Mantenha o original e mostre a nova versão ao lado
+63|capítulo, capítulos|Divida o capítulo em três partes
+62|instrução, instruções|Dê cada instrução em um passo numerado
+62|opinião, opiniãos, opiniões|Separe opinião de fato
+60|parágrafo, parágrafos|Use um parágrafo para cada ideia
+58|trecho, trechos|Altere só este trecho
+56|aula, aulas|Prepare uma aula de 30 minutos com exercício
+56|comunicação, comunicaçãos, comunicações|Mantenha a comunicação simples e sem termos internos
+52|idioma, língua, idiomas|Mostre o idioma conforme o navegador
+52|significado, significados|Explique o significado do termo para um leigo
+48|conclusão, conclusãos, conclusões|Termine a conclusão com a próxima ação
+47|conversa, conversas|Resuma a conversa em decisões e pendências
+47|prova, provas|Mostre a prova de que funcionou
+46|definição, definiçãos, definições|Dê a definição em uma frase
+46|explicação, explicaçãos, explicações|Comece a explicação por uma comparação simples
+46|tom, tons|Use tom amigável, sem gírias
+45|exercício, exercícios|Crie um exercício com resposta comentada
+45|sequência, sequências|Mostre as telas na sequência de uso
+42|carta, cartas|Escreva uma carta formal de uma página
+39|diálogo, diálogos|Escreva um diálogo curto entre cliente e atendente
+36|citação, citaçãos, citações|Confira a citação na fonte original
+36|voz, vozes|Permita ditar a mensagem por voz
+33|legenda, legendas|Escreva a legenda em até 150 caracteres
+33|notícia, notícias|Cite a data e a fonte da notícia
+31|anúncio, anúncios|Escreva o anúncio com um único benefício
+29|roteiro, roteiros|Escreva um roteiro de vídeo de 60 segundos
+28|narrativa, narrativas|Use a narrativa em primeira pessoa
+25|manual, manuais|Escreva o manual com uma imagem por passo
+24|revisão, revisãos, revisões|Faça uma revisão e marque o que mudou
+24|tradução, traduçãos, traduções|Na tradução, mantenha os nomes dos produtos
+23|currículo, currículos|Ajuste o currículo para a vaga sem inventar experiência
+22|poema, poemas|Escreva um poema de quatro versos sem clichês
+22|post|Escreva um post com gancho, ideia e chamada
+21|esquema, esquemas|Faça um esquema com os quatro módulos
+17|facebook|Adapte o texto para o Facebook
+15|discurso, discursos|Escreva um discurso de dois minutos
+15|guia, guias|Faça um guia de início rápido de uma página
+14|clareza, clarezas|Reescreva para dar mais clareza ao preço
+11|whatsapp|Escreva a mensagem de WhatsApp em três linhas
+9|blog|Sugira dez temas para o blog
+7|espanhol, espanhois|Crie também a versão em espanhol
+7|slogan|Crie cinco opções de slogan com até seis palavras
+7|tutorial, tutoriais|Escreva um tutorial para quem nunca usou o app
+6|argumentação, argumentaçãos, argumentações|Fortaleça a argumentação com dois dados
+6|coerência, coerências|Confira a coerência entre título e texto
+5|gramática, gramáticas|Corrija a gramática sem mudar o estilo
+5|linkedin|Adapte o post para o LinkedIn sem exagero
+4|simplicidade, simplicidades|Prefira a simplicidade ao efeito visual
+2|ortografia, ortografias|Corrija só a ortografia
+1|rascunho, rascunhos|Entregue um rascunho antes do texto final
+# Palavras vagas|Troque a impressão por algo que dê para ver ou medir.
+615|mais|Diga mais quanto: mais 8 px de espaço
+335|algum, alguma, alguns, algumas|Troque alguns por um número: três exemplos
+267|muito, muita, muitos, muitas|Troque muito por medida: mais de mil itens
+245|melhor, melhores|Diga melhor em quê: mais rápido, mais claro ou mais barato
+237|possível, possíveis|Se for possível, faça sem dependência nova
+224|novo, nova, novos, novas|Diga o que o novo faz que o antigo não faz
+210|tudo, tudos, tuda, tudas|Troque tudo pela lista do que entra e do que fica fora
+201|vários, várias, diversos, diversas|Troque vários por uma quantidade: cinco opções
+179|bom, boa, bons|Diga o que é um bom resultado: abre em um segundo e não trava
+173|diferente, diferentes|Diga diferente em quê: cor, ordem ou texto
+170|coisa, coisas|Troque coisa pelo nome: botão, campo ou lista
+162|principal, principais|Defina uma ação principal por tela
+152|próprio, próprios, própria, próprias|Use componente próprio só se o do projeto não servir
+151|simples|Deixe simples: uma ação por tela e no máximo três campos
+150|único, únicos, única, únicas|O e-mail deve ser único por conta
+148|grande, grandes|Troque grande por medida: 48 px no título
+147|maior, maiores|O preço deve ser 1,5 vez maior que o texto
+146|algo, algos, alga, algas|Troque algo pelo resultado que você quer ver
+141|importante, importantes|Marque o mais importante e deixe o resto para depois
+140|longo, longos, longa, longas|Se o texto for longo, comece com um resumo
+126|pouco, poucos, poucas|Troque pouco por medida: até dez pessoas
+119|necessário, necessários, necessária, necessárias|Liste só o necessário para a primeira versão
+113|específico, específicos, específicas|Seja específico: cite tela, campo e resultado
+109|certo, certos, certa, certas|Mostre um exemplo do resultado certo
+108|último, última, últimos, últimas|Diga se o último é por data ou por posição
+102|geral, gerais|Comece pela visão geral e depois detalhe
+102|humano, humanos, humana, humanas|Peça tom humano com um exemplo do seu jeito de falar
+101|correto, correta, corretos, corretas|Correto quer dizer igual ao cálculo desta planilha
+97|profissional, profissionais|Profissional aqui é texto direto, sem gírias nem emojis
+95|alto, alta, altos, altas|Diga o que é alto: acima de 100 pedidos por hora
+90|pequeno, pequenos, pequena, pequenas|Troque pequeno por medida: 14 px na legenda
+85|atual, atuais|Descreva como é o fluxo atual antes de pedir a mudança
+84|menos|Diga menos quanto: metade dos campos
+83|curto, curtos, curta, curtas|Peça texto curto com limite: até 40 palavras
+80|nada, nadas|Diga o que mostrar quando não houver nada
+78|comum, comuns|Trate primeiro o caso mais comum
+72|detalhado|Peça detalhado só na parte que importa
+70|rápido, rápidos, rápida, rápidas|Rápido quer dizer responder em menos de um segundo
+67|forte, fortes|Use um verbo forte no botão: Reservar agora
+65|completo, completos, completas|Completo quer dizer com carregando, vazio, erro e sucesso
+64|etc|Complete a lista em vez de terminar com etc.
+64|exato, exatamente, exata|Copie o texto exato que está entre aspas
+64|extra, adicional, adicionais|Deixe o extra fora da primeira versão
+62|direto, diretos, direta, diretas|Seja direto: comece pela resposta
+61|bonito, bonitos, bonita, bonitas|Troque bonito por algo concreto: duas cores e mais espaço
+60|antigo, antigos, antiga, antigas|Diga o que manter do antigo
+57|complexo, complexos, complexa, complexas|Quebre o pedido complexo em partes testáveis
+56|menor, menores|Use imagem menor que 200 KB
+55|adequado, adequados, adequada, adequadas|Diga adequado para quem e para qual uso
+55|parecido, semelhante, parecidos, parecida|Diga em que deve ser parecido: cores ou organização
+54|básico, básicos, básica, básicas|Básico inclui entrar, criar e apagar
+53|especial, especiais|Diga o que torna a oferta especial
+53|interessante, interessantes|Diga o que é interessante para o seu cliente
+52|normal, normais|Descreva o uso normal: dez pedidos por dia
+51|criativo, criativos, criativa, criativas|Peça três ideias criativas e bem diferentes entre si
+50|essencial, essenciais|Entregue primeiro o essencial: criar e listar
+50|fácil|Fácil quer dizer concluir em até três cliques
+50|perfeito, perfeitos, perfeita, perfeitas|Troque perfeito por uma lista do que precisa passar no teste
+49|natural, naturais|Natural quer dizer frases que alguém falaria
+43|difícil|Diga qual parte está difícil de usar
+43|seguro, seguros, segura, seguras|Seguro quer dizer que só o dono vê os dados
+41|interativo, interação|Diga a interação: passar o mouse, clicar ou arrastar
+40|errado, errados, errada, erradas|Diga o que está errado e como deveria ser
+39|ideal, ideais|Descreva o cliente ideal: idade, rotina e problema
+38|moderno, modernos, moderna, modernas|Explique moderno: poucos elementos, fonte limpa e sem sombra
+36|relevante, relevantes|Relevante quer dizer ligado à última compra
+35|personalizado, personalizados, personalizada, personalizadas|Diga o que muda para cada pessoa no texto personalizado
+34|eficiente, eficientes|Eficiente quer dizer com metade das consultas
+33|legal, legais|Troque legal pelo efeito que você quer causar
+32|dinâmico, dinâmicos, dinâmica, dinâmicas|Diga o que torna a lista dinâmica: filtro ou tempo real
+32|inteligente, inteligentes|Diga o que o filtro inteligente deve adivinhar
+31|leve, leves|Leve quer dizer página com menos de 500 KB
+30|excelente, excelentes|Diga o que separa um resultado excelente de um aceitável
+30|popular, populares|Popular em qual público e desde quando
+30|útil|Diga útil para quem e em que momento
+28|automático, automaticamente, automática|Diga quando o envio automático acontece e como cancelar
+28|ótimo, ótimos, ótima, ótimas|Mostre um exemplo que você acha ótimo
+26|incrível, incríveis|Troque incrível por um benefício concreto
+25|ruim, ruins|Diga o que ficou ruim: cor, tamanho ou texto
+24|eficaz, eficazes|Diga como medir se a página foi eficaz
+22|realista, realistas|Use um exemplo realista, com nomes inventados
+21|impossível, impossíveis|Se for impossível, diga por quê e sugira outro caminho
+21|lento, lentos, lenta, lentas|Diga o quanto está lento e em qual tela
+20|estranho, estranhos, estranha, estranhas|Descreva o que parece estranho: pisca, some ou salta
+18|elegante, elegantes|Descreva elegante: fonte fina, poucas cores e muito espaço
+17|funcional, funcionais|Peça protótipo funcional quando quiser clicar de verdade
+12|avançado|Deixe o modo avançado escondido em outra aba
+11|flexível, flexíveis|Diga o que precisa ser flexível: colunas ou cores
+11|fraco, fracos, fraca, fracas|Diga qual senha é fraca e por quê
+11|limpo, limpos, limpa, limpas|Limpo quer dizer sem bordas duplas nem texto repetido
+8|confuso, confusos, confusa, confusas|Diga em qual passo ficou confuso
+7|impressionante, impressionantes|Troque impressionante por um número verificável
+# Negócio|Conte o que você vende, para quem e qual resultado espera.
+168|empresa, empresas|A empresa vende bolos por encomenda em São Paulo
+117|social, sociais|Crie uma imagem para redes sociais em 1080 por 1080
+116|produto, produtos|Descreva o produto por uso, não só por característica
+105|serviço, serviços|Explique o serviço, o prazo e o que está incluso
+101|característica, características|Ligue cada característica a um benefício
+95|qualidade, qualidades|Defina qualidade com três critérios que dê para testar
+86|equipe, equipes|A equipe tem três pessoas e uma só programa
+84|plano, planos|Mostre o que muda em cada plano
+77|venda, vendas|Registre a venda e baixe o estoque juntos
+76|mercado, mercados|Cite a fonte dos números de mercado
+73|escola, escolas|O site da escola deve ter área para pais
+67|dinheiro, dinheiros|Guarde dinheiro em centavos, como número inteiro
+65|estratégia, estratégias|Escolha uma estratégia e diga o que fica de fora
+60|gestão, gestãos, gestões|A gestão de tarefas deve mostrar dono e prazo
+60|organização, organizaçãos, organizações|Mostre a organização da tela em uma lista simples
+59|digital, digitais|Entregue o produto digital logo após o pagamento
+59|vantagem, vantagens|Diga a vantagem principal em uma frase
+57|negócio, negócios|Explique o negócio em duas frases antes de pedir ideias
+54|proposta, propostas|A proposta deve ter escopo, preço e prazo
+54|sucesso, sucessos|Defina o sucesso: 20 cadastros por semana
+49|custo, custos|Estime o custo mensal com mil usuários
+49|loja, lojas|A loja vende para celular na maioria das vezes
+49|pedido, pedidos|O pedido passa por novo, pago, enviado e entregue
+47|compra, compras|Mostre o resumo da compra antes de pagar
+44|preço, preços|Mostre o preço final, já com a taxa
+43|benefício, benefícios|Escreva cada benefício como resultado para o cliente
+43|marketing|Crie um plano de marketing de 30 dias para uma pessoa
+43|receita, receitas|Mostre a receita por mês em um gráfico
+42|marca, marcas|Use as cores da marca só nos destaques
+42|online, onlines|Permita marcar horário online
+39|suporte, suportes|Ponha o contato do suporte na tela de erro
+37|pagamento, pagamentos|Se o pagamento falhar, mantenha o carrinho
+34|treinamento, treinamentos|Crie um treinamento de uma hora para novos funcionários
+33|investimento, investimentos|Mostre investimento, retorno e riscos separados
+32|economia, economias|Mostre a economia em reais, não só em porcentagem
+32|indústria, indústrias|Adapte o texto para a indústria de alimentos
+31|administração, administraçãos, administrações|Separe a administração da área do cliente
+30|financeiro, financeiros|O painel financeiro deve separar entradas e saídas
+29|crescimento, crescimentos|Compare o crescimento com o mesmo mês do ano anterior
+28|demanda, demandas|Estime a demanda com base nos últimos seis meses
+27|consumo, consumos|Mostre o consumo do mês e o limite
+26|atendimento, atendimentos|O atendimento deve mostrar o tempo de espera
+25|campanha, campanhas|A campanha deve ter um público e um objetivo
+25|entrega, entregas|Mostre o prazo de entrega antes do pagamento
+24|meta, metas|A meta é reduzir o abandono do carrinho
+24|oferta, ofertas|Diga até quando vale a oferta
+23|concorrente, concorrência, concorrentes|Compare três concorrentes em preço e recursos
+23|contrato, contratos|Resuma o contrato e aponte riscos para um advogado revisar
+23|promoção, promoçãos, promoções|A promoção começa e termina em datas definidas
+21|comércio, comércios|Crie um cadastro simples para o comércio do bairro
+21|reunião, reuniãos, reuniões|Resuma a reunião em decisões, donos e prazos
+19|garantia, garantias|Explique a garantia em palavras simples
+19|lucro, lucros|Calcule o lucro depois de taxas e impostos
+18|imposto, impostos|Peça a regra do imposto e confira com um contador
+18|indicador, indicadores|Use um indicador que mude a sua decisão
+17|hospital, hospitais|O sistema do hospital não pode mostrar dados na tela pública
+16|agenda, agendas|A agenda não pode ter dois clientes na mesma hora
+16|desconto, descontos|O desconto não pode passar do valor da compra
+16|gasto, despesa, gastos|Separe cada despesa por categoria
+16|orçamento, orçamentos|O orçamento máximo é de 100 reais por mês
+15|cartão-crédito, crédito|Nunca guarde o número do cartão de crédito
+14|negociação, negociaçãos, negociações|Prepare a negociação com três cenários
+12|assinatura, assinaturas|Permita cancelar a assinatura sem falar com ninguém
+12|logística, logísticas|Mostre cada etapa da logística com data
+12|restaurante, restaurantes|O cardápio do restaurante deve abrir pelo QR Code
+10|contratação, contrataçãos, contratações|Liste as etapas da contratação com prazos
+10|estoque, estoques|Avise quando o estoque ficar abaixo de cinco
+8|publicidade, publicidades|Marque a publicidade de forma visível
+7|hotel, hoteis|A reserva do hotel deve mostrar o preço total
+5|contabilidade, contabilidades|Exporte os dados para a contabilidade todo mês
+# Planejamento e contexto|Diga o objetivo, os limites e o que conta como pronto.
+329|forma, formas|Diga de que forma a pessoa confirma a ação
+191|relação, relaçãos, relações|Explique a relação entre pedido e cliente
+166|trabalho, trabalhos|Explique como o trabalho é feito hoje
+165|objetivo, objetivos|Objetivo: a pessoa marcar um horário em um minuto
+165|vida, vidas|Mostre um exemplo da vida real
+164|parte, partes|Mude só a parte do endereço
+157|caso, casos|Trate o caso em que o arquivo está vazio
+155|mundo, mundos|Use formatos de data que sirvam para o mundo todo
+152|questão, questãos, questões|Resolva uma questão por vez
+132|ação, açãos, ações|Cada tela deve ter uma ação principal
+131|ponto, pontos|Comece pelo ponto mais crítico
+129|assunto, assuntos|Trate um assunto por conversa
+121|experiência, experiências|A experiência no celular vem primeiro
+118|ideia, ideias|Dê cinco ideias e marque a mais barata
+112|maneira, maneiras|Mostre a maneira mais curta de fazer
+112|passo, passos|Faça um passo de cada vez e me mostre
+109|conhecimento, conhecimentos|Explique sem supor conhecimento técnico
+108|casa, casas|Mostre a casa em fotos, planta e mapa
+106|importância, importâncias|Ordene por importância para o cliente
+106|situação, situaçãos, situações|Descreva a situação: cliente sem internet na rua
+92|atividade, atividades|Mostre a atividade recente da conta
+91|habilidade, habilidades|Liste as habilidades que a vaga exige
+91|necessidade, necessidades|Descreva a necessidade antes de pedir a tela
+90|acesso, acessos|Dê acesso só a quem foi convidado
+88|prática, práticas|Mostre a prática recomendada na documentação oficial
+87|alternativa, alternativas|Dê uma alternativa sem custo mensal
+81|carro, carros|Compare o carro por preço, consumo e seguro
+81|papel, papeis|Defina o papel: revisor de código exigente
+79|criação, criaçãos, criações|Peça só o nome na criação do projeto
+76|controle, controles|Dê à pessoa controle sobre os avisos
+76|tecnologia, tecnologias|Escolha tecnologia que a equipe já conhece
+73|elemento, elementos|Diga qual elemento deve chamar mais atenção
+69|motivo, motivos|Explique o motivo da regra, não só a regra
+68|política, políticas|Escreva a política de troca em cinco linhas
+65|aspecto, aspectos|Avalie três aspectos: clareza, contraste e velocidade
+65|escolha, escolhas|Explique a escolha em termos simples
+64|atenção, atençãos, atenções|Chame atenção só para o prazo
+62|direito, direitos|Informe o direito de cancelar em sete dias
+62|lei, leis|Cite o artigo da lei e recomende um advogado
+61|ajuda, ajudas|Ponha um texto de ajuda sob o campo difícil
+61|desafio, desafios|Diga qual é o maior desafio técnico e como testar cedo
+61|especialista, especialistas|Responda como especialista em acessibilidade
+58|impacto, impactos|Diga o impacto para quem já usa o sistema
+57|educação, educaçãos, educações|Adapte a atividade à idade em educação infantil
+57|movimento, movimentos|Respeite a preferência por menos movimento
+57|produção, produçãos, produções|Não teste em produção
+56|fase, fases|Na primeira fase, entregue só o cadastro
+55|decisão, decisãos, decisões|Registre a decisão e o motivo em duas linhas
+55|limite, limites|Limite: não altere o banco de dados
+54|causa, causas|Separe a causa do sintoma
+54|dúvida, dúvidas|Se houver dúvida sobre preço, pergunte
+54|saúde, saúdes|Em saúde, cite fontes oficiais e recomende um médico
+52|abordagem, abordagens|Compare duas abordagens e recomende uma
+52|construção, construçãos, construções|Mostre a página de aviso durante a construção
+52|cultura, culturas|Adapte os exemplos à cultura brasileira
+50|mudança, mudanças|Explique cada mudança em uma linha
+49|futuro, futuros|Não crie nada para um uso futuro sem data
+48|cenário, cenários|Teste o cenário de dois pagamentos ao mesmo tempo
+47|interação, interaçãos, interações|Descreva a interação: tocar, esperar e ver o resultado
+46|avaliação, avaliaçãos, avaliações|Peça uma avaliação de 1 a 5 depois da entrega
+46|técnico, técnicos|Troque o termo técnico por uma explicação curta
+45|ciência, ciências|Separe o que a ciência confirma do que é hipótese
+45|etapa, etapas|Ao fim de cada etapa, diga o que testar
+45|sugestão, sugestãos, sugestões|Separe cada sugestão do que é obrigatório
+44|condições|Diga em que condições o frete é grátis
+42|teoria, teorias|Explique a teoria em um parágrafo e mostre o uso
+41|razão, razãos, razões|Dê a razão de cada recomendação
+40|responsabilidade, responsabilidades|Dê uma única responsabilidade a cada módulo
+39|foco, focos|O foco é a tela de pagamento
+38|comportamento, comportamentos|Mude a aparência e mantenha o comportamento
+38|prazo, prazos|O prazo é sexta-feira, então corte o que não for essencial
+37|apoio, apoios|Crie uma imagem de apoio para cada passo
+36|melhoria, melhorias|Liste cada melhoria com esforço e impacto
+35|perspectiva, perspectivas|Avalie pela perspectiva de um cliente idoso
+33|viagem, viagens|Monte a viagem por dia, com custo e transporte
+32|cuidado, cuidados|Tenha cuidado com os dados que já existem
+31|ciclo, ciclos|Mostre o ciclo do pedido em cinco estados
+31|fluxo, fluxos|Desenhe o fluxo do cadastro até a compra
+30|critério, critérios|Critério de pronto: os testes passam e a tela abre no celular
+30|risco, riscos|Aponte o risco de cada opção
+29|aprendizado, aprendizados|Registre cada aprendizado do teste
+29|recomendação, recomendaçãos, recomendações|Termine com uma recomendação e o motivo
+28|metodologia, metodologias|Escolha uma metodologia simples para duas pessoas
+26|normas|Siga as normas de acessibilidade WCAG
+26|restrição, restriçãos, restrições|Restrição: sem serviço pago
+24|comparação, comparaçãos, comparações|Faça a comparação em uma tabela
+24|requisito, requisitos|Liste cada requisito em uma linha que dê para testar
+23|combinação, combinaçãos, combinações|Teste a combinação dos dois filtros
+22|consequência, consequências|Diga a consequência de não corrigir
+22|jeito, jeitos|Faça do mesmo jeito que a tela de clientes
+21|observação, observaçãos, observações|Ponha cada observação importante ao lado do campo
+19|finalidade, finalidades|Diga a finalidade do texto e quem vai ler
+18|seleção, seleçãos, seleções|Mostre quantos itens há na seleção
+12|autorização, autorizaçãos, autorizações|Peça autorização antes de enviar dados para fora
+10|prioridade, prioridades|Dê prioridade ao que afeta o pagamento
+7|escopo, escopos|Fora do escopo: login e pagamento
+6|privacidade, privacidades|Para privacidade, diga quais dados são guardados e por quanto tempo
+# Tempo, ordem e quantidade|Use números e ordem no lugar de "alguns", "logo" e "depois".
+956|com|Crie um cadastro com nome e telefone
+390|todo, todos, toda, todas|Aplique a todos os botões principais, não aos links
+382|outro, outra, outros, outras|Não altere outros arquivos
+314|mesmo, mesma, mesmos|Use o mesmo espaçamento nas duas telas
+300|entre|Aceite um número entre 1 e 100
+286|quando|Quando não houver resultado, sugira outra busca
+283|sem|Faça sem biblioteca nova
+269|tempo, tempos|Mostre o tempo restante do envio
+266|cada|Mostre um exemplo para cada tipo
+252|primeiro, primeira, primeiros|Primeiro explique a causa, depois corrija
+244|ano, anos|Permita comparar um ano com o anterior
+243|dia, dias|Envie um resumo por dia, às 8h
+236|já|Avise se o horário já foi reservado
+227|agora|Agora faça só o cadastro; o relatório fica para depois
+223|até|Aceite arquivos de até 10 MB
+222|dois, duas|Dê duas opções e recomende uma
+209|apenas|Altere apenas o texto do botão
+206|vez, vezes|Tente três vezes e depois avise
+203|segundo, segunda, segundos|No segundo passo, peça o endereço
+189|além|Além do erro, mostre como resolver
+183|ainda|Diga o que ainda falta testar
+178|sempre|Sempre mostre o total antes de cobrar
+157|depois|Depois de salvar, volte para a lista
+150|só|Mude só a cor
+139|final, finais|Mostre o valor final antes de confirmar
+134|momento, momentos|Peça a permissão só no momento do uso
+131|nenhum, nenhuma|Não mude nenhuma outra tela
+122|hoje|Mostre primeiro as tarefas de hoje
+118|antes|Antes de apagar, faça uma cópia
+112|três|Resuma em três pontos
+111|somente|Mostre somente os pedidos em aberto
+110|fim, fins|No fim, diga como testar
+108|durante|Durante o envio, desative o botão
+96|enquanto|Enquanto carrega, mostre o formato da lista
+93|próximo, próxima, próximos|Diga qual é o próximo passo
+88|início|Ponha o pedido principal no início da mensagem
+87|minuto, minutos|A pessoa deve terminar em um minuto
+81|máximo|Use no máximo duas cores fortes
+75|noite, noites|Ative o tema escuro à noite, se a pessoa quiser
+73|anterior, anteriores|Permita voltar à etapa anterior sem perder dados
+72|período, períodos|Permita escolher o período do relatório
+69|tarde|Envie o lembrete à tarde, nunca de madrugada
+62|ordem|Mostre na ordem de chegada
+57|nunca|Nunca mostre a senha nos registros
+56|mínimo, mínimos|A senha deve ter no mínimo oito caracteres
+55|semana, semanas|Mostre a semana de segunda a domingo
+50|quatro|Mostre quatro produtos por linha
+49|terceiro, terceira|Deixe o relatório para a terceira etapa
+48|aproximadamente, cerca|Escreva cerca de 200 palavras
+48|quase|Avise quando o limite estiver quase no fim
+44|mês|Feche o relatório no último dia do mês
+41|atualmente|Atualmente o botão recarrega a página; evite isso
+40|cinco|Liste cinco riscos, do maior para o menor
+39|ambos|Teste nos dois temas e garanta contraste em ambos
+39|novamente|Permita enviar novamente depois de um erro
+33|duração|Informe a duração do vídeo antes de abrir
+33|mil|Teste a lista com mil registros
+31|inteiro, inteiros|Aceite só número inteiro
+31|metade|Reduza a imagem à metade do tamanho
+28|recente, recentes|Mostre as cinco buscas mais recentes
+27|manhã|Ofereça horários de manhã e de tarde
+24|dez|Mostre dez itens por página
+13|exceto|Aplique a todas as páginas, exceto a de login
+12|amanhã|Avise hoje sobre os horários de amanhã
+8|ontem|Compare as vendas de hoje com as de ontem
+4|vencimento|Avise três dias antes do vencimento
+2|dobro|Dê ao título o dobro do tamanho do texto
+# Pessoas|Diga quem usa e o que essa pessoa já sabe.
+610|seu, sua, seus, suas|Mostre seu raciocínio só em um resumo curto
+468|você, vocês|Você deve perguntar antes de apagar arquivos
+356|eu, eus|Eu testo no celular; diga o que devo abrir
+313|meu, minha, meus|Meu site usa WordPress; mantenha isso
+279|pessoa, pessoas|A pessoa deve saber onde está em cada etapa
+164|brasil|Use formatos do Brasil para data e moeda
+114|nosso, nossa, nossos, nossas|Nosso público compra pelo celular
+112|mulher, mulheres|Mostre fotos de mulheres de várias idades
+99|país|Permita escolher o país antes do telefone
+94|brasileiro, brasileira, brasileiros, brasileiras|Use nomes brasileiros nos exemplos
+87|cidade, cidades|Filtre as lojas por cidade
+79|amigo, amigos, amiga, amigas|Permita convidar um amigo por link
+78|filho, filhos, filha, filhas|Permita cadastrar mais de um filho
+73|criança, crianças|Para crianças, use botões grandes e frases curtas
+72|alguém, alguéns|Troque alguém por quem faz: cliente ou atendente
+61|professor, professores|O professor cria a prova e vê os resultados
+60|autor, autores|Mostre o autor e a data do texto
+56|aluno, alunos, aluna, alunas|O aluno vê as notas, mas não edita
+55|família, famílias|Crie um plano para a família com até cinco pessoas
+53|região, regiãos, regiões, regiãa, regiãas|Calcule o frete por região
+53|sociedade, sociedades|Explique o efeito na sociedade com fontes
+46|médico, médicos, médica, médicas|O médico deve ver só os próprios pacientes
+36|comunidade, comunidades|Crie regras curtas para a comunidade
+36|paciente, pacientes|O paciente recebe lembrete um dia antes
+35|governo, governos, governa, governas|Use as fontes oficiais do governo
+30|adulto, adultos, adulta, adultas|Escreva para um adulto que não é da área
+28|funcionário, funcionários, funcionárias|O funcionário não pode alterar o próprio salário
+22|leitor, leitores|O leitor deve entender o texto sem ajuda
+21|consumidor, consumidores|Diga ao consumidor o que acontece após a compra
+13|analista, analistas|Atue como analista e aponte os dados que faltam
+13|engenheiro, engenheiros, engenheira, engenheiras|Atue como engenheiro e aponte falhas do plano
+12|assistente, assistentes|O assistente deve pedir confirmação antes de agir
+12|programador, programadores|Explique ao programador como repetir o erro
+11|gerente, gerentes|O gerente aprova descontos acima de 10%
+11|vendedor, vendedores|O vendedor deve registrar a venda em pé, pelo celular
+10|idoso, idosos, idosa, idosas|Para idosos, use letra maior e menos passos
+7|designer, designeres|Atue como designer e critique a hierarquia da página
+6|audiência, audiências|Diga a audiência: donos de pet shop
+6|visitante, visitantes|O visitante pode ver preços sem se cadastrar
+4|administrador, administradores|O administrador pode desativar uma conta
+4|iniciante, iniciantes|Explique para um iniciante, sem siglas

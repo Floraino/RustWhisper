@@ -256,6 +256,7 @@ impl Panel {
             }
             let settings=self.live.settings;
             match self.tab{
+                0 if self.dev.browsing => dev::browse(ui, &mut self.dev),
                 0=>{
                     group(ui,"Tema",|ui|{
                         if let Some(i)=selector(ui,"dark",&["Claro","Escuro"],usize::from(settings.dark)){
