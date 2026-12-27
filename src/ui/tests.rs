@@ -66,15 +66,13 @@ fn proposal() -> rustwhisper::dev::Proposal {
 }
 
 #[test]
-fn unchecked_suggestions_and_the_original_speech_control_the_final_text() {
+fn unchecked_suggestions_and_an_empty_request_control_the_final_text() {
     let mut form = dev::Form::default();
     form.receive(7, &proposal());
     form.picks[0].1 = false;
     let text = form.text();
     assert!(text.starts_with("Crie um modal.") && text.contains("1) Manter o foco"));
     assert!(!text.contains("Esc"));
-    form.original(&proposal());
-    assert_eq!(form.text(), proposal().speech);
     form.request = "  ".into();
     form.picks[0].1 = true;
     assert_eq!(form.text(), "");

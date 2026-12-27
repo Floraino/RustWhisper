@@ -1,6 +1,6 @@
 [package]
 name = "rustwhisper"
-version = "0.18.2"
+version = "0.18.3"
 edition = "2024"
 license = "MIT"
 publish = false
@@ -41,3 +41,6 @@ cc = "1"
 [dev-dependencies]
 hound = "3.5"
 png = "0.18"
+
+[target.'cfg(windows)'.dev-dependencies]
+winit = { version = "0.30", default-features = false }

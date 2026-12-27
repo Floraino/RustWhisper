@@ -42,3 +42,12 @@ Teste de Pedro com voz e com a chave do GPT: qualidade da resposta, custo, abert
 - Contagem corrigida em "dar", "nós" e "ter", que somavam "da", "nos" e "te".
 
 **Sem revisão independente:** o Codex parou por falta de créditos e não produziu achados. A conferência foi do próprio autor. Falta também a resposta real do GPT com os exemplos de uso.
+
+## Sobreposição 0.18.3
+
+- Testes de Enter, Shift+Enter, tecla segurada, espera inicial, Esc, ordem do Tab, falta de destino, edição na caixa e contraste nos dois temas.
+- Tamanho e centralização calculados em nove combinações de monitor e escala, de 1024×600 a 3840×2160, incluindo monitor em pé.
+- Ensaio com a janela real (`covers_each_real_monitor`): cobriu o único monitor deste computador, 2560×1440, recebeu o foco, capturou o fundo e respondeu ao teclado com a janela principal oculta. O primeiro ensaio não cobria esse último ponto: sem avisos periódicos, a sobreposição não leria o teclado com o painel na bandeja.
+- Tela desenhada em imagem nos dois temas, com fundo sintético.
+
+**Não verificado:** dois ou mais monitores de verdade, escalas diferentes entre eles, envio real ao Claude ou ChatGPT depois de fechar a sobreposição e leitor de tela. Sem revisão independente, porque o Codex está sem créditos.

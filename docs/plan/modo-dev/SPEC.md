@@ -47,3 +47,15 @@ Pedido de Pedro em 2026-12-27: pesquisar as mil palavras mais usadas em prompts 
 4. O pedido começa pelo verbo da ação e segue contexto, limites e critério de pronto, só com o que foi dito.
 5. Palavra vaga de aparência ou desempenho gera a sugestão de definir um critério. Pedido de mudança sem menção a teste gera a sugestão de testar e contar o que mudou.
 6. O modo passa a atender pedidos em geral, não só front-end e UI/UX. As listas prontas de elementos continuam sendo de interface.
+
+## Sobreposição de conferência (0.18.3)
+
+Pedido de Pedro em 2026-12-27. Substitui a conferência que ficava no painel (critérios 3 e 4).
+
+1. A proposta abre uma janela sem bordas que cobre o monitor da janela em foco. Os outros monitores ficam como estão.
+2. O fundo é uma imagem reduzida e desfocada da tela, só na memória, descartada ao fechar. Se a captura falhar, fica uma cor lisa.
+3. O cartão central é opaco, com metade da largura do monitor, entre 520 e 860 pontos, e até 80% da altura. O conteúdo longo rola e os botões continuam visíveis.
+4. A mensagem só é enviada pelo botão **Enviar** ou pelo Enter. O Enter vale com o foco na mensagem, para onde ele sempre volta, 500 ms depois de a janela receber o foco, e nunca com a tecla segurada. Em outro botão ou caixa, o Enter aciona aquele item.
+5. **Enviar** é o único botão da sobreposição, a pedido de Pedro. A mensagem é editada na própria caixa. A fala original continua visível em **O que você falou**, e **Descartar** fica no painel. Isto substitui a volta à fala original em um clique (item 6 das decisões e critério 4).
+6. Esc esconde sem perder a mensagem. A bolinha ou **Conferir**, no painel, abre de novo.
+7. Todo item com foco tem contorno visível. Texto e botão principal têm contraste de pelo menos 4,5 para 1 nos dois temas.

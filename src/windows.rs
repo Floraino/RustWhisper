@@ -1,3 +1,5 @@
+#[path = "windows/backdrop.rs"]
+pub mod backdrop;
 pub mod corners;
 #[path = "windows/hotkey.rs"]
 mod hotkey;

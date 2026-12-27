@@ -42,6 +42,8 @@ pub struct Live {
     pub nemotron: bool,
     /// Texto do Modo Dev em conferência.
     pub proposal: Option<Arc<rustwhisper::dev::Proposal>>,
+    /// Sobe a cada pedido de reabrir a conferência.
+    pub asked: u32,
     /// Programa em foco ou, durante um ditado, aquele onde ele começou.
     pub icon: Option<rustwhisper::float_window::Icon>,
     pub stage: Stage,
@@ -763,7 +765,8 @@ fn run(
                     finish = session.accept(choice);
                 }
             }
-            // No Modo Dev só o painel entrega, com o texto que está na tela.
+            Action::ShowProposal => live.asked = live.asked.wrapping_add(1),
+            // No Modo Dev só a sobreposição entrega, com o texto que está na tela.
             Action::Finish(_) if live.proposal.is_some() => {}
             Action::Finish(choice) => finish = session.accept(choice),
             Action::Edit(edit) => {

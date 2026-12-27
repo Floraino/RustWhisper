@@ -27,6 +27,7 @@
 
 ## Log
 
+- 2026-12-27 — Modo Dev 0.18.3: conferência em sobreposição central com fundo desfocado, enviada só por **Enviar** ou Enter. Só no ramo local.
 - 2026-12-27 — Modo Dev 0.18.2 com mil palavras contadas em pedidos reais, categorias, exemplos, pesquisa e filtro. Só no ramo local. Ver `modo-dev/SPEC.md`.
 - 2026-12-27 — Modo Dev, versão 0.18.1, só no ramo local `modo-dev`. Não enviar ao GitHub. Passou nos testes automáticos e na revisão independente. Falta o teste de Pedro com voz e GPT. Ver `modo-dev/REVIEW.md`.
 

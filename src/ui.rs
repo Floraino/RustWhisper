@@ -3,6 +3,7 @@ mod catalog;
 mod chat;
 mod chrome;
 mod compare;
+mod confirm;
 mod dev;
 mod dictation;
 mod dictionary;
@@ -583,6 +584,7 @@ impl eframe::App for Panel {
             self.open(Dialog::None);
             self.close_panel(ctx);
         }
+        self.dev_overlay(ctx);
         let panel = self.controller.desktop.panel;
         if panel.hidden() && ctx.cumulative_pass_nr() > 1 {
             if ctx.has_requested_repaint() {

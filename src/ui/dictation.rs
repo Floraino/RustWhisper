@@ -29,7 +29,7 @@ impl Panel {
             self.banner(ui);
             self.dev_switch(ui);
         } else if self.live.proposal.is_some() {
-            self.dev_review(ui);
+            self.dev_waiting(ui);
         } else {
             self.recorder(ui);
         }

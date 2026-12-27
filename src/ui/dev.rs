@@ -13,6 +13,8 @@ pub(super) struct Form {
     notice: String,
     route: Option<Route>,
     checked: Option<Instant>,
+    overlay: Option<(confirm::Overlay, std::sync::Arc<()>)>,
+    asked: u32,
     /// A lista de palavras ocupa o lugar das preferências enquanto está aberta.
     pub(super) browsing: bool,
     query: String,
@@ -74,11 +76,6 @@ impl Form {
             .collect();
     }
 
-    pub(super) fn original(&mut self, proposal: &Proposal) {
-        self.request = proposal.speech.clone();
-        self.picks.iter_mut().for_each(|(_, on)| *on = false);
-    }
-
     pub(super) fn text(&self) -> String {
         if self.request.trim().is_empty() {
             return String::new();
@@ -108,14 +105,19 @@ impl Form {
 
 impl Panel {
     pub(super) fn receive_proposal(&mut self, ctx: &egui::Context, next: &Live) {
-        let Some(proposal) = next.proposal.as_ref().filter(|_| self.dev.id != next.id) else {
+        let Some(proposal) = next.proposal.as_ref() else {
             return;
         };
-        self.dev.receive(next.id, proposal);
-        ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
-        #[cfg(windows)]
-        self.controller.desktop.panel.raise();
-        ctx.request_repaint();
+        let new = self.dev.id != next.id;
+        if new {
+            self.dev.receive(next.id, proposal);
+        }
+        if new || self.dev.asked != next.asked {
+            self.dev.asked = next.asked;
+            if self.dev.overlay.is_none() {
+                self.open_overlay(ctx);
+            }
+        }
     }
 
     /// Chave rápida na tela inicial.
@@ -239,31 +241,56 @@ impl Panel {
         ui.add_space(17.);
     }
 
-    pub(super) fn dev_review(&mut self, ui: &mut Ui) {
+    /// No painel fica só o caminho de volta. A conferência acontece na sobreposição.
+    pub(super) fn dev_waiting(&mut self, ui: &mut Ui) {
+        card(ui).inner_margin(18).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.label(title("Mensagem esperando conferência", 16.));
+            ui.horizontal_wrapped(|ui| {
+                if ui.button("Conferir").clicked() {
+                    self.open_overlay(ui.ctx());
+                }
+                if ui.button("Descartar").clicked() {
+                    self.send(Action::Cancel);
+                }
+            });
+        });
+    }
+
+    fn open_overlay(&mut self, ctx: &egui::Context) {
+        let panel = self.controller.desktop.panel;
+        let overlay = confirm::Overlay::open(ctx);
+        let ctx = ctx.clone();
+        let drawing = confirm::keep_drawing(move || panel.wake(&ctx));
+        self.dev.overlay = Some((overlay, drawing));
+    }
+
+    pub(super) fn dev_overlay(&mut self, ctx: &egui::Context) {
+        let Some((mut overlay, drawing)) = self.dev.overlay.take() else {
+            return;
+        };
         let Some(proposal) = self.live.proposal.clone() else {
+            self.controller.desktop.panel.wake(ctx);
             return;
         };
         let before = self.dev.text();
-        let mut choice = None;
-        let mut cancel = false;
-        card(ui).inner_margin(18).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            choice = review(
-                ui,
-                &mut self.dev,
-                &proposal,
-                self.live.can_insert,
-                &mut cancel,
-            );
-        });
+        let reply = overlay.show(ctx, &mut self.dev, &proposal, self.live.can_insert);
         let text = self.dev.text();
-        if let Some(choice) = choice {
-            self.send(Action::Approve(self.dev.id, text, choice));
-        } else if text != before {
-            self.send(Action::Rewrite(self.dev.id, text));
+        match reply {
+            Some(confirm::Reply::Send) => {
+                self.send(Action::Approve(self.dev.id, text, Choice::Send));
+            }
+            None | Some(confirm::Reply::Hide) => {
+                if text != before {
+                    self.send(Action::Rewrite(self.dev.id, text));
+                }
+            }
         }
-        if cancel {
-            self.send(Action::Cancel);
+        if reply.is_none() {
+            self.dev.overlay = Some((overlay, drawing));
+        } else {
+            // O próximo quadro, já sem a sobreposição, fecha a janela dela.
+            self.controller.desktop.panel.wake(ctx);
         }
     }
 }
@@ -336,72 +363,4 @@ pub(super) fn browse(ui: &mut Ui, form: &mut Form) {
         form.shown += PAGE;
     }
     preferences::hint(ui, words::SOURCE);
-}
-
-pub(super) fn review(
-    ui: &mut Ui,
-    form: &mut Form,
-    proposal: &Proposal,
-    can_insert: bool,
-    cancel: &mut bool,
-) -> Option<Choice> {
-    let mut choice = None;
-    ui.label(title("Conferir pedido · Modo Dev", 16.));
-    if !proposal.notice.is_empty() {
-        ui.label(RichText::new(proposal.notice).color(accent(ui)));
-    }
-    ui.add_space(8.);
-    let label = ui.label(title("Pedido", 14.));
-    egui::ScrollArea::vertical()
-        .id_salt("dev-request")
-        .max_height(180.)
-        .show(ui, |ui| {
-            ui.add(
-                egui::TextEdit::multiline(&mut form.request)
-                    .id_salt("dev-request-text")
-                    .desired_rows(3)
-                    .font(FontId::proportional(16.))
-                    .margin(Margin::symmetric(12, 8))
-                    .desired_width(f32::INFINITY),
-            )
-            .labelled_by(label.id);
-        });
-    if !form.picks.is_empty() {
-        ui.add_space(8.);
-        ui.label(title("Sugestões", 14.));
-        for (text, on) in &mut form.picks {
-            ui.horizontal_wrapped(|ui| ui.checkbox(on, text.as_str()));
-        }
-    }
-    ui.add_space(8.);
-    egui::CollapsingHeader::new("O que você falou")
-        .id_salt("dev-speech")
-        .show(ui, |ui| ui.label(&proposal.speech));
-    ui.add_space(10.);
-    if !can_insert {
-        preferences::hint(ui, "O destino não está mais disponível. Use Copiar.");
-    }
-    let ready = !form.request.trim().is_empty();
-    ui.horizontal_wrapped(|ui| {
-        for (name, value, needs_target) in [
-            ("Colar", Choice::Paste, true),
-            ("Enviar", Choice::Send, true),
-            ("Copiar", Choice::Copy, false),
-        ] {
-            if ui
-                .add_enabled(
-                    ready && (can_insert || !needs_target),
-                    egui::Button::new(name),
-                )
-                .clicked()
-            {
-                choice = Some(value);
-            }
-        }
-        if ui.button("Usar fala original").clicked() {
-            form.original(proposal);
-        }
-        *cancel = ui.button("Descartar").clicked();
-    });
-    choice
 }
