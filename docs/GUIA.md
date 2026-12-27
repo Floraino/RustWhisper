@@ -9,7 +9,7 @@ Voltar para a [apresentação](../README.pt-BR.md).
 3. Use o mesmo atalho para parar. Confira se o texto aparece uma vez, sem Enter. A prévia mostra trechos recentes, pode mudar e cede lugar ao resultado do áudio completo ao finalizar.
 4. Com o cursor no Bloco de Notas, clique na bolinha para ditar. Passe o ponteiro sobre o símbolo da onda à esquerda. O quadrado **Parar e revisar** interrompe o microfone. Role sobre a revisão para ler um texto longo. Use **Colar** para inserir só o texto ou **Enviar ↵** para inserir e pressionar Enter. Em conversas, Enter pode disparar a mensagem. Em terminais, pode executar um comando. Faça o primeiro teste só no Bloco de Notas.
 5. Experimente o **X** da bolinha para descartar e confirme que os totais não mudaram. A seta para baixo recolhe o controle sem parar a gravação. Clique no disco para expandir. Os dois quadrados sobrepostos copiam o ditado. O visto na revisão salva no histórico.
-6. Teste mudar de janela enquanto fala. Ao detectar a mudança, o aplicativo bloqueia a inserção. Use **Copiar** para recuperar o texto. O botão do painel inicia sem destino externo. Com o painel em foco, Esc cancela o ditado.
+6. A bolinha mostra o ícone do programa em foco e, durante a fala, o do programa onde você começou. Num site, aparece o ícone do navegador. Teste mudar de janela enquanto fala: ao colar ou enviar, o aplicativo traz a janela original de volta e escreve nela. Se ela foi fechada, trocou de aba ou de campo, nada é escrito. Use **Copiar** para recuperar o texto. O botão do painel inicia sem destino externo. Com o painel em foco, Esc cancela o ditado.
 7. Em **Configurações → Atalhos**, use **Alterar atalho**, pressione a combinação e teste **Alternar** ou **Segurar**. Neste último modo, solte para colar. Em **Preferências**, escolha um canto ou arraste a bolinha. Confira se o modo, a posição, a tecla e o tema persistem ao sair e abrir novamente.
 8. Em **Início**, use **Ctrl+K** para pesquisar no histórico inteiro. Se a tecla de ditado já for Ctrl+K, a busca usa **Ctrl+F**. Experimente digitar uma palavra sem os acentos. Esc fecha a busca.
 9. Em **Estatísticas**, selecione Hoje, Semana, Mês ou Tudo. A semana começa na segunda-feira. O calendário de seis meses e a sequência são independentes do filtro. Use as setas no calendário para consultar cada dia. O tempo economizado é uma estimativa comparada a digitar 40 palavras por minuto.
@@ -19,7 +19,7 @@ A aparência e as animações seguem o [código do OpenWhispr 1.12.7](https://gi
 
 O modo **Ctrl direito** também pode disparar ao copiar ou colar com essa tecla. Um toque muito curto pode passar despercebido. Prefira o atalho padrão se usa esse Ctrl em combinações. O Windows pode recusar teclas reservadas ou ocupadas.
 
-Alguns editores, campos web da mesma janela, jogos e aplicativos com privilégios de administrador podem não aceitar a inserção ou compartilhar o mesmo controle de foco. Verifique o campo antes de enviar. Ao abrir o painel durante a revisão, o foco muda para o RustWhisper.
+Alguns editores, campos web da mesma janela, jogos e aplicativos com privilégios de administrador podem não aceitar a inserção ou compartilhar o mesmo controle de foco. Verifique o campo antes de enviar. Em sites e aplicativos feitos com tecnologia web, o RustWhisper percebe se a aba mudou, mas não se o cursor foi para outro campo da mesma página. No Mac, trocar de janela ainda bloqueia a inserção.
 
 ## Dicionário e atalhos de voz
 

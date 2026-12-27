@@ -186,6 +186,11 @@ const HOSTS: [&str; 16] = [
     "com.apple.safari",
 ];
 
+/// Programas em que uma mesma janela troca de site ou aplicativo.
+pub fn is_host(program: &str) -> bool {
+    HOSTS.contains(&program.to_lowercase().as_str())
+}
+
 /// Índice em APPS. O título só é pedido quando o programa hospeda vários destinos.
 /// Sem programa ou título não há destino, e quem chama não deve enviar nada.
 pub fn find(program: &str, title: impl FnOnce() -> String) -> Option<usize> {
@@ -193,7 +198,7 @@ pub fn find(program: &str, title: impl FnOnce() -> String) -> Option<usize> {
     if program.is_empty() {
         return None;
     }
-    if HOSTS.contains(&program.as_str()) {
+    if is_host(&program) {
         let title = title();
         return (!title.trim().is_empty()).then(|| site(&title).unwrap_or(OTHER));
     }

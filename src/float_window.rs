@@ -19,7 +19,7 @@ mod pointer;
 mod tray;
 use pointer::Pointer;
 
-pub use crate::float_types::{Area, Event, Frame};
+pub use crate::float_types::{Area, Event, Frame, Icon};
 
 impl Area {
     fn new(work: RECT, dpi: u32) -> Self {

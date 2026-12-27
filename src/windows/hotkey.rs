@@ -92,6 +92,7 @@ fn held(key: Shortcut) -> bool {
 pub fn listen(
     shortcut: Shortcut,
     on_press: impl Fn(bool, Option<Target>) + Send + 'static,
+    on_front: impl Fn() + Send + 'static,
 ) -> Result<Hotkey> {
     let (ready, started) = mpsc::sync_channel(1);
     let (commands, inbox) = mpsc::channel::<Request>();
@@ -115,7 +116,13 @@ pub fn listen(
                 .send((unsafe { GetCurrentThreadId() }, registered))
                 .is_ok()
             {
+                let mut front = None;
                 loop {
+                    let seen = Some(super::FOREGROUND_GENERATION.load(Ordering::SeqCst));
+                    if front != seen {
+                        front = seen;
+                        on_front();
+                    }
                     // Apenas Ctrl direito e teclas aguardando soltura precisam de consulta periódica.
                     let timeout = if state.needs_poll() { 10 } else { 1000 };
                     if unsafe {

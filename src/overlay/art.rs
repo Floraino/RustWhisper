@@ -66,16 +66,32 @@ impl Art<'_> {
         c.circle(x, y, 20., self.neutral(26, 247), 0.);
         c.circle(x, y, 20., fade(self.neutral(38, 230), self.hover), 0.);
         c.circle(x, y, 20., self.neutral(61, 212), 1.);
-        c.brand(
-            x,
-            y,
-            1.,
-            if light > 0. {
-                self.neutral(255, 0)
-            } else {
-                self.neutral(163, 101)
-            },
-        );
+        let ink = if light > 0. {
+            self.neutral(255, 0)
+        } else {
+            self.neutral(163, 101)
+        };
+        self.mark(c, x, y, 1., ink);
+    }
+
+    fn mark(&self, c: &mut Canvas<'_>, x: f32, y: f32, size: f32, ink: Ink) {
+        match &self.live.icon {
+            Some(icon) => {
+                let alpha = f32::from(ink[3]) / 255.;
+                let light = icon.brightness();
+                let hidden = if self.live.settings.dark {
+                    light < 135
+                } else {
+                    light > 195
+                };
+                if hidden {
+                    c.circle(x, y, 14. * size, fade(self.neutral(240, 40), alpha), 0.);
+                }
+                let side = if hidden { 20. } else { 24. };
+                c.icon(icon, x, y, side * size, alpha);
+            }
+            None => c.brand(x, y, size, ink),
+        }
     }
 
     pub fn paint(&self, canvas: &mut Canvas<'_>, w: f32, h: f32) {
@@ -106,7 +122,7 @@ impl Art<'_> {
         let x = 32. + 10. * shell;
         if pulse || a < 1. {
             let tint = fade(primary, if pulse { 1. } else { 1. - a });
-            canvas.brand(x, y, 0.92, tint);
+            self.mark(canvas, x, y, 0.92, tint);
             if w >= 148. {
                 self.wave
                     .draw(canvas, 62., y, fade(tint, ((w - 148.) / 28.).clamp(0., 1.)));

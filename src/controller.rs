@@ -39,6 +39,8 @@ pub struct Live {
     pub note: Option<i64>,
     pub question: Option<i64>,
     pub nemotron: bool,
+    /// Programa em foco ou, durante um ditado, aquele onde ele começou.
+    pub icon: Option<rustwhisper::float_window::Icon>,
     pub stage: Stage,
     pub seconds: u64,
     pub levels: [f32; 21],
@@ -95,6 +97,8 @@ pub enum Action {
     Tone(usize, Tone),
     Poll,
     Key(bool, Option<Target>, Option<i64>),
+    #[cfg(windows)]
+    Front,
     #[cfg(target_os = "macos")]
     InterruptedGlobe,
     Start(Option<Target>),
@@ -157,6 +161,8 @@ impl Controller {
             crate::desktop::Desktop::new(cc, live.clone(), actions.clone(), focused_field.clone());
         let panel = desktop.panel;
         let keys = actions.clone();
+        #[cfg(windows)]
+        let front = actions.clone();
         let selected = focused_field.clone();
         #[cfg(target_os = "macos")]
         let (mode, interrupted) = (live.clone(), actions.clone());
@@ -169,6 +175,10 @@ impl Controller {
                     selected.load(std::sync::atomic::Ordering::Acquire),
                 );
                 let _ = keys.send(Action::Key(down, target, id));
+            },
+            #[cfg(windows)]
+            move || {
+                let _ = front.send(Action::Front);
             },
             #[cfg(target_os = "macos")]
             move || mode.lock().unwrap().settings.hold,
@@ -262,6 +272,9 @@ fn run(
     let mut original = String::new();
     let mut recorder: Option<Recorder> = None;
     let mut target: Option<Target> = None;
+    // No Mac a bolinha mantém o símbolo do RustWhisper.
+    #[cfg_attr(not(windows), allow(unused_mut))]
+    let mut front = None;
     let mut started = Instant::now();
     let mut duration_ms = 0;
     let (reply, previews) = mpsc::channel::<(u64, String)>();
@@ -290,6 +303,7 @@ fn run(
             live.note = None;
             live.question = None;
             live.nemotron = false;
+            live.icon = front.clone();
             stream_cancel = None;
             upload = None;
             saved = None;
@@ -376,13 +390,18 @@ fn run(
             };
             let event = inbox.recv_timeout(Duration::from_millis(delay));
             if session.can_insert {
-                session.observe(target.is_some_and(|t| t.is_current()));
+                session.observe(target.is_some_and(|t| t.is_reachable()));
             }
             event
         };
         let mut from_key = false;
         let mut requested_field = None;
         let action = match event {
+            #[cfg(windows)]
+            Ok(Action::Front) => {
+                front = platform::front_icon();
+                continue;
+            }
             Ok(Action::Quit) | Err(RecvTimeoutError::Disconnected) => return Ok(()),
             Ok(Action::BackupShown) => {
                 transferring = false;
@@ -590,6 +609,7 @@ fn run(
                     Ok(mic) => {
                         files.interrupt();
                         target = destination;
+                        live.icon = destination.and_then(|t| t.icon());
                         started = Instant::now();
                         last = started;
                         pending = false;
@@ -900,8 +920,8 @@ fn deliver(choice: Choice, target: Option<Target>, text: &str) -> Result<&'stati
                 "Texto colado."
             })
         }
-        _ if target.is_some_and(|t| !t.is_current()) => {
-            anyhow::bail!("O foco mudou. Use Copiar no histórico.")
+        _ if target.is_some_and(|t| !t.is_reachable()) => {
+            anyhow::bail!("O destino não está mais disponível. Use Copiar no histórico.")
         }
         _ => Ok("Ditado salvo no histórico."),
     }

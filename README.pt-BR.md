@@ -6,7 +6,7 @@ Transcrição global por voz para o Windows, em português e outros idiomas. Voc
 
 ## O que ele faz
 
-- **Ditado em qualquer aplicativo.** Atalho global para alternar ou segurar, bolinha flutuante com prévia ao vivo e revisão antes de colar. Se você troca de janela, o texto não é inserido no lugar errado.
+- **Ditado em qualquer aplicativo.** Atalho global para alternar ou segurar, bolinha flutuante com prévia ao vivo e revisão antes de colar. A bolinha mostra o ícone do programa em uso. Se você troca de janela enquanto fala, o texto volta para onde começou.
 - **Vários idiomas.** Escolha o idioma da fala ou deixe o aplicativo detectar. Português e inglês foram testados com amostras de voz. Os outros são aceitos pelos modelos, mas a precisão ainda não foi conferida aqui.
 - **Dicionário e atalhos de voz.** Ensine nomes, corrija trocas frequentes e insira textos prontos, com data e hora.
 - **Histórico e estatísticas.** Busca sem depender de acentos, palavras ditadas, velocidade, calendário e tempo economizado estimado.
@@ -36,7 +36,7 @@ Num PC com RTX 5060 Ti, o aplicativo usou 57 MB de RAM, o Nemotron 169 MB e o Wh
 
 ## Instalar no Windows
 
-1. Baixe `RustWhisper-Setup-0.17.1.exe` na [página de versões](https://github.com/Floraino/RustWhisper/releases/latest) e abra. Não precisa de administrador.
+1. Baixe `RustWhisper-Setup-0.18.0.exe` na [página de versões](https://github.com/Floraino/RustWhisper/releases/latest) e abra. Não precisa de administrador.
 2. O arquivo ainda não tem assinatura digital. Se o Windows mostrar um aviso, confira se o SHA-256 é igual ao da página de versões e escolha **Mais informações → Executar assim mesmo**.
 3. Escolha os componentes. O ditado baixa cerca de 560 MB. O Whisper baixa mais 1,3 GB e só aparece com placa NVIDIA.
 4. Coloque o cursor num campo de texto, use **Ctrl + Alt + F9**, fale e use o atalho de novo.

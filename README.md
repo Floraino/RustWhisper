@@ -8,7 +8,7 @@ Global voice transcription for Windows. Press a shortcut in any app, speak, and 
 
 ## Features
 
-- **Global transcription.** One system-wide shortcut, in toggle or hold mode. A floating bubble shows a live preview, and you can review the text before pasting. If you switch windows, the text is not inserted in the wrong place.
+- **Global transcription.** One system-wide shortcut, in toggle or hold mode. A floating bubble shows the icon of the app you are using and a live preview, and you can review the text before pasting. If you switch windows while speaking, the text goes back to where you started.
 - **23 spoken languages.** Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Hungarian, Italian, Norwegian, Polish, Portuguese, Romanian, Russian, Slovak, Spanish, Swedish, Turkish, Ukrainian and Vietnamese, plus automatic detection. English and Portuguese have been tested with speech samples. The others are supported by the models but have not been checked for accuracy here.
 - **Dictionary and voice snippets.** Teach it names, fix frequent mistakes and insert ready-made text with the date and time.
 - **History and statistics.** Accent-insensitive search, words dictated, speed, calendar and estimated time saved.
@@ -40,7 +40,7 @@ On a PC with an RTX 5060 Ti, the app used 57 MB of RAM, Nemotron 169 MB and Whis
 
 ## Install on Windows
 
-1. Download `RustWhisper-Setup-0.17.1.exe` from the [releases page](https://github.com/Floraino/RustWhisper/releases/latest) and open it. No administrator rights needed.
+1. Download `RustWhisper-Setup-0.18.0.exe` from the [releases page](https://github.com/Floraino/RustWhisper/releases/latest) and open it. No administrator rights needed.
 2. The installer is not digitally signed yet. If Windows shows a warning, check that the SHA-256 matches the one on the releases page, then choose **More info → Run anyway**.
 3. Choose the components. Dictation downloads about 560 MB. Whisper downloads another 1.3 GB and is only offered with an NVIDIA card.
 4. Open **Configurações → Voz → Idioma da fala** (Settings → Voice → Spoken language) and pick your language. It starts in Brazilian Portuguese.

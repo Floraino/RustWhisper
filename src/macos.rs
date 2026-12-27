@@ -62,6 +62,14 @@ impl Target {
         unsafe { rw_input_current(self.0) }
     }
 
+    pub fn is_reachable(&self) -> bool {
+        self.is_current()
+    }
+
+    pub fn icon(&self) -> Option<crate::float_types::Icon> {
+        None
+    }
+
     pub fn supports_lines(&self) -> bool {
         Self::focused() == (Some(*self), true)
     }

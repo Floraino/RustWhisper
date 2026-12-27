@@ -1,4 +1,4 @@
-pub use crate::float_types::{Area, Event, Frame};
+pub use crate::float_types::{Area, Event, Frame, Icon};
 use std::sync::Mutex;
 
 // O AppKit trabalha em pontos a partir de baixo. A bolinha usa pixels a partir de cima.

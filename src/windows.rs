@@ -1,6 +1,7 @@
 pub mod corners;
 #[path = "windows/hotkey.rs"]
 mod hotkey;
+mod icon;
 pub mod instance;
 mod multiline;
 #[path = "windows/shortcut.rs"]
@@ -19,7 +20,10 @@ use windows_sys::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, Unho
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
-// Mesmo voltando à janela original entre duas verificações, o ditado perde o destino.
+const CLOSED: &str = "Não encontrei a janela onde você começou. Use Copiar no histórico.";
+const MOVED: &str = "Não consegui voltar ao campo onde você começou. Use Copiar no histórico.";
+
+// Mesmo voltando à janela original entre duas verificações, a escrita em andamento para.
 static FOREGROUND_GENERATION: AtomicU64 = AtomicU64::new(0);
 static MONITORS: AtomicUsize = AtomicUsize::new(0);
 
@@ -72,6 +76,7 @@ pub struct Target {
     focus: usize,
     pid: u32,
     generation: u64,
+    title: u64,
 }
 
 impl Target {
@@ -117,22 +122,94 @@ impl Target {
             focus: gui.hwndFocus as usize,
             pid,
             generation: FOREGROUND_GENERATION.load(Ordering::SeqCst),
+            title: title_key(&window_title(foreground)),
         })
     }
 
-    fn matches(&self, current: Option<Self>) -> bool {
-        current == Some(*self)
+    // Fora dos navegadores, o título pode mudar sozinho enquanto a janela continua em foco.
+    fn matches(&self, current: Option<Self>, browser: impl FnOnce() -> bool) -> bool {
+        current.is_some_and(|c| {
+            c == Self {
+                title: c.title,
+                ..*self
+            } && (c.title == self.title || !browser())
+        })
+    }
+
+    /// Mesma janela, controle e aba, ainda que o foco tenha saído e voltado.
+    fn returned(&self, current: Option<Self>) -> Option<Self> {
+        current.filter(|c| {
+            *self
+                == Self {
+                    generation: self.generation,
+                    ..*c
+                }
+        })
+    }
+
+    /// A janela onde o ditado começou ainda existe.
+    pub fn is_reachable(&self) -> bool {
+        let mut pid = 0;
+        unsafe {
+            GetWindowThreadProcessId(self.window as HWND, &mut pid);
+        }
+        pid == self.pid
+    }
+
+    pub fn icon(&self) -> Option<crate::float_types::Icon> {
+        icon::of(self.window as HWND)
+    }
+
+    // O ditado pertence ao campo onde começou, então a janela dele volta para a frente.
+    fn restore(&self) -> Result<Self> {
+        if self.is_current() {
+            return Ok(*self);
+        }
+        ensure!(self.is_reachable(), CLOSED);
+        // Em outra linha de execução, um programa travado não prende o ditado.
+        let handle = self.window;
+        thread::spawn(move || {
+            let window = handle as HWND;
+            unsafe {
+                if IsIconic(window) != 0 {
+                    ShowWindowAsync(window, SW_RESTORE);
+                }
+            }
+            bring_forward(window);
+        });
+        // Logo após voltar, a janela ainda descarta teclas. O foco precisa ficar parado.
+        let start = Instant::now();
+        let mut steady: Option<(Self, Instant)> = None;
+        while start.elapsed() < Duration::from_millis(1200) {
+            let found = self.returned(Self::capture());
+            match (steady, found) {
+                (Some((before, since)), Some(now)) if before == now => {
+                    if since.elapsed() >= Duration::from_millis(200) {
+                        return Ok(now);
+                    }
+                }
+                _ => steady = found.map(|target| (target, Instant::now())),
+            }
+            thread::sleep(Duration::from_millis(15));
+        }
+        anyhow::bail!(MOVED)
     }
 
     pub fn is_current(&self) -> bool {
-        self.matches(Self::capture())
+        self.matches(Self::capture(), || {
+            program_name(self.window as HWND).is_some_and(|name| crate::tone::is_host(&name))
+        })
     }
 
     pub fn supports_lines(&self) -> bool {
-        self.is_current() && multiline::supported(self.focus as HWND)
+        self.is_reachable() && multiline::supported(self.focus as HWND)
     }
 
     pub fn insert(&self, text: &str, send_enter: bool) -> Result<()> {
+        self.restore()?.write(text, send_enter)
+    }
+
+    fn write(&self, text: &str, send_enter: bool) -> Result<()> {
         let multiline = text.contains(['\r', '\n', '\t']);
         let events = if multiline {
             encode_events("", send_enter)
@@ -178,10 +255,6 @@ impl Target {
 
 /// Destino do ditado para escolher o tom. O título não sai desta consulta.
 pub fn front_app() -> Option<usize> {
-    use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
-    use windows_sys::Win32::System::Threading::{
-        OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
-    };
     let window = unsafe { GetForegroundWindow() };
     let program = || {
         let mut class = [0u16; 64];
@@ -190,36 +263,95 @@ pub fn front_app() -> Option<usize> {
         if String::from_utf16_lossy(&class[..len.max(0) as usize]) == "ConsoleWindowClass" {
             return Some("conhost".into());
         }
-        let mut pid = 0;
-        let raw = unsafe {
-            GetWindowThreadProcessId(window, &mut pid);
-            OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid)
-        };
-        if raw.is_null() {
-            return None;
-        }
-        let process = unsafe { OwnedHandle::from_raw_handle(raw) };
-        let mut path = [0u16; 1024];
-        let mut len = path.len() as u32;
-        let ok = unsafe {
-            QueryFullProcessImageNameW(process.as_raw_handle(), 0, path.as_mut_ptr(), &mut len)
-        };
-        if ok == 0 {
-            return None;
-        }
-        let path = String::from_utf16_lossy(&path[..len as usize]);
-        Some(
-            std::path::Path::new(&path)
-                .file_stem()?
-                .to_str()?
-                .to_owned(),
-        )
+        program_name(window)
     };
-    crate::tone::find(&program().unwrap_or_default(), || {
-        let mut title = [0u16; 1024];
-        let len = unsafe { GetWindowTextW(window, title.as_mut_ptr(), title.len() as i32) };
-        String::from_utf16_lossy(&title[..len.max(0) as usize])
-    })
+    crate::tone::find(&program().unwrap_or_default(), || window_title(window))
+}
+
+/// Ícone do programa em foco, para a bolinha.
+pub fn front_icon() -> Option<crate::float_types::Icon> {
+    icon::of(unsafe { GetForegroundWindow() })
+}
+
+// O Windows só deixa trocar de janela quem recebeu a última entrada. Ligar a fila de entrada
+// à da janela em foco, só durante a chamada, dá essa permissão.
+fn bring_forward(window: HWND) {
+    use windows_sys::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
+    unsafe {
+        let front = GetForegroundWindow();
+        let (own, thread) = (
+            GetCurrentThreadId(),
+            GetWindowThreadProcessId(front, null_mut()),
+        );
+        // Uma janela travada prenderia esta também.
+        let attached = thread != 0
+            && thread != own
+            && IsHungAppWindow(front) == 0
+            && IsHungAppWindow(window) == 0
+            && AttachThreadInput(own, thread, 1) != 0;
+        SetForegroundWindow(window);
+        if attached {
+            AttachThreadInput(own, thread, 0);
+        }
+    }
+}
+
+fn wide(text: &str) -> Vec<u16> {
+    text.encode_utf16().chain([0]).collect()
+}
+
+fn window_title(window: HWND) -> String {
+    let mut title = [0u16; 1024];
+    let len = unsafe { GetWindowTextW(window, title.as_mut_ptr(), title.len() as i32) };
+    String::from_utf16_lossy(&title[..len.max(0) as usize])
+}
+
+// Contadores como "(3) WhatsApp" mudam sozinhos e não indicam outra aba.
+fn title_key(title: &str) -> u64 {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    let mut hash = DefaultHasher::new();
+    let mut rest = title;
+    while let Some(c) = rest.chars().next() {
+        let counter = rest
+            .strip_prefix('(')
+            .and_then(|r| r.split_once(')'))
+            .filter(|(n, _)| n.starts_with(|c: char| c.is_ascii_digit()) && n.len() < 8);
+        if let Some((_, after)) = counter {
+            rest = after;
+            continue;
+        }
+        if c.is_alphanumeric() {
+            c.hash(&mut hash);
+        }
+        rest = &rest[c.len_utf8()..];
+    }
+    hash.finish()
+}
+
+fn program_name(window: HWND) -> Option<String> {
+    Some(program_path(window)?.file_stem()?.to_str()?.to_owned())
+}
+
+fn program_path(window: HWND) -> Option<std::path::PathBuf> {
+    use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
+    };
+    let mut pid = 0;
+    let raw = unsafe {
+        GetWindowThreadProcessId(window, &mut pid);
+        OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid)
+    };
+    if raw.is_null() {
+        return None;
+    }
+    let process = unsafe { OwnedHandle::from_raw_handle(raw) };
+    let mut path = [0u16; 1024];
+    let mut len = path.len() as u32;
+    let ok = unsafe {
+        QueryFullProcessImageNameW(process.as_raw_handle(), 0, path.as_mut_ptr(), &mut len)
+    };
+    (ok != 0).then(|| String::from_utf16_lossy(&path[..len as usize]).into())
 }
 
 fn input_events(text: &str, send_enter: bool) -> Result<Vec<INPUT>> {
@@ -304,16 +436,24 @@ mod tests {
             focus: 2,
             pid: 3,
             generation: 0,
+            title: 5,
         };
-        assert!(target.matches(Some(target)));
-        assert!(!target.matches(None));
+        assert!(target.matches(Some(target), || false));
+        let renamed = Some(Target { title: 6, ..target });
+        assert!(target.matches(renamed, || false));
+        assert!(!target.matches(renamed, || true));
+        assert_ne!(title_key("Pedido 123"), title_key("Pedido 456"));
+        assert!(!target.matches(None, || false));
         for (window, focus, pid) in [(4, 2, 3), (1, 4, 3), (1, 2, 4)] {
-            assert!(!target.matches(Some(Target {
-                window,
-                focus,
-                pid,
-                ..target
-            })));
+            assert!(!target.matches(
+                Some(Target {
+                    window,
+                    focus,
+                    pid,
+                    ..target
+                }),
+                || false
+            ));
         }
     }
 
@@ -327,11 +467,41 @@ mod tests {
         let external = std::process::id() + 1;
         let capture = || Target::from_gui(&gui, gui.hwndActive, external, external);
         let original = capture().unwrap();
-        assert!(original.matches(capture()));
+        assert!(original.matches(capture(), || false));
         for window in [std::ptr::without_provenance_mut(3), gui.hwndActive] {
             foreground_changed(null_mut(), EVENT_SYSTEM_FOREGROUND, window, 0, 0, 0, 0);
         }
-        assert!(!original.matches(capture()));
+        assert!(!original.matches(capture(), || false));
+    }
+
+    #[test]
+    fn dictation_returns_only_to_the_same_window_field_and_tab() {
+        let target = Target {
+            window: 1,
+            focus: 2,
+            pid: 3,
+            generation: 0,
+            title: title_key("(1) Projeto novo"),
+        };
+        let back = Target {
+            generation: 9,
+            title: title_key("(23) Projeto novo"),
+            ..target
+        };
+        assert_eq!(target.returned(Some(back)), Some(back));
+        assert_eq!(target.returned(None), None);
+        for other in [
+            Target { window: 4, ..back },
+            Target { focus: 4, ..back },
+            Target { pid: 4, ..back },
+            Target {
+                title: title_key("Outra aba"),
+                ..back
+            },
+        ] {
+            assert_eq!(target.returned(Some(other)), None);
+        }
+        assert!(!target.is_reachable());
     }
 
     #[test]
@@ -395,6 +565,67 @@ mod tests {
             assert_eq!(key.wScan, 0);
             assert_eq!(key.dwFlags, flags);
         }
+    }
+
+    #[test]
+    #[ignore = "Abre duas janelas de teste e troca o foco da área de trabalho"]
+    fn text_returns_to_the_window_where_the_dictation_started() -> Result<()> {
+        use std::io::{BufRead, BufReader, Write};
+        use std::process::{Command, Stdio};
+        const FORMS: &str = r#"
+Add-Type -AssemblyName System.Windows.Forms
+[Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
+$made = foreach ($n in 'Origem','Outra') {
+  $f = New-Object Windows.Forms.Form; $f.Text = "Ensaio $n"; $f.Width = 320; $f.Height = 120
+  $t = New-Object Windows.Forms.TextBox; $t.Dock = 'Fill'; $f.Controls.Add($t); $t.Select(0, 0); $f.Show(); ,@($f,$t) }
+[Console]::Out.WriteLine("$($made[0][0].Handle) $($made[1][0].Handle)")
+$read = [Console]::OpenStandardInput().ReadAsync((New-Object byte[] 8), 0, 8)
+while (!$read.IsCompleted) { [Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 10 }
+[Console]::Out.WriteLine($made[0][1].Text + '|' + $made[1][1].Text)
+"#;
+        let mut child = Command::new("powershell.exe")
+            .args(["-NoProfile", "-STA", "-Command", FORMS])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()?;
+        let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
+        let handles: Vec<usize> = lines
+            .next()
+            .unwrap()?
+            .split_whitespace()
+            .map(|n| n.parse().unwrap())
+            .collect();
+        let _monitor = listen(Shortcut::new(true, true, true, 0x87)?, |_, _| (), || ())?;
+        let focus = |window: usize| -> Result<Target> {
+            bring_forward(window as HWND);
+            for _ in 0..60 {
+                thread::sleep(Duration::from_millis(25));
+                if let Some(t) = Target::capture().filter(|t| t.window == window) {
+                    return Ok(t);
+                }
+            }
+            anyhow::bail!(
+                "A janela de teste não recebeu o foco. Em foco: {}, destino: {:?}",
+                unsafe { GetForegroundWindow() } as usize == window,
+                Target::capture().is_some()
+            )
+        };
+        let origin = focus(handles[0])?;
+        let other = focus(handles[1])?;
+        assert!(!origin.is_current() && origin.is_reachable());
+        origin.insert("voltou ação", false)?;
+        thread::sleep(Duration::from_millis(200));
+        assert!(!other.is_current());
+        unsafe { ShowWindow(handles[0] as HWND, SW_MINIMIZE) };
+        thread::sleep(Duration::from_millis(400));
+        origin.insert(" minimizada", false)?;
+        thread::sleep(Duration::from_millis(200));
+        child.stdin.take().unwrap().write_all(b"\n")?;
+        assert_eq!(lines.next().unwrap()?, "voltou ação minimizada|");
+        child.wait()?;
+        assert!(!origin.is_reachable());
+        assert!(origin.insert("perdido", false).is_err());
+        Ok(())
     }
 
     #[test]

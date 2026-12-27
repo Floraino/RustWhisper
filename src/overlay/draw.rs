@@ -1,5 +1,9 @@
 use ab_glyph::{Font, FontArc, ScaleFont, point};
-use tiny_skia::{FillRule, LineCap, LineJoin, Paint, Path, PathBuilder, Pixmap, Stroke, Transform};
+use rustwhisper::float_window::Icon;
+use tiny_skia::{
+    FillRule, FilterQuality, LineCap, LineJoin, Paint, Path, PathBuilder, Pixmap, PixmapPaint,
+    PixmapRef, Stroke, Transform,
+};
 
 pub type Ink = [u8; 4];
 pub const WHITE: Ink = [255; 4];
@@ -82,6 +86,21 @@ impl Canvas<'_> {
             let xx = x + (i as f32 - 1.) * 3.25 * size;
             self.line(&[(xx, y - dy * size), (xx, y + dy * size)], ink, 2. * size);
         }
+    }
+
+    pub fn icon(&mut self, icon: &Icon, x: f32, y: f32, size: f32, opacity: f32) {
+        let Some(image) = PixmapRef::from_bytes(&icon.rgba, icon.size, icon.size) else {
+            return;
+        };
+        let paint = PixmapPaint {
+            opacity,
+            quality: FilterQuality::Bicubic,
+            ..Default::default()
+        };
+        let scale = size * self.scale / icon.size as f32;
+        let corner = |v: f32| (v - size / 2.) * self.scale;
+        let place = Transform::from_row(scale, 0., 0., scale, corner(x), corner(y));
+        self.pixels.draw_pixmap(0, 0, image, &paint, place, None);
     }
 
     // A escrita usa a mesma cobertura de alfa pré-multiplicado da janela do Windows.

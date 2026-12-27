@@ -23,9 +23,11 @@
 | [19 — Tom por aplicativo](19-tom/REVIEW.md) | Prévia 0.16.0 instalada no Windows, IA de texto só por API | Testada por Pedro no Windows e arquivos do Ollama apagados. Falta executar no Mac |
 | [20 — Instalador do Windows](20-instalador/REVIEW.md) | Corrigido na 0.17.1 após revisão, ensaiado em pasta isolada, não publicado | Testar num PC sem ferramentas de programação |
 | [21 — Idioma da fala](21-idiomas/REVIEW.md) | Versão 0.17.0 publicada no GitHub | Instalar, testar com microfone e conferir outros idiomas com quem os fala |
+| [22 — Símbolo do programa e volta ao destino](22-destino/REVIEW.md) | Versão 0.18.0 gerada, não publicada | Pedro testar no Claude, ChatGPT e navegador |
 
 ## Log
 
+- 2026-12-27 — A bolinha mostra o ícone do programa e o texto volta para onde a fala começou. Revisão independente com cinco correções. [Verificação](22-destino/REVIEW.md).
 - 2026-12-27 — Corrigidos os achados da revisão no instalador e gerada a 0.17.1. [Provas](20-instalador/REVIEW.md#correções-da-0171).
 - 2026-12-27 — Revisão independente das fases 20 e 21 pelo Codex. [Achados conferidos](20-instalador/REVIEW.md#revisão-independente), correções do instalador pendentes. Corrigida a informação de que o idioma podia mudar durante uma reunião.
 - 2026-12-22 — Versão 0.17.0 publicada no GitHub a pedido de Pedro.

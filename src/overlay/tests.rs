@@ -45,6 +45,48 @@ fn live_nemotron_text_updates_the_bubble_without_triggering_an_action() {
 }
 
 #[test]
+fn the_program_icon_replaces_the_brand_when_idle_and_recording() {
+    let icon = rustwhisper::float_window::Icon {
+        size: 2,
+        rgba: [255, 0, 0, 255].repeat(4).into(),
+    };
+    for stage in [Stage::Idle, Stage::Recording] {
+        let mut bubble = Bubble::new(false).unwrap();
+        let live = Live {
+            stage,
+            icon: Some(icon.clone()),
+            ..Default::default()
+        };
+        let (frame, _) = bubble.frame(Event::Draw, area(), &live);
+        let (x, y) = if stage == Stage::Idle {
+            (32, 32)
+        } else {
+            (42, frame.height - 36)
+        };
+        let i = ((y * frame.width + x) * 4) as usize;
+        assert_eq!(frame.rgba[i..i + 4], [255, 0, 0, 255], "{stage:?}");
+    }
+    let shade = |v: u8| rustwhisper::float_window::Icon {
+        size: 1,
+        rgba: [v, v, v, 255].into(),
+    };
+    assert_eq!(shade(20).brightness(), 20);
+    let mut live = Live {
+        icon: Some(shade(20)),
+        ..Default::default()
+    };
+    for dark in [true, false] {
+        live.settings.dark = dark;
+        let (frame, _) = Bubble::new(false)
+            .unwrap()
+            .frame(Event::Draw, area(), &live);
+        // Entre o ícone e a borda, o disco claro só aparece quando falta contraste.
+        let i = ((32 * frame.width + 32 + 12) * 4) as usize;
+        assert_eq!(frame.rgba[i] == 240, dark);
+    }
+}
+
+#[test]
 fn drag_saves_position_and_does_not_start_recording() {
     let mut bubble = Bubble::new(false).unwrap();
     let live = Live::default();
