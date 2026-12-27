@@ -59,3 +59,11 @@ Pedido de Pedro em 2026-12-27. Substitui a conferência que ficava no painel (cr
 5. **Enviar** é o único botão da sobreposição, a pedido de Pedro. A mensagem é editada na própria caixa. A fala original continua visível em **O que você falou**, e **Descartar** fica no painel. Isto substitui a volta à fala original em um clique (item 6 das decisões e critério 4).
 6. Esc esconde sem perder a mensagem. A bolinha ou **Conferir**, no painel, abre de novo.
 7. Todo item com foco tem contorno visível. Texto e botão principal têm contraste de pelo menos 4,5 para 1 nos dois temas.
+
+## Apps à escolha, caixas de marcar e colagem (0.18.5)
+
+1. T3 Code entra na lista fixa. A comparação ignora o que vem entre parênteses no fim do nome, como "(Beta)".
+2. **Adicionar app ou página** mostra as janelas abertas, lidas só nesse clique, e aceita um nome escrito. Página é reconhecida pelo fim do título da aba. Desmarcar um item acrescentado tira ele da lista.
+3. Os itens ficam em `outros`, no arquivo do Modo Dev. Arquivos sem o campo continuam válidos.
+4. Todas as caixas de marcar do aplicativo usam um só componente: 20 pontos, borda e foco visíveis, linha inteira clicável e texto que quebra sozinho.
+5. Enviar cola o texto de uma vez. Ver ADR 0023.

@@ -174,7 +174,8 @@ impl Form {
                 "Ao terminar, será preciso reabrir o aplicativo. Salve seus rascunhos antes de continuar.",
             );
             ui.add_space(8.);
-            ui.checkbox(
+            check(
+                ui,
                 &mut self.confirmed,
                 "Quero substituir os dados deste dispositivo pelos do arquivo.",
             );

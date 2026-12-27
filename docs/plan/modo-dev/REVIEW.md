@@ -51,3 +51,11 @@ Teste de Pedro com voz e com a chave do GPT: qualidade da resposta, custo, abert
 - Tela desenhada em imagem nos dois temas, com fundo sintético.
 
 **Não verificado:** dois ou mais monitores de verdade, escalas diferentes entre eles, envio real ao Claude ou ChatGPT depois de fechar a sobreposição e leitor de tela. Sem revisão independente, porque o Codex está sem créditos.
+
+## 0.18.5
+
+- 300 testes da biblioteca e 114 do aplicativo passaram; clippy limpo no Windows e na checagem do Mac.
+- Colagem real em uma janela própria (`pastes_at_once_and_gives_the_clipboard_back`): texto longo com acentos e emoji chegou inteiro, sem letras digitadas, com um Enter, e texto e imagem copiados antes voltaram.
+- Caixas testadas com mouse e teclado em 320, 768 e 1280 pontos e escalas de 100%, 125% e 150%; desenhadas em imagem com 360 e 768 pontos nos dois temas.
+
+**Não verificado:** envio ao T3 Code, Claude, ChatGPT e terminais reais; reconhecimento do T3 Code por voz; laptop físico; Mac em uso. Não há versão para celular ou tablet.

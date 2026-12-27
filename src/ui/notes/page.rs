@@ -293,7 +293,8 @@ impl Notebook {
             if self.meeting {
                 ui.label("O áudio, o resumo e as perguntas da reunião também serão apagados.");
             }
-            ui.checkbox(
+            check(
+                ui,
                 &mut self.remove_chats,
                 "Excluir também as conversas do Chat que citam esta nota, inclusive arquivadas",
             );

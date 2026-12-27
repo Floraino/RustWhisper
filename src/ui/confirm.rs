@@ -247,10 +247,7 @@ fn message(ui: &mut Ui, field: egui::Id, form: &mut dev::Form, proposal: &Propos
             ui.add_space(10.);
             ui.label(title("Sugestões que vão junto", 14.));
             for (text, on) in &mut form.picks {
-                ui.horizontal_wrapped(|ui| {
-                    let r = ui.checkbox(on, text.as_str());
-                    ring(ui, r.rect, r.has_focus());
-                });
+                check(ui, on, text.as_str());
             }
         }
         ui.add_space(8.);

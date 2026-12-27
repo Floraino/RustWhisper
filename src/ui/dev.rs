@@ -15,6 +15,11 @@ pub(super) struct Form {
     checked: Option<Instant>,
     overlay: Option<(confirm::Overlay, std::sync::Arc<()>)>,
     asked: u32,
+    adding: bool,
+    /// Janelas abertas, lidas só ao pedir para adicionar.
+    running: Vec<(String, String)>,
+    other: String,
+    add_error: String,
     /// A lista de palavras ocupa o lugar das preferências enquanto está aberta.
     pub(super) browsing: bool,
     query: String,
@@ -40,6 +45,8 @@ impl Form {
         }
         self.notice.clear();
         self.browsing = false;
+        self.adding = false;
+        self.running.clear();
         self.route = Route::selected().ok().flatten();
     }
 
@@ -87,6 +94,70 @@ impl Form {
                 .filter(|(_, on)| *on)
                 .map(|(s, _)| s.as_str()),
         )
+    }
+
+    /// Desmarcar tira o item da lista, como nas caixas fixas.
+    fn others(&mut self, ui: &mut Ui, config: &mut Config) {
+        config.others.retain(|name| {
+            let mut on = true;
+            !check(ui, &mut on, name.as_str()).changed()
+        });
+        let label = if self.adding {
+            "Fechar lista"
+        } else {
+            "Adicionar app ou página"
+        };
+        if ui.button(label).clicked() {
+            self.adding = !self.adding;
+            self.running = rustwhisper::platform::running();
+            self.add_error.clear();
+        }
+        if !self.adding {
+            return;
+        }
+        let mut picked = None;
+        let open = config.suggestions(&self.running);
+        if !open.is_empty() {
+            preferences::hint(ui, "Abertos agora. Clique para adicionar.");
+            ui.horizontal_wrapped(|ui| {
+                for name in open {
+                    if ui.add(egui::Button::new(&name).truncate()).clicked() {
+                        picked = Some(name);
+                    }
+                }
+            });
+        }
+        let label = ui.label("Ou escreva o nome");
+        ui.horizontal_wrapped(|ui| {
+            let width = (ui.available_width() - 110.).clamp(120., 320.);
+            let field = ui
+                .add(
+                    egui::TextEdit::singleline(&mut self.other)
+                        .desired_width(width)
+                        .char_limit(80),
+                )
+                .labelled_by(label.id);
+            let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            if ui.button("Adicionar").clicked() || enter {
+                picked = Some(self.other.clone());
+            }
+        });
+        preferences::hint(
+            ui,
+            "Para uma página, use o nome que aparece no fim do título da aba. Exemplo: em \"Início - Lovable\", escreva Lovable.",
+        );
+        if let Some(name) = picked {
+            match config.add(&name) {
+                Ok(()) => {
+                    self.other.clear();
+                    self.add_error.clear();
+                }
+                Err(e) => self.add_error = e.to_string(),
+            }
+        }
+        if !self.add_error.is_empty() {
+            ui.label(&self.add_error);
+        }
     }
 
     fn destination(&self) -> String {
@@ -174,12 +245,12 @@ impl Panel {
         preferences::hint(ui, &self.dev.destination());
         if let Some(route) = self.dev.route {
             let mut allowed = config.ai == route.label();
-            if ui
-                .checkbox(
-                    &mut allowed,
-                    "Enviar minhas falas do Modo Dev a este destino",
-                )
-                .changed()
+            if check(
+                ui,
+                &mut allowed,
+                "Enviar minhas falas do Modo Dev a este destino",
+            )
+            .changed()
             {
                 config.ai = if allowed {
                     route.label().into()
@@ -197,9 +268,11 @@ impl Panel {
                 config.enabled = !config.enabled;
             }
         });
+        ui.label(title("Onde funciona", 14.));
         for ((name, ..), on) in PROGRAMS.iter().zip(&mut config.programs) {
-            ui.checkbox(on, *name);
+            check(ui, on, *name);
         }
+        self.dev.others(ui, &mut config);
         if config != before {
             self.dev.save(config);
         }

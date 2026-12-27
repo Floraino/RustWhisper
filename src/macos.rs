@@ -44,6 +44,11 @@ pub fn front_app() -> Option<usize> {
     })
 }
 
+/// O Modo Dev ainda não reconhece programas no Mac.
+pub fn running() -> Vec<(String, String)> {
+    vec![]
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Target(u64);
 

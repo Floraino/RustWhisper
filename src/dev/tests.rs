@@ -6,6 +6,7 @@ fn config() -> Config {
     Config {
         enabled: true,
         programs: [true; PROGRAMS.len()],
+        others: vec!["Meu Editor".into(), "Lovable".into()],
         words: "telinha azul = painel de vendas\n\ncoisinha = widget".into(),
         ai: "OpenAI · pago".into(),
     }
@@ -41,6 +42,9 @@ fn only_chosen_programs_and_sites_are_covered() {
     assert!(!cfg.covers("brave", "Claude"));
     assert!(!cfg.covers("whatsapp", ""));
     assert!(!cfg.covers("", ""));
+    assert!(cfg.covers("T3 Code (Beta)", "") && cfg.covers("T3 Code (Alpha)", ""));
+    assert!(cfg.covers("meu editor", "") && cfg.covers("chrome", "Tela - Lovable - Google Chrome"));
+    assert!(!cfg.covers("chrome", "Lovable é bom? - Pesquisa Google - Google Chrome"));
     cfg.programs[0] = false;
     assert!(!cfg.covers("claude", ""));
     cfg.enabled = false;
@@ -220,4 +224,36 @@ fn everyday_speech_does_not_get_senseless_suggestions() {
     }
     let ideas = recognize("", "adiciona uma busca no aplicativo").1;
     assert_eq!(ideas, [DONE]);
+}
+
+#[test]
+fn apps_and_pages_can_be_added_by_name() -> Result<()> {
+    let mut cfg = Config {
+        enabled: true,
+        ..Default::default()
+    };
+    let window = |program: &str, title: &str| (program.to_owned(), title.to_owned());
+    let open = [
+        window("Zed", "projeto"),
+        window("zed", "outro"),
+        window("chrome", "Início - v0 - Google Chrome"),
+        window("Claude", "Claude"),
+        window("brave", "Brave"),
+    ];
+    // O Claude já tem a própria caixa, e um navegador sem página não tem nome.
+    assert_eq!(cfg.suggestions(&open), ["v0", "Zed"]);
+    assert!(!cfg.covers("Zed", ""));
+    cfg.add("  Zed  ")?;
+    cfg.add("v0")?;
+    assert!(
+        cfg.covers("zed", "") && cfg.covers("msedge", "Início - v0 - Pessoal - Microsoft Edge")
+    );
+    assert!(cfg.suggestions(&open).is_empty());
+    for bad in ["", "   ", "ZED", &"a".repeat(81)] {
+        assert!(cfg.add(bad).is_err(), "{bad}");
+    }
+    assert_eq!(Config::parse(&cfg.encode())?, cfg);
+    let old = r#"{"ligado":true,"programas":["Claude"],"palavras":[],"ia":""}"#;
+    assert!(Config::parse(old)?.others.is_empty());
+    Ok(())
 }

@@ -96,7 +96,7 @@ impl Review {
                     };
                     ui.push_id(i, |ui| {
                         if ui
-                            .add_enabled(ready, egui::Checkbox::new(&mut checked, text))
+                            .add_enabled(ready, Check::new(&mut checked, text))
                             .changed()
                         {
                             toggle = Some(i);

@@ -57,11 +57,11 @@ impl Meetings {
             ui.horizontal_wrapped(|ui| {
                 let mut enabled = !self.disabled[i];
                 ui.allocate_ui_with_layout(
-                    vec2(130., 30.),
+                    vec2(165., 30.),
                     Layout::left_to_right(Align::Center),
                     |ui| {
-                        ui.set_min_width(118.);
-                        ui.checkbox(&mut enabled, *source);
+                        ui.set_min_width(155.);
+                        check(ui, &mut enabled, *source);
                     },
                 );
                 self.disabled[i] = !enabled;
@@ -89,10 +89,7 @@ impl Meetings {
         ui.add_space(10.);
         ui.horizontal_wrapped(|ui| {
             let mut keep = self.days != 0;
-            if ui
-                .checkbox(&mut keep, "Guardar trechos de áudio neste dispositivo")
-                .changed()
-            {
+            if check(ui, &mut keep, "Guardar trechos de áudio neste dispositivo").changed() {
                 self.days = if keep { 30 } else { 0 };
             }
             if keep {
@@ -353,9 +350,12 @@ impl Panel {
         });
         ui.add_space(16.);
         let mut detect = self.live.settings.detect;
-        if ui
-            .checkbox(&mut detect, "Sugerir reuniões e exibir lembretes da agenda")
-            .changed()
+        if check(
+            ui,
+            &mut detect,
+            "Sugerir reuniões e exibir lembretes da agenda",
+        )
+        .changed()
         {
             self.send(Action::Detection(detect));
         }

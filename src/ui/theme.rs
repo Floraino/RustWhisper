@@ -162,6 +162,82 @@ pub(super) fn line(ui: &mut Ui) {
     );
 }
 
+/// Caixa de marcar única do aplicativo: a linha toda é clicável e o texto quebra sozinho.
+pub(super) struct Check<'a> {
+    on: &'a mut bool,
+    text: egui::WidgetText,
+}
+
+impl<'a> Check<'a> {
+    pub fn new(on: &'a mut bool, text: impl Into<egui::WidgetText>) -> Self {
+        Self {
+            on,
+            text: text.into(),
+        }
+    }
+}
+
+impl egui::Widget for Check<'_> {
+    fn ui(self, ui: &mut Ui) -> egui::Response {
+        const BOX: f32 = 20.;
+        const GAP: f32 = 10.;
+        let name = self.text.text().to_owned();
+        let width = (ui.available_width() - BOX - GAP).max(60.);
+        let wrap = Some(egui::TextWrapMode::Wrap);
+        let text = self
+            .text
+            .into_galley(ui, wrap, width, egui::TextStyle::Body);
+        let row = text.rows.first().map_or(BOX, |r| r.height());
+        let size = vec2(BOX + GAP + text.size().x, text.size().y.max(BOX) + 10.);
+        let (rect, mut r) = ui.allocate_exact_size(size, egui::Sense::click());
+        if r.clicked() {
+            *self.on = !*self.on;
+            r.mark_changed();
+        }
+        let on = *self.on;
+        r.widget_info(|| {
+            egui::WidgetInfo::selected(egui::WidgetType::Checkbox, ui.is_enabled(), on, &name)
+        });
+        // Com várias linhas de texto, a caixa acompanha a primeira.
+        let middle = rect.top() + 5. + row.max(BOX) / 2.;
+        let mark = Rect::from_center_size(pos2(rect.left() + BOX / 2., middle), vec2(BOX, BOX));
+        let edge = if r.hovered() || r.has_focus() {
+            accent(ui)
+        } else {
+            neutral(ui, 130, 120)
+        };
+        let p = ui.painter();
+        if on {
+            p.rect_filled(mark, 6., BLUE);
+            let at = |x, y| mark.min + vec2(x, y);
+            let tick = vec![at(5.5, 10.3), at(8.8, 13.6), at(14.5, 6.9)];
+            p.add(egui::Shape::line(tick, Stroke::new(2_f32, Color32::WHITE)));
+        } else {
+            p.rect_filled(mark, 6., ui.visuals().extreme_bg_color);
+            p.rect_stroke(mark, 6., Stroke::new(1.5_f32, edge), StrokeKind::Inside);
+        }
+        if r.has_focus() {
+            let ring = Stroke::new(2_f32, accent(ui));
+            p.rect_stroke(mark.expand(2.), 8., ring, StrokeKind::Outside);
+        }
+        let top = middle - row / 2.;
+        p.galley(
+            pos2(mark.right() + GAP, top),
+            text,
+            ui.visuals().text_color(),
+        );
+        r.on_hover_cursor(egui::CursorIcon::PointingHand)
+    }
+}
+
+pub(super) fn check(
+    ui: &mut Ui,
+    on: &mut bool,
+    text: impl Into<egui::WidgetText>,
+) -> egui::Response {
+    ui.add(Check::new(on, text))
+}
+
 pub(super) fn primary(ui: &mut Ui, rect: Rect, text: &str) -> bool {
     let r = control(ui, rect, text, text);
     let k = motion(ui, r.id, r.hovered(), 0.15);

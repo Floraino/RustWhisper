@@ -167,7 +167,7 @@ pub(super) fn preview(ui: &mut Ui, body: &str, bold: FontFamily) -> Option<usize
         let line = raw.trim_end_matches(['\r', '\n']);
         if let Some((mut done, text)) = task(line) {
             let label = styled(ui, text, &bold, done);
-            if ui.checkbox(&mut done, label).changed() {
+            if crate::ui::theme::check(ui, &mut done, label).changed() {
                 changed = Some(at);
             }
         } else if line.is_empty() {

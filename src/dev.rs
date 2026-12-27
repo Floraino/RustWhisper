@@ -82,7 +82,7 @@ const ANSWERS: [&str; 12] = [
 const DONE: &str = "Ao terminar, testar o resultado e dizer o que mudou e o que não foi conferido";
 
 /// Nome, executáveis e nomes de site aceitos no título do navegador.
-pub const PROGRAMS: [(&str, &[&str], &[&str]); 5] = [
+pub const PROGRAMS: [(&str, &[&str], &[&str]); 6] = [
     ("Claude", &["claude"], &["claude"]),
     (
         "ChatGPT e Codex",
@@ -90,6 +90,7 @@ pub const PROGRAMS: [(&str, &[&str], &[&str]); 5] = [
         &["chatgpt", "codex"],
     ),
     ("Cursor", &["cursor"], &[]),
+    ("T3 Code", &["t3 code"], &["t3 code"]),
     ("VS Code", &["code", "code - insiders"], &[]),
     (
         "Terminal",
@@ -102,6 +103,8 @@ pub const PROGRAMS: [(&str, &[&str], &[&str]); 5] = [
 pub struct Config {
     pub enabled: bool,
     pub programs: [bool; PROGRAMS.len()],
+    /// Apps e páginas que a pessoa acrescentou, pelo nome.
+    pub others: Vec<String>,
     /// Uma linha por palavra: "como eu falo = termo".
     pub words: String,
     /// Destino que a pessoa autorizou para as falas deste modo. Vazio não envia nada.
@@ -136,7 +139,7 @@ impl Config {
             .collect();
         format!(
             "{:#}\n",
-            json!({"ligado":self.enabled, "programas":programs, "palavras":self.words.lines().collect::<Vec<_>>(), "ia":self.ai})
+            json!({"ligado":self.enabled, "programas":programs, "outros":self.others, "palavras":self.words.lines().collect::<Vec<_>>(), "ia":self.ai})
         )
     }
 
@@ -155,6 +158,11 @@ impl Config {
         let config = Self {
             enabled: value["ligado"].as_bool().context(INVALID)?,
             programs: PROGRAMS.map(|(name, ..)| programs.contains(&name)),
+            // Arquivos anteriores à 0.18.5 não têm este campo.
+            others: match &value["outros"] {
+                Value::Null => vec![],
+                _ => list("outros")?.into_iter().map(str::to_owned).collect(),
+            },
             words: list("palavras")?.join("\n"),
             ai: value["ia"].as_str().unwrap_or_default().to_owned(),
         };
@@ -172,34 +180,98 @@ impl Config {
 
     /// O título só é usado em navegadores e não sai desta consulta.
     pub fn covers(&self, program: &str, title: &str) -> bool {
-        let program = program.to_lowercase();
-        let host = crate::tone::is_host(&program);
-        self.enabled
-            && PROGRAMS
+        let Some((host, name)) = destination(program, title) else {
+            return false;
+        };
+        let built_in = || {
+            PROGRAMS
                 .iter()
                 .zip(self.programs)
                 .filter(|(_, on)| *on)
                 .any(|((_, names, sites), _)| {
-                    if host {
-                        site(title).is_some_and(|name| sites.contains(&name.as_str()))
-                    } else {
-                        names.contains(&program.as_str())
-                    }
+                    if host { sites } else { names }.contains(&name.as_str())
                 })
+        };
+        self.enabled && (built_in() || self.others.iter().any(|other| key(other) == name))
+    }
+
+    /// Acrescenta um app ou uma página. O mesmo nome vale para os dois.
+    pub fn add(&mut self, name: &str) -> Result<()> {
+        let name = name.split_whitespace().collect::<Vec<_>>().join(" ");
+        ensure!(
+            !key(&name).is_empty(),
+            "Escreva o nome do app ou da página."
+        );
+        ensure!(name.chars().count() <= 80, "Use um nome de até 80 letras.");
+        ensure!(
+            self.others.len() < 40,
+            "Remova um item antes de adicionar outro."
+        );
+        ensure!(
+            !self.others.iter().any(|other| key(other) == key(&name)),
+            "Este item já está na lista."
+        );
+        self.others.push(name);
+        Ok(())
+    }
+
+    /// Nomes das janelas abertas que o modo ainda não cobre.
+    pub fn suggestions(&self, windows: &[(String, String)]) -> Vec<String> {
+        let all = Self {
+            enabled: true,
+            programs: [true; PROGRAMS.len()],
+            ..self.clone()
+        };
+        let mut names: Vec<String> = vec![];
+        for (program, title) in windows {
+            let name = if crate::tone::is_host(&program.to_lowercase()) {
+                page(title)
+            } else {
+                Some(program.clone())
+            };
+            let Some(name) = name.filter(|n| !key(n).is_empty() && n.chars().count() <= 80) else {
+                continue;
+            };
+            if !all.covers(program, title) && !names.iter().any(|n| key(n) == key(&name)) {
+                names.push(name);
+            }
+        }
+        names.sort_by_key(|name| fold(name));
+        names
+    }
+}
+
+/// Se é navegador, e o nome da página ou do programa pronto para comparar.
+fn destination(program: &str, title: &str) -> Option<(bool, String)> {
+    let host = crate::tone::is_host(&program.to_lowercase());
+    let name = if host {
+        key(&page(title)?)
+    } else {
+        key(program)
+    };
+    (!name.is_empty()).then_some((host, name))
+}
+
+// "T3 Code (Beta)" e "T3 Code (Alpha)" são o mesmo programa.
+fn key(name: &str) -> String {
+    let name = fold(name.trim());
+    match name.strip_suffix(')').and_then(|n| n.rsplit_once(" (")) {
+        Some((start, _)) => start.trim().to_owned(),
+        None => name,
     }
 }
 
 // shortcut: o título não prova o endereço. Uma página chamada só "Claude" também passa.
 // Ler o endereço exige acessibilidade do navegador, se isso virar um problema real.
-fn site(title: &str) -> Option<String> {
+fn page(title: &str) -> Option<String> {
     let mut parts: Vec<_> = title
         .split(" - ")
         .flat_map(|part| part.split(['—', '|']))
-        .map(|part| fold(part.trim()))
+        .map(|part| part.trim().to_owned())
         .collect();
     let browser = parts.pop()?;
     // O Edge põe o nome do perfil entre a página e o navegador.
-    if browser.contains("edge") && parts.len() > 1 {
+    if browser.to_lowercase().contains("edge") && parts.len() > 1 {
         parts.pop();
     }
     parts.pop()

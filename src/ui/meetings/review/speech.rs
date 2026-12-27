@@ -11,7 +11,7 @@ impl Review {
         }
         let pages = r.labels.len().div_ceil(PAGE);
         ui.horizontal_wrapped(|ui| {
-            if ui.checkbox(&mut self.original, "Ver original").changed() {
+            if check(ui, &mut self.original, "Ver original").changed() {
                 self.rename = None;
             }
             if ui.button("Copiar transcrição").clicked() {

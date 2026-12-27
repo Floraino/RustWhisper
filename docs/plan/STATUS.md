@@ -27,6 +27,7 @@
 
 ## Log
 
+- 2026-12-27 — Modo Dev 0.18.5: apps e páginas à escolha, T3 Code na lista, caixas de marcar novas em todo o aplicativo e Enviar colando de uma vez (ADR 0023). Só no ramo local.
 - 2026-12-27 — Modo Dev 0.18.4: desfoque da sobreposição mais leve e véu mais claro, a pedido de Pedro. Só no ramo local.
 - 2026-12-27 — Modo Dev 0.18.3: conferência em sobreposição central com fundo desfocado, enviada só por **Enviar** ou Enter. Só no ramo local.
 - 2026-12-27 — Modo Dev 0.18.2 com mil palavras contadas em pedidos reais, categorias, exemplos, pesquisa e filtro. Só no ramo local. Ver `modo-dev/SPEC.md`.

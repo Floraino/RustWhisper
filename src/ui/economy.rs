@@ -108,7 +108,8 @@ impl Form {
             ui.add_space(4.);
             hint(ui, r.detail());
             if matches!(r, Route::GroqFree | Route::BothFree) {
-                ui.checkbox(
+                check(
+                    ui,
                     &mut self.declared,
                     "Confirmo que minha chave da Groq usa o plano gratuito.",
                 );
@@ -126,7 +127,7 @@ impl Form {
             ui.add_space(8.);
             ui.add_enabled(
                 economic,
-                egui::Checkbox::new(
+                Check::new(
                     &mut self.automatic,
                     "Corrigir automaticamente meus ditados na nuvem",
                 ),

@@ -77,3 +77,63 @@ fn unchecked_suggestions_and_an_empty_request_control_the_final_text() {
     form.picks[0].1 = true;
     assert_eq!(form.text(), "");
 }
+
+#[test]
+fn checkboxes_wrap_and_work_with_mouse_and_keyboard() {
+    use egui::{Event, Key, Modifiers, PointerButton};
+    // Larguras de janela estreita, média e larga, e escalas comuns de laptop.
+    for (width, scale) in [(320., 1.), (768., 1.25), (1280., 1.5)] {
+        let ctx = egui::Context::default();
+        fonts(&ctx);
+        apply(&ctx, true, false);
+        ctx.set_pixels_per_point(scale);
+        let mut on = false;
+        let mut frame = |events| {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(pos2(0., 0.), vec2(width, 400.))),
+                events,
+                ..Default::default()
+            };
+            let mut rect = Rect::NOTHING;
+            let _ = ctx.run(input, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    rect = check(
+                        ui,
+                        &mut on,
+                        "Inclua uma nova previsão de entrega. ".repeat(3),
+                    )
+                    .rect;
+                });
+            });
+            (rect, on)
+        };
+        frame(vec![]);
+        let (rect, _) = frame(vec![]);
+        assert!(
+            rect.right() <= width && rect.height() >= 30.,
+            "{width}: {rect:?}"
+        );
+        assert_eq!(rect.height() > 50., width < 400.);
+        let key = |key| Event::Key {
+            key,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: Modifiers::NONE,
+        };
+        frame(vec![key(Key::Tab)]);
+        frame(vec![]);
+        assert!(frame(vec![key(Key::Space)]).1, "espaço marca");
+        // O clique vale no texto, não só na caixa.
+        let pos = rect.right_center() - vec2(20., 0.);
+        let click = |pressed| Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        };
+        frame(vec![Event::PointerMoved(pos)]);
+        frame(vec![click(true)]);
+        assert!(!frame(vec![click(false)]).1, "clique no texto desmarca");
+    }
+}

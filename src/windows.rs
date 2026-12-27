@@ -1,15 +1,19 @@
 #[path = "windows/backdrop.rs"]
 pub mod backdrop;
+#[path = "windows/clipboard.rs"]
+mod clipboard;
 pub mod corners;
 #[path = "windows/hotkey.rs"]
 mod hotkey;
 mod icon;
 pub mod instance;
 mod multiline;
+mod running;
 #[path = "windows/shortcut.rs"]
 mod shortcut;
 pub mod startup;
 pub use hotkey::{Hotkey, listen};
+pub use running::running;
 pub use shortcut::Shortcut;
 
 use anyhow::{Result, ensure};
@@ -256,6 +260,15 @@ impl Target {
                 self.is_current() && !modifiers_down(|vk| unsafe { GetAsyncKeyState(vk) }),
                 "Texto inserido. O foco ou as teclas mudaram e o Enter foi cancelado."
             );
+        }
+        // Quem manda enviar quer o texto inteiro na hora. Sem como guardar o que estava copiado,
+        // ou num terminal em que o Ctrl+V não cola, o texto ainda é escrito.
+        if send_enter
+            && !multiline
+            && front_name(self.window as HWND).is_some_and(|name| clipboard::accepts(&name))
+            && clipboard::paste(text, true, || self.is_current())?
+        {
+            return Ok(());
         }
         // SendInput não fixa o destino. Envie um só lote logo após conferir o foco.
         let sent = unsafe { SendInput(count, events.as_ptr(), size_of::<INPUT>() as i32) };
