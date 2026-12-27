@@ -141,6 +141,11 @@ fn post(
     }
     let response = request.send(ureq::SendBody::from_reader(&mut body));
     ensure!(!cancelled.load(Ordering::Relaxed), CANCELLED);
+    // Sem endereço não houve conexão, então nada foi enviado nem cobrado.
+    if matches!(response, Err(ureq::Error::HostNotFound)) {
+        hold.abort_unsent()?;
+        anyhow::bail!(UNAVAILABLE);
+    }
     if matches!(response, Err(ureq::Error::StatusCode(429))) {
         return Ok(None);
     }

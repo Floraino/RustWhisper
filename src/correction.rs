@@ -8,7 +8,7 @@ use crate::{cloud, tone::Tone};
 use anyhow::Result;
 use std::sync::atomic::AtomicBool;
 
-/// Números, datas, links e negações continuam os mesmos, em qualquer ordem.
+/// Números, datas, links e negações continuam os mesmos, na mesma ordem.
 pub(crate) fn keeps_facts(before: &str, after: &str) -> bool {
     review::same_facts(before, after)
 }

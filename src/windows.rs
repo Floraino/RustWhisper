@@ -156,6 +156,18 @@ impl Target {
         pid == self.pid
     }
 
+    /// Programa do destino e, só em navegadores, o título da janela.
+    pub fn program(&self) -> Option<(String, String)> {
+        let window = self.window as HWND;
+        let name = front_name(window)?;
+        let title = if crate::tone::is_host(&name) {
+            window_title(window)
+        } else {
+            String::new()
+        };
+        Some((name, title))
+    }
+
     pub fn icon(&self) -> Option<crate::float_types::Icon> {
         icon::of(self.window as HWND)
     }
@@ -259,18 +271,6 @@ pub fn front_app() -> Option<usize> {
     crate::tone::find(&front_name(window).unwrap_or_default(), || {
         window_title(window)
     })
-}
-
-/// Programa em foco e, só em navegadores, o título da janela.
-pub fn front_program() -> (String, String) {
-    let window = unsafe { GetForegroundWindow() };
-    let name = front_name(window).unwrap_or_default();
-    let title = if crate::tone::is_host(&name) {
-        window_title(window)
-    } else {
-        String::new()
-    };
-    (name, title)
 }
 
 fn front_name(window: HWND) -> Option<String> {

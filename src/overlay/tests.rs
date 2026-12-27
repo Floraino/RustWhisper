@@ -87,6 +87,26 @@ fn the_program_icon_replaces_the_brand_when_idle_and_recording() {
 }
 
 #[test]
+fn a_dev_proposal_is_never_delivered_from_the_bubble() {
+    let mut bubble = Bubble::new(false).unwrap();
+    let live = Live {
+        stage: Stage::Review,
+        can_insert: true,
+        text: "Crie um modal.".into(),
+        proposal: Some(std::sync::Arc::new(rustwhisper::dev::prepare(
+            "",
+            "faz um modal",
+            None::<fn(serde_json::Value) -> anyhow::Result<String>>,
+        ))),
+        ..Default::default()
+    };
+    bubble.frame(Event::Draw, area(), &live);
+    bubble.frame(Event::Down(1196, 644), area(), &live);
+    let (_, action) = bubble.frame(Event::Up(1196, 644), area(), &live);
+    assert!(matches!(action, Some(Action::ShowProposal)));
+}
+
+#[test]
 fn drag_saves_position_and_does_not_start_recording() {
     let mut bubble = Bubble::new(false).unwrap();
     let live = Live::default();

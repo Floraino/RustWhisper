@@ -10,6 +10,7 @@ pub(super) struct Form {
     words: String,
     notice: String,
     route: Option<Route>,
+    checked: Option<Instant>,
     id: u64,
     pub(super) request: String,
     pub(super) picks: Vec<(String, bool)>,
@@ -33,6 +34,12 @@ impl Form {
     }
 
     fn save(&mut self, config: Config) {
+        // Outra cópia ou uma edição à mão não pode ser desfeita por um clique.
+        if Config::load().ok().flatten() != self.config {
+            self.reload();
+            self.notice = "O arquivo do Modo Dev mudou. Confira e tente de novo.".into();
+            return;
+        }
         self.notice = match config.save() {
             Ok(()) => {
                 self.config = Some(config);
@@ -72,14 +79,14 @@ impl Form {
 
     fn destination(&self) -> String {
         match self.route {
-            None => "Nenhuma IA autorizada. O modo usa só a base deste computador.".into(),
+            None => "Nenhum destino em IA e consumo. O modo usa só a base deste computador.".into(),
             Some(Route::Paid(Provider::OpenAI)) => {
                 format!(
-                    "A fala vai para a OpenAI, no modelo {}. Cada pedido pode custar.",
+                    "Destino: OpenAI, modelo {}. Cada fala enviada pode custar, antes mesmo da conferência.",
                     chat::DEV_MODEL
                 )
             }
-            Some(route) => format!("A fala vai para {}.", route.label()),
+            Some(route) => format!("Destino: {}.", route.label()),
         }
     }
 }
@@ -134,7 +141,31 @@ impl Panel {
             ui,
             "Transforma o que você fala num pedido melhor de front-end e UI/UX. Você confere antes de usar. Vale nos programas marcados.",
         );
+        if self
+            .dev
+            .checked
+            .is_none_or(|at| at.elapsed() > Duration::from_secs(1))
+        {
+            self.dev.checked = Some(Instant::now());
+            self.dev.route = Route::selected().ok().flatten();
+        }
         preferences::hint(ui, &self.dev.destination());
+        if let Some(route) = self.dev.route {
+            let mut allowed = config.ai == route.label();
+            if ui
+                .checkbox(
+                    &mut allowed,
+                    "Enviar minhas falas do Modo Dev a este destino",
+                )
+                .changed()
+            {
+                config.ai = if allowed {
+                    route.label().into()
+                } else {
+                    String::new()
+                };
+            }
+        }
         if ui.button("Abrir IA e consumo").clicked() {
             self.tab = preferences::ECONOMY;
         }
@@ -202,12 +233,10 @@ impl Panel {
             );
         });
         let text = self.dev.text();
-        // Antes de concluir, o texto entregue precisa ser o que está na tela.
-        if text != before || choice.is_some() {
-            self.send(Action::Rewrite(self.dev.id, text));
-        }
         if let Some(choice) = choice {
-            self.send(Action::Finish(choice));
+            self.send(Action::Approve(self.dev.id, text, choice));
+        } else if text != before {
+            self.send(Action::Rewrite(self.dev.id, text));
         }
         if cancel {
             self.send(Action::Cancel);

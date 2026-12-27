@@ -1,7 +1,7 @@
 //! Modo Dev: transforma um pedido falado num prompt melhor para IA de programação.
 mod base;
 
-use crate::history::fold;
+use crate::{cloud::Route, history::fold};
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use std::path::PathBuf;
@@ -34,6 +34,8 @@ pub struct Config {
     pub programs: [bool; PROGRAMS.len()],
     /// Uma linha por palavra: "como eu falo = termo".
     pub words: String,
+    /// Destino que a pessoa autorizou para as falas deste modo. Vazio não envia nada.
+    pub ai: String,
 }
 
 impl Config {
@@ -64,7 +66,7 @@ impl Config {
             .collect();
         format!(
             "{:#}\n",
-            json!({"ligado":self.enabled, "programas":programs, "palavras":self.words.lines().collect::<Vec<_>>()})
+            json!({"ligado":self.enabled, "programas":programs, "palavras":self.words.lines().collect::<Vec<_>>(), "ia":self.ai})
         )
     }
 
@@ -84,9 +86,18 @@ impl Config {
             enabled: value["ligado"].as_bool().context(INVALID)?,
             programs: PROGRAMS.map(|(name, ..)| programs.contains(&name)),
             words: list("palavras")?.join("\n"),
+            ai: value["ia"].as_str().unwrap_or_default().to_owned(),
         };
         words(&config.words).context(INVALID)?;
         Ok(config)
+    }
+
+    /// Trocar o destino em IA e consumo retira a autorização dada aqui.
+    pub fn route(&self) -> Option<Route> {
+        Route::selected()
+            .ok()
+            .flatten()
+            .filter(|route| route.label() == self.ai)
     }
 
     /// O título só é usado em navegadores e não sai desta consulta.
@@ -100,15 +111,28 @@ impl Config {
                 .filter(|(_, on)| *on)
                 .any(|((_, names, sites), _)| {
                     if host {
-                        title
-                            .split(" - ")
-                            .flat_map(|part| part.split(['—', '|']))
-                            .any(|part| sites.contains(&fold(part.trim()).as_str()))
+                        site(title).is_some_and(|name| sites.contains(&name.as_str()))
                     } else {
                         names.contains(&program.as_str())
                     }
                 })
     }
+}
+
+// shortcut: o título não prova o endereço. Uma página chamada só "Claude" também passa.
+// Ler o endereço exige acessibilidade do navegador, se isso virar um problema real.
+fn site(title: &str) -> Option<String> {
+    let mut parts: Vec<_> = title
+        .split(" - ")
+        .flat_map(|part| part.split(['—', '|']))
+        .map(|part| fold(part.trim()))
+        .collect();
+    let browser = parts.pop()?;
+    // O Edge põe o nome do perfil entre a página e o navegador.
+    if browser.contains("edge") && parts.len() > 1 {
+        parts.pop();
+    }
+    parts.pop()
 }
 
 fn path() -> Result<PathBuf> {
@@ -143,13 +167,13 @@ fn plain(text: &str) -> String {
     )
 }
 
+// Espaços internos ficam como a pessoa escreveu, pois podem fazer parte de um exemplo.
 fn one_line(text: &str) -> String {
-    text.split(|c: char| {
-        c.is_whitespace() || c.is_control() || matches!(c, '\u{2028}' | '\u{2029}')
-    })
-    .filter(|w| !w.is_empty())
-    .collect::<Vec<_>>()
-    .join(" ")
+    text.split(['\n', '\r', '\u{2028}', '\u{2029}'])
+        .map(|line| line.replace(char::is_control, " ").trim().to_owned())
+        .filter(|line| !line.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 #[derive(Clone, Debug, PartialEq)]

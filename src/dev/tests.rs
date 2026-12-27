@@ -7,6 +7,7 @@ fn config() -> Config {
         enabled: true,
         programs: [true; PROGRAMS.len()],
         words: "telinha azul = painel de vendas\n\ncoisinha = widget".into(),
+        ai: "OpenAI · pago".into(),
     }
 }
 
@@ -35,6 +36,9 @@ fn only_chosen_programs_and_sites_are_covered() {
     assert!(cfg.covers("brave", "Ajuste de tela - Claude - Brave"));
     assert!(cfg.covers("chrome", "ChatGPT - Google Chrome"));
     assert!(!cfg.covers("brave", "Quem foi Claude Monet - Brave"));
+    assert!(cfg.covers("msedge", "Tela - Claude - Pessoal - Microsoft Edge"));
+    assert!(!cfg.covers("chrome", "ChatGPT - Pesquisa Google - Google Chrome"));
+    assert!(!cfg.covers("brave", "Claude"));
     assert!(!cfg.covers("whatsapp", ""));
     assert!(!cfg.covers("", ""));
     cfg.programs[0] = false;
@@ -131,6 +135,10 @@ fn the_prompt_is_one_line_and_only_has_checked_suggestions() {
     assert_eq!(
         text,
         "Crie um modal. Sugestões, só se combinarem com o pedido: 1) Fechar com Esc; 2) Manter o foco."
+    );
+    assert_eq!(
+        compose("Mostre \"A  B\"", std::iter::empty()),
+        "Mostre \"A  B\""
     );
     assert_eq!(
         compose(" Crie um modal ", std::iter::empty()),

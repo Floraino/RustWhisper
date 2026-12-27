@@ -237,7 +237,8 @@ impl Desktop {
                 if let Some(action) = action {
                     if matches!(
                         action,
-                        Action::Meeting(crate::controller::meeting::Command::Open)
+                        Action::ShowProposal
+                            | Action::Meeting(crate::controller::meeting::Command::Open)
                     ) {
                         unsafe {
                             ShowWindowAsync(

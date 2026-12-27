@@ -59,10 +59,7 @@ pub(super) fn parse(original: &str, reply: &str) -> Result<String> {
 
 pub(super) fn same_facts(before: &str, after: &str) -> bool {
     let read = |text| {
-        let mut facts = Facts::read(text);
-        facts.exact.sort();
-        facts.dates.sort();
-        facts.negatives.sort();
+        let facts = Facts::read(text);
         (facts.exact, facts.dates, facts.negatives)
     };
     read(before) == read(after)

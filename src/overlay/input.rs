@@ -92,6 +92,8 @@ impl Bubble {
                             _ if live.stage == Stage::Idle => None,
                             Hit::Cancel => Some(Action::Cancel),
                             _ if live.stage == Stage::Transcribing => None,
+                            // A bolinha não mostra as sugestões inteiras. A conferência é no painel.
+                            _ if live.proposal.is_some() => Some(Action::ShowProposal),
                             Hit::Stop => Some(Action::Finish(if live.stage == Stage::Review {
                                 Choice::Save
                             } else {

@@ -121,6 +121,8 @@ pub enum Action {
     Recognized(u64, Result<String>),
     Proposal(u64, rustwhisper::dev::Proposal),
     Rewrite(u64, String),
+    Approve(u64, String, Choice),
+    ShowProposal,
     Quit,
 }
 
@@ -635,11 +637,7 @@ fn run(
                         dev = dev::Plan::new(
                             live,
                             rustwhisper::dev::Config::load().ok().flatten(),
-                            |config| {
-                                let (program, title) = platform::front_program();
-                                target.is_some_and(|t| t.is_current())
-                                    && config.covers(&program, &title)
-                            },
+                            || target?.program(),
                         );
                         if live.nemotron {
                             let cancel = stream_cancel.insert(Cancel::default()).0.clone();
@@ -729,7 +727,7 @@ fn run(
                             live.text = "".into();
                             continue;
                         }
-                        if let Some(plan) = &dev {
+                        if let Some(plan) = &mut dev {
                             plan.start(session.id, text, results.clone());
                             continue;
                         }
@@ -757,9 +755,16 @@ fn run(
                 live.propose(proposal);
                 session.propose();
             }
-            Action::Rewrite(id, text) => live.rewrite(id, session.stage, &text),
-            // Sem texto não há o que entregar, e a conferência continua aberta.
-            Action::Finish(_) if live.proposal.is_some() && live.text.trim().is_empty() => {}
+            Action::Rewrite(id, text) => {
+                live.rewrite(id, session.stage, &text);
+            }
+            Action::Approve(id, text, choice) => {
+                if live.rewrite(id, session.stage, &text) {
+                    finish = session.accept(choice);
+                }
+            }
+            // No Modo Dev só o painel entrega, com o texto que está na tela.
+            Action::Finish(_) if live.proposal.is_some() => {}
             Action::Finish(choice) => finish = session.accept(choice),
             Action::Edit(edit) => {
                 let result = if session.stage == Stage::Idle {

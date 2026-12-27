@@ -19,10 +19,10 @@ Transforma um pedido falado num prompt melhor para IA de programação. Decisõe
 
 1. Sem `%LOCALAPPDATA%\RustWhisper\modo-dev.json` nada do Modo Dev aparece. Arquivo inválido mantém o modo desligado, avisa e não é sobrescrito.
 2. Ligado, age só nos programas marcados. Em notas, perguntas por voz e outros programas o ditado não muda.
-3. Todo ditado do Modo Dev para na conferência, mesmo que a pessoa conclua pelo atalho ou em **Enviar**. Nada é inserido sem um novo comando.
+3. Todo ditado do Modo Dev para na conferência, mesmo que a pessoa conclua pelo atalho ou em **Enviar**. Nada é inserido sem um novo comando, dado no painel. A bolinha e o atalho não entregam a proposta.
 4. O painel mostra pedido editável, sugestões com caixa de marcar e a fala original. Voltar à fala original desmarca as sugestões.
 5. O texto final sai em uma linha, porque os campos de Claude, ChatGPT e VS Code não aceitam quebras sem risco de enviar.
-6. Sem IA autorizada, sem internet, sem saldo no teto, com erro ou após 20 segundos, saem a fala e a lista local, com aviso.
+6. A fala só vai à IA depois de uma autorização própria do Modo Dev, ligada ao destino escolhido em **IA e consumo**. Trocar o destino, desligar o modo ou desmarcar o programa durante a fala impede o envio. Sem IA autorizada, sem internet, sem saldo no teto, com erro ou após 20 segundos, saem a fala e a lista local, com aviso.
 7. A OpenAI usa `gpt-6-luna` no Modo Dev. As outras funções mantêm o modelo que já tinham.
 8. Se a IA mudar números, links ou negações, o painel avisa.
 9. O texto do ditado e o prompt não vão para registros. O histórico guarda a fala e o texto final, como nos outros ditados.
@@ -32,3 +32,7 @@ Transforma um pedido falado num prompt melhor para IA de programação. Decisõe
 - Pedro vai testar só com o GPT. O Claude como serviço de IA fica para quando houver chave para testar. A Groq já existia no aplicativo e funciona com o modelo atual.
 - Atalhos de texto do Dicionário não são expandidos no Modo Dev.
 - No navegador, o programa é reconhecido pelo nome do site no título. Uma conversa cujo título não traga "ChatGPT" ou "Claude" fica de fora.
+- O aviso de mudança compara números, datas, links e negações na ordem em que aparecem. Ele não entende o sentido: um "não" que troca de lugar na frase pode passar. A conferência de Pedro continua necessária.
+- O título do navegador não prova o endereço. Uma página cujo nome seja só "Claude" ou "ChatGPT" também ativa o modo.
+- Vale para português do Brasil e para a detecção automática de idioma.
+- As palavras próprias ficam em `modo-dev.json`, fora do backup do aplicativo. O arquivo precisa ser copiado à parte.

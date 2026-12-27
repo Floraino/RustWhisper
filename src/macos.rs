@@ -44,11 +44,6 @@ pub fn front_app() -> Option<usize> {
     })
 }
 
-/// O Modo Dev ainda não reconhece programas no Mac.
-pub fn front_program() -> (String, String) {
-    Default::default()
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Target(u64);
 
@@ -69,6 +64,11 @@ impl Target {
 
     pub fn is_reachable(&self) -> bool {
         self.is_current()
+    }
+
+    /// O Modo Dev ainda não reconhece programas no Mac.
+    pub fn program(&self) -> Option<(String, String)> {
+        None
     }
 
     pub fn icon(&self) -> Option<crate::float_types::Icon> {

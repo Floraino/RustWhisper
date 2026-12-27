@@ -27,6 +27,8 @@
 
 ## Log
 
+- 2026-12-27 — Modo Dev, versão 0.18.1, só no ramo local `modo-dev`. Não enviar ao GitHub. Passou nos testes automáticos e na revisão independente. Falta o teste de Pedro com voz e GPT. Ver `modo-dev/REVIEW.md`.
+
 - 2026-12-27 — A bolinha mostra o ícone do programa e o texto volta para onde a fala começou. Revisão independente com cinco correções. [Verificação](22-destino/REVIEW.md).
 - 2026-12-27 — Corrigidos os achados da revisão no instalador e gerada a 0.17.1. [Provas](20-instalador/REVIEW.md#correções-da-0171).
 - 2026-12-27 — Revisão independente das fases 20 e 21 pelo Codex. [Achados conferidos](20-instalador/REVIEW.md#revisão-independente), correções do instalador pendentes. Corrigida a informação de que o idioma podia mudar durante uma reunião.
