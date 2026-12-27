@@ -76,7 +76,7 @@ fn month() -> String {
 
 pub struct Reservation {
     month: String,
-    provider: Provider,
+    rates: Rates,
     amount: u64,
     max_input: u64,
     max_output: u64,
@@ -102,7 +102,7 @@ impl Reservation {
             (1..=self.max_input).contains(&input) && (1..=self.max_output).contains(&output),
             INVALID
         );
-        let spent = cost(self.provider, input, output)?;
+        let spent = cost(self.rates, input, output)?;
         let changed = db()?.execute(
             "UPDATE monthly SET reserved=reserved-?1, spent=spent+?2 WHERE month=?3",
             params![self.amount, spent, self.month],
@@ -112,16 +112,23 @@ impl Reservation {
     }
 }
 
-fn cost(provider: Provider, input: u64, output: u64) -> Result<u64> {
-    let (prompt, completion) = match provider {
+/// Entrada e saída, em bilionésimos de dólar por token.
+pub(super) type Rates = (u128, u128);
+
+pub(super) fn rates(provider: Provider, dev: bool) -> Rates {
+    match provider {
         Provider::Groq => (330, 710),
+        Provider::OpenAI if dev => (100, 500),
         Provider::OpenAI | Provider::OpenRouter => (750, 4_500),
-    };
+    }
+}
+
+fn cost((prompt, completion): Rates, input: u64, output: u64) -> Result<u64> {
     u64::try_from(u128::from(input) * prompt + u128::from(output) * completion).context(INVALID)
 }
 
 pub(super) fn reserve<T>(
-    provider: Provider,
+    rates: Rates,
     free: bool,
     bytes: usize,
     max_output: u64,
@@ -137,7 +144,7 @@ pub(super) fn reserve<T>(
     let amount = if free {
         0
     } else {
-        let amount = cost(provider, max_input, max_output)?;
+        let amount = cost(rates, max_input, max_output)?;
         let totals = read(&tx, &month)?;
         let available = (totals.limit_cents * NANO_PER_CENT)
             .saturating_sub(totals.spent_nano)
@@ -158,7 +165,7 @@ pub(super) fn reserve<T>(
     Ok((
         Reservation {
             month,
-            provider,
+            rates,
             amount,
             max_input,
             max_output,

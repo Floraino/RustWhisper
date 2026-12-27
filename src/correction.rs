@@ -8,13 +8,23 @@ use crate::{cloud, tone::Tone};
 use anyhow::Result;
 use std::sync::atomic::AtomicBool;
 
+/// Números, datas, links e negações continuam os mesmos, em qualquer ordem.
+pub(crate) fn keeps_facts(before: &str, after: &str) -> bool {
+    review::same_facts(before, after)
+}
+
 pub fn correct_remote(
     route: cloud::Route,
     tone: Tone,
     text: &str,
     cancelled: &AtomicBool,
 ) -> Result<String> {
-    let answer = cloud::chat::request(route, review::messages(tone, text)?, cancelled, true)?;
+    let answer = cloud::chat::request(
+        route,
+        review::messages(tone, text)?,
+        cancelled,
+        cloud::chat::Purpose::Automatic,
+    )?;
     review::parse(text, &answer)
 }
 

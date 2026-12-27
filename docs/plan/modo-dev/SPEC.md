@@ -15,6 +15,20 @@ Transforma um pedido falado num prompt melhor para IA de programação. Decisõe
 7. A primeira versão cobre front-end e UI/UX. "Aquela janelinha que abre por cima" vira modal, "aviso que some sozinho" vira toast. Ele pode acrescentar palavras.
 8. Resposta em português, com termo técnico em inglês quando for o mais usado.
 
-## Pendente
+## Critérios de aceite
 
-Duas ou três frases que Pedro costuma dizer à IA, sem dados pessoais, para calibrar a base.
+1. Sem `%LOCALAPPDATA%\RustWhisper\modo-dev.json` nada do Modo Dev aparece. Arquivo inválido mantém o modo desligado, avisa e não é sobrescrito.
+2. Ligado, age só nos programas marcados. Em notas, perguntas por voz e outros programas o ditado não muda.
+3. Todo ditado do Modo Dev para na conferência, mesmo que a pessoa conclua pelo atalho ou em **Enviar**. Nada é inserido sem um novo comando.
+4. O painel mostra pedido editável, sugestões com caixa de marcar e a fala original. Voltar à fala original desmarca as sugestões.
+5. O texto final sai em uma linha, porque os campos de Claude, ChatGPT e VS Code não aceitam quebras sem risco de enviar.
+6. Sem IA autorizada, sem internet, sem saldo no teto, com erro ou após 20 segundos, saem a fala e a lista local, com aviso.
+7. A OpenAI usa `gpt-6-luna` no Modo Dev. As outras funções mantêm o modelo que já tinham.
+8. Se a IA mudar números, links ou negações, o painel avisa.
+9. O texto do ditado e o prompt não vão para registros. O histórico guarda a fala e o texto final, como nos outros ditados.
+
+## Divergências do que foi aceito
+
+- Pedro vai testar só com o GPT. O Claude como serviço de IA fica para quando houver chave para testar. A Groq já existia no aplicativo e funciona com o modelo atual.
+- Atalhos de texto do Dicionário não são expandidos no Modo Dev.
+- No navegador, o programa é reconhecido pelo nome do site no título. Uma conversa cujo título não traga "ChatGPT" ou "Claude" fica de fora.

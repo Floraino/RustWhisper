@@ -1,3 +1,4 @@
+mod dev;
 pub(crate) mod media;
 pub(crate) mod meeting;
 pub(crate) mod note;
@@ -39,6 +40,8 @@ pub struct Live {
     pub note: Option<i64>,
     pub question: Option<i64>,
     pub nemotron: bool,
+    /// Texto do Modo Dev em conferência.
+    pub proposal: Option<Arc<rustwhisper::dev::Proposal>>,
     /// Programa em foco ou, durante um ditado, aquele onde ele começou.
     pub icon: Option<rustwhisper::float_window::Icon>,
     pub stage: Stage,
@@ -116,6 +119,8 @@ pub enum Action {
     Dark(bool),
     Shortcut(Shortcut),
     Recognized(u64, Result<String>),
+    Proposal(u64, rustwhisper::dev::Proposal),
+    Rewrite(u64, String),
     Quit,
 }
 
@@ -272,6 +277,7 @@ fn run(
     let mut original = String::new();
     let mut recorder: Option<Recorder> = None;
     let mut target: Option<Target> = None;
+    let mut dev: Option<dev::Plan> = None;
     // No Mac a bolinha mantém o símbolo do RustWhisper.
     #[cfg_attr(not(windows), allow(unused_mut))]
     let mut front = None;
@@ -303,6 +309,8 @@ fn run(
             live.note = None;
             live.question = None;
             live.nemotron = false;
+            live.proposal = None;
+            dev = None;
             live.icon = front.clone();
             stream_cancel = None;
             upload = None;
@@ -624,6 +632,15 @@ fn run(
                                 app.filter(|_| target.is_none_or(|t| t.is_current()))
                             },
                         );
+                        dev = dev::Plan::new(
+                            live,
+                            rustwhisper::dev::Config::load().ok().flatten(),
+                            |config| {
+                                let (program, title) = platform::front_program();
+                                target.is_some_and(|t| t.is_current())
+                                    && config.covers(&program, &title)
+                            },
+                        );
                         if live.nemotron {
                             let cancel = stream_cancel.insert(Cancel::default()).0.clone();
                             send(Request::BeginNemotron(session.id, cancel))?;
@@ -644,7 +661,9 @@ fn run(
             }
             Action::Cancel if session.stage != Stage::Idle => {
                 recorder = None;
-                let external_review = draft.as_ref().is_some_and(Draft::external);
+                let external_review = draft.as_ref().is_some_and(Draft::external)
+                    || session.stage != Stage::Recording
+                        && dev.as_ref().is_some_and(dev::Plan::external);
                 draft = None;
                 original.clear();
                 stream_cancel = None;
@@ -710,6 +729,10 @@ fn run(
                             live.text = "".into();
                             continue;
                         }
+                        if let Some(plan) = &dev {
+                            plan.start(session.id, text, results.clone());
+                            continue;
+                        }
                         if !rules.is_empty() {
                             clock = history.local_clock()?;
                         }
@@ -726,6 +749,17 @@ fn run(
                     _ => {}
                 }
             }
+            Action::Proposal(id, proposal)
+                if id == session.id && dev.is_some() && session.stage == Stage::Transcribing =>
+            {
+                original = proposal.speech.clone();
+                live.notice = proposal.notice.into();
+                live.propose(proposal);
+                session.propose();
+            }
+            Action::Rewrite(id, text) => live.rewrite(id, session.stage, &text),
+            // Sem texto não há o que entregar, e a conferência continua aberta.
+            Action::Finish(_) if live.proposal.is_some() && live.text.trim().is_empty() => {}
             Action::Finish(choice) => finish = session.accept(choice),
             Action::Edit(edit) => {
                 let result = if session.stage == Stage::Idle {

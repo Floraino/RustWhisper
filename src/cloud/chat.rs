@@ -35,6 +35,9 @@ fn endpoint(provider: Provider) -> &'static str {
     }
 }
 
+/// Modelo da OpenAI no Modo Dev, sete vezes mais barato que o das outras funções.
+pub const DEV_MODEL: &str = "gpt-6-luna";
+
 pub fn model(provider: Provider) -> &'static str {
     match provider {
         Provider::Groq => "openai/gpt-oss-120b",
@@ -43,30 +46,46 @@ pub fn model(provider: Provider) -> &'static str {
     }
 }
 
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Purpose {
+    /// Texto que o usuário acabou de conferir e confirmar.
+    Confirmed,
+    /// Revisão com tom, que tem autorização própria.
+    Automatic,
+    /// Ligar o Modo Dev autoriza os ditados dos programas escolhidos.
+    Dev,
+}
+
 /// Aplicar somente à prévia de texto que o usuário acabou de confirmar.
 pub fn complete(route: Route, messages: Value, cancelled: &AtomicBool) -> Result<String> {
-    request(route, messages, cancelled, false)
+    request(route, messages, cancelled, Purpose::Confirmed)
+}
+
+/// Pedido do Modo Dev, num modelo barato.
+pub fn improve(route: Route, messages: Value, cancelled: &AtomicBool) -> Result<String> {
+    request(route, messages, cancelled, Purpose::Dev)
 }
 
 pub(crate) fn request(
     route: Route,
     messages: Value,
     cancelled: &AtomicBool,
-    automatic: bool,
+    purpose: Purpose,
 ) -> Result<String> {
     let deadline = Instant::now()
-        + if automatic {
-            Duration::from_millis(2600)
-        } else {
-            Duration::from_secs(45)
+        + match purpose {
+            Purpose::Automatic => Duration::from_millis(2600),
+            Purpose::Dev => Duration::from_secs(20),
+            Purpose::Confirmed => Duration::from_secs(45),
         };
     dispatch(route, cancelled, |provider| {
         post(
             agent().post(endpoint(provider)),
             provider,
             route.free(),
+            purpose == Purpose::Dev,
             &messages,
-            || route.key(provider, automatic),
+            || route.key(provider, purpose == Purpose::Automatic),
             cancelled,
             deadline,
         )
@@ -75,31 +94,40 @@ pub(crate) fn request(
 
 const OUTPUT: u64 = 2048;
 
+#[allow(clippy::too_many_arguments)]
 fn post(
     request: ureq::RequestBuilder<ureq::typestate::WithBody>,
     provider: Provider,
     free: bool,
+    dev: bool,
     messages: &Value,
     authorize: impl FnOnce() -> Result<Zeroizing<String>>,
     cancelled: &AtomicBool,
     deadline: Instant,
 ) -> Result<Option<String>> {
-    let bytes = payload(provider, free, messages)?;
+    let bytes = payload(provider, free, dev, messages)?;
     let mut body = Upload {
         inner: bytes.as_bytes(),
         cancelled,
     };
     let active = || !cancelled.load(Ordering::Relaxed) && Instant::now() < deadline;
     ensure!(active(), CANCELLED);
-    let (hold, (key, auth)) = budget::reserve(provider, free, bytes.len(), OUTPUT, || {
-        ensure!(active(), CANCELLED);
-        let key = authorize()?;
-        let mut auth = HeaderValue::from_str(&Zeroizing::new(format!("Bearer {}", key.as_str())))
-            .map_err(|_| anyhow!("Chave inválida."))?;
-        auth.set_sensitive(true);
-        ensure!(active(), CANCELLED);
-        Ok((key, auth))
-    })?;
+    let (hold, (key, auth)) = budget::reserve(
+        budget::rates(provider, dev),
+        free,
+        bytes.len(),
+        OUTPUT,
+        || {
+            ensure!(active(), CANCELLED);
+            let key = authorize()?;
+            let mut auth =
+                HeaderValue::from_str(&Zeroizing::new(format!("Bearer {}", key.as_str())))
+                    .map_err(|_| anyhow!("Chave inválida."))?;
+            auth.set_sensitive(true);
+            ensure!(active(), CANCELLED);
+            Ok((key, auth))
+        },
+    )?;
     let request = request
         .header("Authorization", auth)
         .header("Content-Type", "application/json")
@@ -119,7 +147,7 @@ fn post(
     parse(response, &key, cancelled, hold).map(Some)
 }
 
-fn payload(provider: Provider, free: bool, messages: &Value) -> Result<String> {
+fn payload(provider: Provider, free: bool, dev: bool, messages: &Value) -> Result<String> {
     let pair = messages.as_array().context(INVALID_INPUT)?;
     ensure!(pair.len() == 2, INVALID_INPUT);
     for (message, role) in pair.iter().zip(["system", "user"]) {
@@ -146,6 +174,10 @@ fn payload(provider: Provider, free: bool, messages: &Value) -> Result<String> {
         Provider::OpenAI => {
             ensure!(!free, INVALID_INPUT);
             payload["store"] = json!(false);
+            if dev {
+                payload["model"] = json!(DEV_MODEL);
+                payload["reasoning_effort"] = json!("low");
+            }
         }
         Provider::OpenRouter if free => {
             payload["model"] = json!("openrouter/free");

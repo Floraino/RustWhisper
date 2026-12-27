@@ -5,6 +5,7 @@ pub mod chat;
 pub mod cloud;
 pub mod correction;
 pub mod detection;
+pub mod dev;
 pub mod diarization;
 pub mod engine;
 mod float_types;

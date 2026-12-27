@@ -256,21 +256,54 @@ impl Target {
 /// Destino do ditado para escolher o tom. O título não sai desta consulta.
 pub fn front_app() -> Option<usize> {
     let window = unsafe { GetForegroundWindow() };
-    let program = || {
-        let mut class = [0u16; 64];
-        let len = unsafe { GetClassNameW(window, class.as_mut_ptr(), class.len() as i32) };
-        // O console clássico informa o programa que roda dentro dele.
-        if String::from_utf16_lossy(&class[..len.max(0) as usize]) == "ConsoleWindowClass" {
-            return Some("conhost".into());
-        }
-        program_name(window)
+    crate::tone::find(&front_name(window).unwrap_or_default(), || {
+        window_title(window)
+    })
+}
+
+/// Programa em foco e, só em navegadores, o título da janela.
+pub fn front_program() -> (String, String) {
+    let window = unsafe { GetForegroundWindow() };
+    let name = front_name(window).unwrap_or_default();
+    let title = if crate::tone::is_host(&name) {
+        window_title(window)
+    } else {
+        String::new()
     };
-    crate::tone::find(&program().unwrap_or_default(), || window_title(window))
+    (name, title)
+}
+
+fn front_name(window: HWND) -> Option<String> {
+    let mut class = [0u16; 64];
+    let len = unsafe { GetClassNameW(window, class.as_mut_ptr(), class.len() as i32) };
+    // O console clássico informa o programa que roda dentro dele.
+    if String::from_utf16_lossy(&class[..len.max(0) as usize]) == "ConsoleWindowClass" {
+        return Some("conhost".into());
+    }
+    program_name(window)
 }
 
 /// Ícone do programa em foco, para a bolinha.
 pub fn front_icon() -> Option<crate::float_types::Icon> {
     icon::of(unsafe { GetForegroundWindow() })
+}
+
+/// Mostra uma janela deste programa e a traz para a frente.
+pub fn raise(window: isize) {
+    thread::spawn(move || {
+        let window = window as HWND;
+        unsafe {
+            ShowWindowAsync(
+                window,
+                if IsIconic(window) != 0 {
+                    SW_RESTORE
+                } else {
+                    SW_SHOW
+                },
+            );
+        }
+        bring_forward(window);
+    });
 }
 
 // O Windows só deixa trocar de janela quem recebeu a última entrada. Ligar a fila de entrada

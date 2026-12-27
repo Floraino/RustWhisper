@@ -7,7 +7,7 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_F1, V
 const VK_F1: u16 = 0x70;
 
 pub(super) const PRIVACY: usize = 5;
-const ECONOMY: usize = 6;
+pub(super) const ECONOMY: usize = 6;
 
 fn candidate(key: egui::Key, m: egui::Modifiers) -> anyhow::Result<Shortcut> {
     let name = key.name();
@@ -276,6 +276,7 @@ impl Panel {
                     });
                     hint(ui,"Você também pode arrastar a bolinha pela tela.");
                     ui.add_space(17.);
+                    self.dev_settings(ui);
                     self.tones(ui);
                 }
                 1=>self.shortcuts(ui),

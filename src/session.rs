@@ -58,6 +58,12 @@ impl Session {
         }
     }
 
+    /// A pessoa precisa conferir antes, qualquer que tenha sido o comando que encerrou a fala.
+    pub fn propose(&mut self) {
+        self.choice = Choice::Review;
+        self.stage = Stage::Review;
+    }
+
     pub fn recognized(&mut self) -> Option<Choice> {
         if self.stage != Stage::Transcribing {
             return None;
@@ -117,6 +123,19 @@ mod tests {
         s.stop(Choice::Paste);
         assert_eq!(s.recognized(), Some(Choice::Paste));
         assert_eq!(s.recognized(), None);
+    }
+
+    #[test]
+    fn a_proposal_always_waits_for_a_new_command() {
+        for choice in [Choice::Paste, Choice::Send, Choice::Copy, Choice::Save] {
+            let mut s = Session::default();
+            s.begin(true, true);
+            s.stop(choice);
+            s.propose();
+            assert_eq!(s.stage, Stage::Review);
+            assert_eq!(s.recognized(), None);
+            assert_eq!(s.accept(Choice::Send), Some(Choice::Send));
+        }
     }
 
     #[test]

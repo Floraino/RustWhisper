@@ -55,3 +55,27 @@ fn chat_enter_submits_and_shift_enter_keeps_editing() {
     assert!(press(Some(Modifiers::NONE)));
     assert!(chat.draft.contains('\n'));
 }
+
+fn proposal() -> rustwhisper::dev::Proposal {
+    rustwhisper::dev::Proposal {
+        speech: "faz uma janelinha que abre por cima".into(),
+        request: "Crie um modal.".into(),
+        suggestions: vec!["Fechar com Esc".into(), "Manter o foco".into()],
+        notice: "",
+    }
+}
+
+#[test]
+fn unchecked_suggestions_and_the_original_speech_control_the_final_text() {
+    let mut form = dev::Form::default();
+    form.receive(7, &proposal());
+    form.picks[0].1 = false;
+    let text = form.text();
+    assert!(text.starts_with("Crie um modal.") && text.contains("1) Manter o foco"));
+    assert!(!text.contains("Esc"));
+    form.original(&proposal());
+    assert_eq!(form.text(), proposal().speech);
+    form.request = "  ".into();
+    form.picks[0].1 = true;
+    assert_eq!(form.text(), "");
+}

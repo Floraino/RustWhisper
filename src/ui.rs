@@ -3,6 +3,7 @@ mod catalog;
 mod chat;
 mod chrome;
 mod compare;
+mod dev;
 mod dictation;
 mod dictionary;
 mod economy;
@@ -114,6 +115,7 @@ pub struct Panel {
     comparison: Option<compare::Comparison>,
     cloud: providers::Cloud,
     economy: economy::Form,
+    dev: dev::Form,
     failure: Option<String>,
     unsaved: Vec<(String, Option<String>)>,
     confirming: Option<i64>,
@@ -147,6 +149,8 @@ impl Panel {
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
         }
         let live = controller.live.lock().unwrap().clone();
+        let mut dev = dev::Form::default();
+        dev.reload();
         apply(ctx, live.settings.dark, controller.desktop.motion);
         Self {
             controller,
@@ -170,6 +174,7 @@ impl Panel {
             comparison: None,
             cloud: Default::default(),
             economy: Default::default(),
+            dev,
             failure: None,
             unsaved: vec![],
             confirming: None,
@@ -221,6 +226,9 @@ impl Panel {
         self.catalog.disable = false;
         self.cloud = Default::default();
         self.economy = Default::default();
+        if dialog != Dialog::None {
+            self.dev.reload();
+        }
         self.comparison = None;
         #[cfg(target_os = "macos")]
         if dialog == Dialog::Settings {
@@ -265,6 +273,7 @@ impl Panel {
             self.notify(&live.notice);
         }
         self.receive_meeting(ctx, &live);
+        self.receive_proposal(ctx, &live);
         self.live = live;
         if changed {
             if self.live.stage != Stage::Idle {

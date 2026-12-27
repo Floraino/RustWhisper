@@ -51,7 +51,13 @@ fn inconsistent_token_totals_keep_the_entire_reservation() -> Result<()> {
         json!({"prompt_tokens":50,"completion_tokens":10,"total_tokens":null}),
         json!({"prompt_tokens":u64::MAX,"completion_tokens":1,"total_tokens":0}),
     ] {
-        let (hold, _) = budget::reserve(Provider::Groq, false, 500, 100, || Ok(()))?;
+        let (hold, _) = budget::reserve(
+            budget::rates(Provider::Groq, false),
+            false,
+            500,
+            100,
+            || Ok(()),
+        )?;
         let before = budget::summary()?;
         let mut body = reply();
         body["usage"] = usage;
@@ -72,7 +78,13 @@ fn a_matching_or_omitted_token_total_settles_the_charge() -> Result<()> {
         json!({"prompt_tokens":50,"completion_tokens":10,"total_tokens":60}),
         json!({"prompt_tokens":50,"completion_tokens":10}),
     ] {
-        let (hold, _) = budget::reserve(Provider::Groq, false, 500, 100, || Ok(()))?;
+        let (hold, _) = budget::reserve(
+            budget::rates(Provider::Groq, false),
+            false,
+            500,
+            100,
+            || Ok(()),
+        )?;
         let mut body = reply();
         body["usage"] = usage;
         let response = ureq::http::Response::new(ureq::Body::builder().data(body.to_string()));
@@ -97,6 +109,7 @@ fn send(
     post(
         request,
         provider,
+        false,
         false,
         &messages,
         || Ok(Zeroizing::new(key.to_owned())),
@@ -334,7 +347,7 @@ fn only_an_authorized_free_quota_failure_can_change_destinations() {
 
 #[test]
 fn router_free_request_rejects_paid_destinations_and_data_collection() -> Result<()> {
-    let bytes = payload(Provider::OpenRouter, true, &messages())?;
+    let bytes = payload(Provider::OpenRouter, true, false, &messages())?;
     let data: Value = serde_json::from_str(&bytes)?;
     assert_eq!(data["model"], "openrouter/free");
     assert_eq!(
@@ -344,7 +357,7 @@ fn router_free_request_rejects_paid_destinations_and_data_collection() -> Result
     assert_eq!(data["provider"]["data_collection"], "deny");
     assert_eq!(data["provider"]["zdr"], true);
     assert!(data.get("models").is_none());
-    assert!(payload(Provider::OpenAI, true, &messages()).is_err());
+    assert!(payload(Provider::OpenAI, true, false, &messages()).is_err());
     Ok(())
 }
 
@@ -372,6 +385,7 @@ fn paid_transmission_is_blocked_before_the_network_when_the_limit_is_zero() -> R
     let result = post(
         request,
         Provider::Groq,
+        false,
         false,
         &messages(),
         || Ok(Zeroizing::new(KEY.to_owned())),
@@ -430,6 +444,7 @@ fn waiting_for_the_budget_cannot_bypass_revocation_cancellation_or_expiry() -> R
                 req,
                 Provider::Groq,
                 false,
+                false,
                 &messages(),
                 || {
                     ensure!(!revoked.load(Ordering::Relaxed), "Revogado");
@@ -451,5 +466,28 @@ fn waiting_for_the_budget_cannot_bypass_revocation_cancellation_or_expiry() -> R
             std::io::ErrorKind::WouldBlock
         );
     }
+    Ok(())
+}
+
+#[test]
+fn dev_mode_uses_the_cheap_model_and_charges_its_price() -> Result<()> {
+    let read = |dev| -> Result<Value> {
+        Ok(serde_json::from_str(&payload(
+            Provider::OpenAI,
+            false,
+            dev,
+            &messages(),
+        )?)?)
+    };
+    assert_eq!(read(true)?["model"], "gpt-6-luna");
+    assert_eq!(read(true)?["reasoning_effort"], "low");
+    assert_eq!(read(true)?["store"], false);
+    assert_eq!(read(false)?["model"], "gpt-5.4-mini");
+    assert!(read(false)?.get("reasoning_effort").is_none());
+    budget::set_limit(100)?;
+    let rates = budget::rates(Provider::OpenAI, true);
+    let (hold, _) = budget::reserve(rates, false, 500, 100, || Ok(()))?;
+    hold.settle(50, 10)?;
+    assert_eq!(budget::summary()?.spent_nano, 10_000);
     Ok(())
 }

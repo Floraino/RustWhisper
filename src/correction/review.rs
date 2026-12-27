@@ -57,6 +57,17 @@ pub(super) fn parse(original: &str, reply: &str) -> Result<String> {
     Ok(text.split_whitespace().collect::<Vec<_>>().join(" "))
 }
 
+pub(super) fn same_facts(before: &str, after: &str) -> bool {
+    let read = |text| {
+        let mut facts = Facts::read(text);
+        facts.exact.sort();
+        facts.dates.sort();
+        facts.negatives.sort();
+        (facts.exact, facts.dates, facts.negatives)
+    };
+    read(before) == read(after)
+}
+
 fn in_order(names: &[String], words: &[String]) -> bool {
     let mut words = words.iter();
     names.iter().all(|name| words.any(|word| word == name))

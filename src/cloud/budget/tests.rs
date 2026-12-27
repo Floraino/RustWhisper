@@ -8,7 +8,7 @@ pub(in crate::cloud) fn block_writes() -> Result<Connection> {
 }
 
 fn reserve(provider: Provider, free: bool, bytes: usize, output: u64) -> Result<Reservation> {
-    Ok(super::reserve(provider, free, bytes, output, || Ok(()))?.0)
+    Ok(super::reserve(rates(provider, false), free, bytes, output, || Ok(()))?.0)
 }
 
 thread_local! {

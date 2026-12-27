@@ -27,6 +27,9 @@ impl Panel {
             });
         } else if self.live.stage == Stage::Idle {
             self.banner(ui);
+            self.dev_switch(ui);
+        } else if self.live.proposal.is_some() {
+            self.dev_review(ui);
         } else {
             self.recorder(ui);
         }

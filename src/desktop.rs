@@ -137,6 +137,12 @@ impl PanelWindow {
         self.0 != 0 && unsafe { IsWindowVisible(self.0 as _) == 0 }
     }
 
+    pub fn raise(self) {
+        if self.0 != 0 {
+            rustwhisper::windows::raise(self.0);
+        }
+    }
+
     pub fn paint(self) {
         if self.0 != 0 {
             unsafe {
