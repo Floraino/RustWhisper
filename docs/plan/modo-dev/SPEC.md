@@ -53,7 +53,7 @@ Pedido de Pedro em 2026-12-27: pesquisar as mil palavras mais usadas em prompts 
 Pedido de Pedro em 2026-12-27. Substitui a conferência que ficava no painel (critérios 3 e 4).
 
 1. A proposta abre uma janela sem bordas que cobre o monitor da janela em foco. Os outros monitores ficam como estão.
-2. O fundo é uma imagem reduzida e desfocada da tela, só na memória, descartada ao fechar. Se a captura falhar, fica uma cor lisa.
+2. O fundo é uma imagem reduzida e desfocada da tela, só na memória, descartada ao fechar. O desfoque é leve (0.18.4): dá para reconhecer as janelas atrás. Se a captura falhar, fica uma cor lisa.
 3. O cartão central é opaco, com metade da largura do monitor, entre 520 e 860 pontos, e até 80% da altura. O conteúdo longo rola e os botões continuam visíveis.
 4. A mensagem só é enviada pelo botão **Enviar** ou pelo Enter. O Enter vale com o foco na mensagem, para onde ele sempre volta, 500 ms depois de a janela receber o foco, e nunca com a tecla segurada. Em outro botão ou caixa, o Enter aciona aquele item.
 5. **Enviar** é o único botão da sobreposição, a pedido de Pedro. A mensagem é editada na própria caixa. A fala original continua visível em **O que você falou**, e **Descartar** fica no painel. Isto substitui a volta à fala original em um clique (item 6 das decisões e critério 4).

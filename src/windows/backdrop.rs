@@ -4,7 +4,7 @@ use windows_sys::Win32::Foundation::RECT;
 use windows_sys::Win32::Graphics::Gdi::*;
 
 // A redução já desfoca, e deixa o restante barato mesmo em 4K.
-const SHRINK: i32 = 8;
+const SHRINK: i32 = 4;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Area {
@@ -122,7 +122,7 @@ pub fn capture(area: Area) -> Option<([usize; 2], Vec<u8>)> {
     let size = [w as usize, h as usize];
     // Três médias seguidas ficam próximas de um desfoque gaussiano.
     for _ in 0..3 {
-        blur(&mut pixels, size, 4);
+        blur(&mut pixels, size, 1);
     }
     Some((size, pixels))
 }
@@ -190,7 +190,7 @@ mod tests {
     fn blur_spreads_details_and_keeps_flat_colors() {
         let size = [40, 30];
         let mut flat = [90, 120, 200, 255].repeat(1200);
-        blur(&mut flat, size, 4);
+        blur(&mut flat, size, 1);
         assert_eq!(flat, [90, 120, 200, 255].repeat(1200));
         // Linhas de texto, preto e branco alternados, viram um cinza quase uniforme.
         let mut text: Vec<u8> = (0..1200)
@@ -203,7 +203,7 @@ mod tests {
             })
             .collect();
         for _ in 0..3 {
-            blur(&mut text, size, 4);
+            blur(&mut text, size, 1);
         }
         assert!(
             text.as_chunks::<4>()

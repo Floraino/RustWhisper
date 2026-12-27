@@ -113,7 +113,7 @@ impl Overlay {
                 }
                 // O véu separa a mensagem de um fundo muito claro ou colorido.
                 ui.painter()
-                    .rect_filled(screen, 0., Color32::from_black_alpha(110));
+                    .rect_filled(screen, 0., Color32::from_black_alpha(80));
             });
         let field = egui::Id::new("dev-message");
         let ready = can_insert && !form.request.trim().is_empty();
