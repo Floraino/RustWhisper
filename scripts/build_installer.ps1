@@ -1,7 +1,7 @@
 ﻿[CmdletBinding()]
 param(
     [string]$Output = (Join-Path $env:LOCALAPPDATA 'RustWhisper\installer'),
-    # Um nome diferente gera um instalador de ensaio, com registro próprio no Windows.
+    # Um nome diferente gera um instalador de ensaio, com registro, pasta e arquivo próprios.
     [string]$TestName
 )
 
@@ -44,9 +44,22 @@ try {
     }
     Copy-Item -LiteralPath $openmp -Destination "$stage\crt"
 
-    # Preparados por setup_nemotron.ps1, setup-speakers.ps1 e setup.ps1.
-    Copy-Item -LiteralPath "$data\transcribe-0.6.0" -Destination $stage -Recurse
-    Copy-Item -LiteralPath "$data\b5907\Release\rw-engine-v4.exe" -Destination $stage
+    # Baixados por setup_nemotron.ps1, setup-speakers.ps1 e setup.ps1. As pontes são compiladas
+    # aqui para o pacote nunca levar um motor de outra versão.
+    $archive = "$data\downloads\transcribe-native-0.6.0-windows-x86_64-cpu-vulkan.tar.gz"
+    if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne 'd30604227513b5b6545544940806379b5d4e2349efd47265d4db6611cdab453f') { throw "SHA-256 incorreto em $archive." }
+    & "$env:WINDIR\System32\tar.exe" -xf $archive -C $stage
+    if ($LASTEXITCODE) { throw 'Falha ao extrair o motor do Nemotron.' }
+    Rename-Item "$stage\transcribe-native-windows-x86_64-cpu-vulkan" 'transcribe-0.6.0'
+    $vs = $crt -replace '\\VC\\Redist\\.*$'
+    Import-Module "$vs\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
+    Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=amd64 -host_arch=amd64' | Out-Null
+    $flags = '/nologo', '/O2', '/EHsc', '/std:c++17', '/utf-8', "/Fo$stage\"
+    cl.exe @flags "/I$data\downloads\transcribe-0.6.0-headers" native\nemotron.cpp "/Fe:$stage\transcribe-0.6.0\rw-nemotron-v1.exe"
+    if ($LASTEXITCODE) { throw 'Falha ao compilar a ponte do Nemotron.' }
+    cl.exe @flags "/I$data\b5907\include" native\engine.cpp "$data\b5907\build\ggml.lib" "$data\b5907\build\whisper.lib" "/Fe:$stage\rw-engine-v4.exe"
+    if ($LASTEXITCODE) { throw 'Falha ao compilar a ponte do Whisper.' }
+    Remove-Item "$stage\*.obj"
     # O aplicativo só aceita arquivos com as somas escritas em seu código.
     $source = Get-Content src\diarization.rs -Raw
     $speakers = @(Get-ChildItem -LiteralPath "$data\speakers" -File | Where-Object {
@@ -57,11 +70,19 @@ try {
     & "$env:WINDIR\System32\tar.exe" -xOf "$data\speakers\sherpa-onnx-pyannote-segmentation-3-0.tar.bz2" 'sherpa-onnx-pyannote-segmentation-3-0/LICENSE' | Set-Content "$stage\licencas\pyannote.txt" -Encoding UTF8
     if ($LASTEXITCODE) { throw 'Não encontrei a licença do Pyannote.' }
 
+    # Os textos em UTF-16 têm um zero entre as letras.
+    $latin = [Text.Encoding]::GetEncoding(28591)
+    foreach ($file in Get-ChildItem $stage -Recurse -File) {
+        $text = $latin.GetString([IO.File]::ReadAllBytes($file.FullName)).Replace("`0", '').Replace('/', '\')
+        if ($text.IndexOf("\Users\$env:USERNAME\", [StringComparison]::OrdinalIgnoreCase) -ge 0) { throw "$($file.Name) contém a pasta do usuário." }
+    }
+
     $options = @('/Qp', "/DAppVersion=$version", "/DStage=$stage", "/O$Output")
     if ($TestName) { $options += "/DAppName=$TestName", "/DId=$TestName" }
     & $iscc @options installer\RustWhisper.iss
     if ($LASTEXITCODE) { throw 'O Inno Setup não gerou o instalador.' }
-    Get-FileHash -LiteralPath "$Output\RustWhisper-Setup-$version.exe" -Algorithm SHA256 | Format-List Path, Hash
+    $product = if ($TestName) { $TestName } else { 'RustWhisper' }
+    Get-FileHash -LiteralPath "$Output\$product-Setup-$version.exe" -Algorithm SHA256 | Format-List Path, Hash
 } finally {
     Pop-Location
     if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }

@@ -21,11 +21,12 @@
 | [17 — Nemotron ao vivo](17-nemotron/REVIEW.md) | Prévia 0.14.0 instalada no Windows | Conferir prévia na bolinha, colagem e comparação com microfone físico. Código preparado para Mac com Whisper |
 | [18 — Links em Notas](18-links/REVIEW.md) | Prévia 0.15.0 instalada no Windows, sessão anterior preservada | Checkpoint 17–18. Sair pela bandeja e reabrir para testar ditado e [links em Notas](../GUIA.md#transcrever-links-em-notas) |
 | [19 — Tom por aplicativo](19-tom/REVIEW.md) | Prévia 0.16.0 instalada no Windows, IA de texto só por API | Testada por Pedro no Windows e arquivos do Ollama apagados. Falta executar no Mac |
-| [20 — Instalador do Windows](20-instalador/REVIEW.md) | Instalador 0.16.0 gerado e ensaiado em pasta isolada | Testar num PC sem ferramentas de programação |
+| [20 — Instalador do Windows](20-instalador/REVIEW.md) | Corrigido na 0.17.1 após revisão, ensaiado em pasta isolada, não publicado | Testar num PC sem ferramentas de programação |
 | [21 — Idioma da fala](21-idiomas/REVIEW.md) | Versão 0.17.0 publicada no GitHub | Instalar, testar com microfone e conferir outros idiomas com quem os fala |
 
 ## Log
 
+- 2026-12-27 — Corrigidos os achados da revisão no instalador e gerada a 0.17.1. [Provas](20-instalador/REVIEW.md#correções-da-0171).
 - 2026-12-27 — Revisão independente das fases 20 e 21 pelo Codex. [Achados conferidos](20-instalador/REVIEW.md#revisão-independente), correções do instalador pendentes. Corrigida a informação de que o idioma podia mudar durante uma reunião.
 - 2026-12-22 — Versão 0.17.0 publicada no GitHub a pedido de Pedro.
 

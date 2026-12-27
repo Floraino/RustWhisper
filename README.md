@@ -40,7 +40,7 @@ On a PC with an RTX 5060 Ti, the app used 57 MB of RAM, Nemotron 169 MB and Whis
 
 ## Install on Windows
 
-1. Download `RustWhisper-Setup-0.17.0.exe` from the [releases page](https://github.com/Floraino/RustWhisper/releases/latest) and open it. No administrator rights needed.
+1. Download `RustWhisper-Setup-0.17.1.exe` from the [releases page](https://github.com/Floraino/RustWhisper/releases/latest) and open it. No administrator rights needed.
 2. The installer is not digitally signed yet. If Windows shows a warning, check that the SHA-256 matches the one on the releases page, then choose **More info → Run anyway**.
 3. Choose the components. Dictation downloads about 560 MB. Whisper downloads another 1.3 GB and is only offered with an NVIDIA card.
 4. Open **Configurações → Voz → Idioma da fala** (Settings → Voice → Spoken language) and pick your language. It starts in Brazilian Portuguese.

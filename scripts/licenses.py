@@ -34,12 +34,16 @@ def main(output):
             f for f in folder.iterdir()
             if f.is_file() and f.name.upper().startswith(("LICENSE", "LICENCE", "COPYING", "NOTICE", "UNLICENSE", "COPYRIGHT"))
         )
+        # O egui guarda as licenças das fontes que embute ao lado delas.
+        files += sorted(folder.glob("fonts/*.txt"))
         text = "\n\n".join(f.read_text(encoding="utf-8", errors="replace").strip() for f in files)
         parts.append(
             f"{package['name']} {package['version']}\nLicença: {package['license'] or 'ver texto'}\n"
             f"{package['repository'] or ''}\n\n{text}".rstrip()
         )
     assert len(parts) > 100, "lista de bibliotecas incompleta"
+    fonts = next(p for p in parts if p.startswith("epaint_default_fonts "))
+    assert all(name in fonts for name in ("UBUNTU FONT LICENCE", "SIL OPEN FONT LICENSE", "Bitstream Vera")), "licenças das fontes ausentes"
     Path(output).write_text(("\n\n" + "=" * 78 + "\n\n").join(parts) + "\n", encoding="utf-8")
     print(f"{len(parts)} bibliotecas")
 

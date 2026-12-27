@@ -36,7 +36,7 @@ Num PC com RTX 5060 Ti, o aplicativo usou 57 MB de RAM, o Nemotron 169 MB e o Wh
 
 ## Instalar no Windows
 
-1. Baixe `RustWhisper-Setup-0.17.0.exe` na [página de versões](https://github.com/Floraino/RustWhisper/releases/latest) e abra. Não precisa de administrador.
+1. Baixe `RustWhisper-Setup-0.17.1.exe` na [página de versões](https://github.com/Floraino/RustWhisper/releases/latest) e abra. Não precisa de administrador.
 2. O arquivo ainda não tem assinatura digital. Se o Windows mostrar um aviso, confira se o SHA-256 é igual ao da página de versões e escolha **Mais informações → Executar assim mesmo**.
 3. Escolha os componentes. O ditado baixa cerca de 560 MB. O Whisper baixa mais 1,3 GB e só aparece com placa NVIDIA.
 4. Coloque o cursor num campo de texto, use **Ctrl + Alt + F9**, fale e use o atalho de novo.
