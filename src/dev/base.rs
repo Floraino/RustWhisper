@@ -479,7 +479,18 @@ pub(super) const ITEMS: &[Item] = &[
     ),
     item(
         "tipografia",
-        &["tipografia", "letra", "letras", "fonte", "fontes"],
+        &[
+            "tipografia",
+            "letra",
+            "letras",
+            "tipo de fonte",
+            "fonte do texto",
+            "fonte da letra",
+            "trocar a fonte",
+            "mudar a fonte",
+            "troca a fonte",
+            "muda a fonte",
+        ],
         &["Limitar a escala de tamanhos de fonte e manter o corpo com 16 px ou mais"],
     ),
     item(

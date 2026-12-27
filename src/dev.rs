@@ -13,7 +13,7 @@ const MAX_IDEAS: usize = 6;
 const MAX_SPEECH: usize = 4000;
 const MAX_USES: usize = 12;
 // Aparência e desempenho são os casos em que falta medida com mais frequência.
-const UNMEASURED: [&str; 14] = [
+const UNMEASURED: [&str; 12] = [
     "bonito",
     "moderno",
     "profissional",
@@ -22,12 +22,62 @@ const UNMEASURED: [&str; 14] = [
     "limpo",
     "leve",
     "rápido",
-    "lento",
-    "confuso",
     "perfeito",
     "inteligente",
     "impressionante",
     "simples",
+];
+// Só quem pede uma mudança tem um resultado para testar.
+const CHANGES: [&str; 34] = [
+    "criar",
+    "fazer",
+    "adicionar",
+    "remover",
+    "corrigir",
+    "alterar",
+    "mudar",
+    "melhorar",
+    "implementar",
+    "desenvolver",
+    "construir",
+    "tirar",
+    "trocar",
+    "colocar",
+    "deixar",
+    "ajustar",
+    "integrar",
+    "substituir",
+    "simplificar",
+    "otimizar",
+    "refazer",
+    "incluir",
+    "inserir",
+    "apagar",
+    "excluir",
+    "mover",
+    "adaptar",
+    "atualizar",
+    "resolver",
+    "configurar",
+    "conectar",
+    "alinhar",
+    "ativar",
+    "aplicar",
+];
+// Pedidos de texto ou resposta podem citar um site sem querer mexer nele.
+const ANSWERS: [&str; 12] = [
+    "explicar",
+    "escrever",
+    "resumir",
+    "traduzir",
+    "responder",
+    "analisar",
+    "comparar",
+    "sugerir",
+    "pesquisar",
+    "listar",
+    "dizer",
+    "descrever",
 ];
 const DONE: &str = "Ao terminar, testar o resultado e dizer o que mudou e o que não foi conferido";
 
@@ -275,14 +325,21 @@ fn recognize(own: &str, speech: &str) -> (Vec<(String, String)>, Vec<String>) {
     let covered = |s: &str| all.iter().any(|o| o.len() > s.len() && o.contains(s));
     terms.retain(|(s, _)| !covered(&plain(s)));
     ideas.extend(later);
-    if ideas.len() < 3 && (!ideas.is_empty() || base::GENERAL.iter().any(|g| said(g))) {
+    let used = words::said(speech);
+    let any = |names: &[&str]| used.iter().any(|w| names.contains(&w.name));
+    let answer = any(&ANSWERS) && !any(&CHANGES);
+    if ideas.len() < 3 && !answer && (!ideas.is_empty() || base::GENERAL.iter().any(|g| said(g))) {
         ideas.extend(base::GENERAL_IDEAS);
     }
     let mut ideas: Vec<String> = ideas.into_iter().map(str::to_owned).collect();
-    let used = words::said(speech);
+    let build = !ideas.is_empty()
+        || !answer
+            && used
+                .iter()
+                .any(|w| w.is("Programação") || w.is("Interface"));
     let vague: Vec<_> = used
         .iter()
-        .filter(|w| UNMEASURED.contains(&w.name))
+        .filter(|w| build && UNMEASURED.contains(&w.name))
         .map(|w| format!("\"{}\"", w.name))
         .take(3)
         .collect();
@@ -293,20 +350,10 @@ fn recognize(own: &str, speech: &str) -> (Vec<(String, String)>, Vec<String>) {
             vague.join(", ")
         ));
     }
-    let build = used
-        .iter()
-        .any(|w| w.is("Programação") || w.is("Interface"))
-        || !ideas.is_empty();
-    let checked = [
-        "testa",
-        "teste",
-        "testes",
-        "testar",
-        "confere",
-        "confira",
-        "verifique",
-    ];
-    if build && used.iter().any(|w| w.is("Ações")) && !checked.iter().any(|c| said(c)) {
+    let checked = text
+        .split_whitespace()
+        .any(|w| w.starts_with("test") || w.starts_with("confer") || w.starts_with("confir"));
+    if build && any(&CHANGES) && !checked {
         last.push(DONE.into());
     }
     ideas.truncate(MAX_IDEAS - last.len());

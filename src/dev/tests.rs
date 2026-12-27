@@ -63,8 +63,7 @@ fn informal_descriptions_become_exact_terms() {
     );
     let (terms, ideas) = recognize("", "Quero uma melhoria no UI/UX");
     assert!(terms.is_empty());
-    assert_eq!(ideas[..5], *base::GENERAL_IDEAS);
-    assert_eq!(ideas[5], DONE);
+    assert_eq!(ideas, base::GENERAL_IDEAS);
 }
 
 #[test]
@@ -205,4 +204,20 @@ fn the_ai_gets_few_examples_and_is_told_not_to_copy_them() {
     assert!(!uses.is_empty() && uses.len() <= MAX_USES);
     assert_eq!(uses[0]["palavra"], "bonito");
     assert!(INSTRUCTION.contains("nunca copie"));
+}
+
+#[test]
+fn everyday_speech_does_not_get_senseless_suggestions() {
+    for speech in [
+        "me explica de forma simples o que é uma API",
+        "escreve um e-mail pro cliente dizendo que o site atrasa dois dias",
+        "a fonte dos dados é o banco",
+        "testei e funcionou, pode apagar os arquivos",
+        "não muda nada ainda, só me diz o que você faria",
+        "quais os próximos passos?",
+    ] {
+        assert!(recognize("", speech).1.is_empty(), "{speech}");
+    }
+    let ideas = recognize("", "adiciona uma busca no aplicativo").1;
+    assert_eq!(ideas, [DONE]);
 }

@@ -32,3 +32,13 @@ Aceitos: o título não prova o endereço do site; o aviso não entende o sentid
 ## Falta
 
 Teste de Pedro com voz e com a chave do GPT: qualidade da resposta, custo, abertura do painel e colagem no Claude, ChatGPT e VS Code.
+
+## Ampliação 0.18.2: mil palavras
+
+- `cargo test --release --offline`, `clippy`, `fmt` e checagem de tipos para Mac: passaram.
+- Teste automático: mil entradas únicas, dez categorias, cada exemplo usa a própria palavra, pesquisa e filtro.
+- Tela desenhada em imagem nos dois temas. Corrigido o texto pouco legível da categoria escolhida no tema claro.
+- Dezoito falas comuns passadas pela base local. Quatro davam sugestão sem sentido e viraram teste.
+- Contagem corrigida em "dar", "nós" e "ter", que somavam "da", "nos" e "te".
+
+**Sem revisão independente:** o Codex parou por falta de créditos e não produziu achados. A conferência foi do próprio autor. Falta também a resposta real do GPT com os exemplos de uso.
