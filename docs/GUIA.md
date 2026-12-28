@@ -79,6 +79,17 @@ Com a correção automática ligada, cada ditado segue o tom do aplicativo em fo
 
 No navegador, o app lê o título da janela para reconhecer sites como Gmail e WhatsApp Web. A leitura ocorre no início do ditado, só com a correção ligada. O título e o nome do aplicativo não são guardados nem enviados. O serviço recebe o texto e a instrução do tom. Se o sistema não informar qual é o aplicativo, nada é enviado e o ditado segue sem revisão. No Edge, uma página comum com título parecido com “WhatsApp - Site” pode ser confundida com o WhatsApp. Os tons não entram no backup. Abrir uma versão anterior e mudar qualquer preferência nela restaura os tons iniciais, então confira-os ao voltar.
 
+## Modo Dev
+
+Transforma o que você fala num pedido mais claro para uma IA. Só no Windows, com a fala em português ou em detecção automática. Começa desligado.
+
+1. Na tela inicial, em **Modo Dev**, clique em **Ajustar** e marque onde ele funciona. **Adicionar app ou página** mostra as janelas abertas e aceita um nome escrito.
+2. Para usar IA, escolha um destino em **IA e consumo** e marque **Enviar minhas falas do Modo Dev a este destino**. Sem isso, o modo usa só a lista do computador.
+3. Ligue o modo, coloque o cursor no campo da IA e dite o pedido.
+4. Uma janela no centro da tela mostra a mensagem. Edite o texto, desmarque as sugestões que não quiser e use **Enviar** ou Enter. Esc esconde a janela, e **Descartar**, no painel, joga a mensagem fora.
+
+Com a IA autorizada, a fala vai ao serviço assim que você termina de falar, antes da conferência, e isso pode custar. O fundo desfocado é uma imagem da sua tela, que fica só na memória e some ao fechar. No navegador, o app reconhece a página pelo título da aba, que não prova o endereço. **Enviar** cola o texto com Ctrl+V e devolve o que você tinha copiado. As escolhas e as suas palavras ficam em `%LOCALAPPDATA%\RustWhisper\modo-dev.json`, fora do backup do aplicativo.
+
 ## Nuvem opcional para áudio
 
 O ditado funciona sem chave. Em **Configurações → Nuvem**, a chave fica no cofre do sistema. A ação **Enviar áudio** é independente e sai do modo econômico. A cobrança de áudio é separada do teto de texto.

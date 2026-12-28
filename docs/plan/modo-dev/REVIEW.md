@@ -59,3 +59,11 @@ Teste de Pedro com voz e com a chave do GPT: qualidade da resposta, custo, abert
 - Caixas testadas com mouse e teclado em 320, 768 e 1280 pontos e escalas de 100%, 125% e 150%; desenhadas em imagem com 360 e 768 pontos nos dois temas.
 
 **Não verificado:** envio ao T3 Code, Claude, ChatGPT e terminais reais; reconhecimento do T3 Code por voz; laptop físico; Mac em uso. Não há versão para celular ou tablet.
+
+## 0.19.0, versão pública
+
+- Sem arquivo, o modo aparece desligado, sem programa e sem envio autorizado; ligado sem programa, avisa que falta escolher. Coberto por `without_a_file_it_starts_off_and_sends_nothing`.
+- 301 testes da biblioteca e 114 do aplicativo passaram; clippy limpo no Windows e na checagem do Mac.
+- Conteúdo ainda não publicado conferido: sem chaves, e-mail ou caminhos pessoais.
+
+**Não verificado:** os mesmos pontos da 0.18.5, e o instalador num PC limpo.

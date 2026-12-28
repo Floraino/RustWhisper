@@ -9,6 +9,7 @@ Incluídos no instalador
 - 3D-Speaker CAM++, Apache-2.0 (texto em Apache-2.0.txt): https://github.com/modelscope/3D-Speaker
 - Noto Sans, OFL 1.1: Noto.txt
 - Visual e animações adaptados do OpenWhispr, MIT: OpenWhispr.txt
+- Contagem de palavras do Modo Dev, com informações do WildChat-1M, da Ai2, disponível sob a ODC Attribution License: https://huggingface.co/datasets/allenai/WildChat-1M
 - Microsoft Visual C++ Runtime, distribuído conforme os termos do Visual Studio
 
 Baixados da origem durante a instalação

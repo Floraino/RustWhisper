@@ -16,10 +16,11 @@ Global voice transcription for Windows. Press a shortcut in any app, speak, and 
 - **Files and links.** Transcribes audio, video, direct links and public YouTube videos, with timestamps.
 - **Meetings.** Records your microphone and computer audio after you confirm, transcribes during the call and separates speakers.
 - **Tone per app.** Formal in email, casual in WhatsApp, untouched in code editors. Brazilian Portuguese only.
+- **Dev Mode (Modo Dev).** Turns a spoken request into a clearer prompt for Claude, ChatGPT, Codex, Cursor, T3 Code, VS Code or any app and page you add. You edit the message and uncheck suggestions before anything is pasted. Includes a searchable list of 1,000 words with examples. Windows only, Portuguese only, off by default.
 - **Summaries and chat with sources.** Ask about your notes, dictations and meetings, and see where each answer came from.
 - **Password-protected backup.** Move your data to another computer.
 
-Tone, summaries and chat use online AI. They are off by default and need your own Groq, OpenAI or OpenRouter key. Everything else works without a key.
+Tone, summaries and chat use online AI. They are off by default and need your own Groq, OpenAI or OpenRouter key. Dev Mode can use the same key, or work offline with its built-in list. With AI authorized, each spoken request goes to your provider before you review it and may cost money. Everything else works without a key.
 
 Some apps, such as games and programs running as administrator, may not accept inserted text. You can always copy it instead.
 
@@ -40,7 +41,7 @@ On a PC with an RTX 5060 Ti, the app used 57 MB of RAM, Nemotron 169 MB and Whis
 
 ## Install on Windows
 
-1. Download `RustWhisper-Setup-0.18.0.exe` from the [releases page](https://github.com/Floraino/RustWhisper/releases/latest) and open it. No administrator rights needed.
+1. Download `RustWhisper-Setup-0.19.0.exe` from the [releases page](https://github.com/Floraino/RustWhisper/releases/latest) and open it. No administrator rights needed.
 2. The installer is not digitally signed yet. If Windows shows a warning, check that the SHA-256 matches the one on the releases page, then choose **More info → Run anyway**.
 3. Choose the components. Dictation downloads about 560 MB. Whisper downloads another 1.3 GB and is only offered with an NVIDIA card.
 4. Open **Configurações → Voz → Idioma da fala** (Settings → Voice → Spoken language) and pick your language. It starts in Brazilian Portuguese.

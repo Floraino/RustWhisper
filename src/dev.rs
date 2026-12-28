@@ -112,11 +112,17 @@ pub struct Config {
 }
 
 impl Config {
-    /// Sem o arquivo de ativação, o modo não existe neste computador.
     pub fn load() -> Result<Option<Self>> {
-        match std::fs::read_to_string(path()?) {
+        Self::read(&path()?)
+    }
+
+    /// Sem arquivo, o modo começa desligado. No Mac ele não aparece, pois ainda não reconhece programas.
+    fn read(path: &std::path::Path) -> Result<Option<Self>> {
+        match std::fs::read_to_string(path) {
             Ok(text) => Self::parse(&text).map(Some),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                Ok(cfg!(windows).then(Self::default))
+            }
             Err(_) => anyhow::bail!(INVALID),
         }
     }
@@ -193,6 +199,11 @@ impl Config {
                 })
         };
         self.enabled && (built_in() || self.others.iter().any(|other| key(other) == name))
+    }
+
+    /// Ligado, mas sem nenhum lugar onde agir.
+    pub fn nowhere(&self) -> bool {
+        self.enabled && !self.programs.contains(&true) && self.others.is_empty()
     }
 
     /// Acrescenta um app ou uma página. O mesmo nome vale para os dois.

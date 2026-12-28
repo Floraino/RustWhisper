@@ -30,6 +30,24 @@ fn the_file_round_trips_and_a_broken_one_is_refused() -> Result<()> {
 }
 
 #[test]
+fn without_a_file_it_starts_off_and_sends_nothing() -> Result<()> {
+    let folder = tempfile::tempdir()?;
+    let path = folder.path().join("modo-dev.json");
+    let first = Config::read(&path)?;
+    assert_eq!(first.is_some(), cfg!(windows));
+    let mut first = first.unwrap_or_default();
+    assert!(!first.enabled && first.ai.is_empty() && !first.nowhere());
+    assert!(!first.covers("claude", ""));
+    first.enabled = true;
+    assert!(first.nowhere() && !first.covers("claude", ""));
+    first.add("Lovable")?;
+    assert!(!first.nowhere());
+    std::fs::write(&path, "{}")?;
+    assert!(Config::read(&path).is_err());
+    Ok(())
+}
+
+#[test]
 fn only_chosen_programs_and_sites_are_covered() {
     let mut cfg = config();
     assert!(cfg.covers("Claude", ""));

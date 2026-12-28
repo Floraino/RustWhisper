@@ -14,10 +14,11 @@ Transcrição global por voz para o Windows, em português e outros idiomas. Voc
 - **Arquivos e links.** Transcreve áudio, vídeo, links diretos e vídeos públicos do YouTube, com horários.
 - **Reuniões.** Grava o microfone e o som do computador depois da sua confirmação, transcreve durante a chamada e separa as vozes.
 - **Tom por aplicativo.** Texto formal no e-mail, casual no WhatsApp e sem alteração no editor de código. Só em português do Brasil.
+- **Modo Dev.** Transforma um pedido falado num prompt mais claro para Claude, ChatGPT, Codex, Cursor, T3 Code, VS Code ou outro app e página que você acrescentar. Você edita a mensagem e desmarca sugestões antes de enviar. Traz mil palavras com exemplos e pesquisa. Só no Windows e em português, desligado no início.
 - **Resumos e chat com fontes.** Pergunte sobre suas notas, ditados e reuniões e veja de onde veio a resposta.
 - **Backup com senha.** Leve seus dados para outro computador.
 
-Tom, resumos e chat usam IA pela internet. Começam desligados e precisam de uma chave sua da Groq, OpenAI ou OpenRouter. Todo o resto funciona sem chave.
+Tom, resumos e chat usam IA pela internet. Começam desligados e precisam de uma chave sua da Groq, OpenAI ou OpenRouter. O Modo Dev pode usar a mesma chave ou funcionar sem internet, com a lista do aplicativo. Com a IA autorizada, cada pedido falado vai ao serviço antes da sua conferência e pode custar. Todo o resto funciona sem chave.
 
 ## Privacidade
 
@@ -36,7 +37,7 @@ Num PC com RTX 5060 Ti, o aplicativo usou 57 MB de RAM, o Nemotron 169 MB e o Wh
 
 ## Instalar no Windows
 
-1. Baixe `RustWhisper-Setup-0.18.0.exe` na [página de versões](https://github.com/Floraino/RustWhisper/releases/latest) e abra. Não precisa de administrador.
+1. Baixe `RustWhisper-Setup-0.19.0.exe` na [página de versões](https://github.com/Floraino/RustWhisper/releases/latest) e abra. Não precisa de administrador.
 2. O arquivo ainda não tem assinatura digital. Se o Windows mostrar um aviso, confira se o SHA-256 é igual ao da página de versões e escolha **Mais informações → Executar assim mesmo**.
 3. Escolha os componentes. O ditado baixa cerca de 560 MB. O Whisper baixa mais 1,3 GB e só aparece com placa NVIDIA.
 4. Coloque o cursor num campo de texto, use **Ctrl + Alt + F9**, fale e use o atalho de novo.

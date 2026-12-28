@@ -2,7 +2,7 @@
 
 Transforma um pedido falado num prompt melhor para IA de programação. Decisões aceitas por Pedro em 2026-12-27.
 
-**Este ramo é local. Não enviar ao GitHub.**
+**Público desde a 0.19.0, a pedido de Pedro. O [ADR 0024](../../decisions/0024-modo-dev-publico.md) substitui as decisões 1 e 2 e o critério 1.**
 
 ## Decisões
 

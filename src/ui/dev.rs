@@ -6,7 +6,7 @@ const PAGE: usize = 40;
 
 #[derive(Default)]
 pub(super) struct Form {
-    // `None` esconde o modo: não há arquivo de ativação neste computador.
+    // `None` esconde o modo: arquivo ilegível ou sistema sem suporte.
     config: Option<Config>,
     error: String,
     words: String,
@@ -213,6 +213,9 @@ impl Panel {
             adjust = ui.button("Ajustar").clicked();
             browse = ui.button("Palavras").clicked();
         });
+        if config.nowhere() {
+            ui.label("Falta escolher onde ele funciona. Clique em Ajustar.");
+        }
         if !self.dev.notice.is_empty() {
             ui.label(&self.dev.notice);
         }
